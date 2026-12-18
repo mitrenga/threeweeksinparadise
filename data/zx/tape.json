@@ -1,0 +1,93 @@
+{
+ "blocks": [
+  {
+   "block": 1,
+   "turbo": false,
+   "flag": 0,
+   "length": 19,
+   "pauseMs": 1005,
+   "pilot": 2168,
+   "pilotPulses": 8063,
+   "sync": [
+    667,
+    735
+   ],
+   "zero": 855,
+   "one": 1710,
+   "header": true,
+   "type": "Program",
+   "name": "PARADISE! ",
+   "dataLength": 614,
+   "param1": 10,
+   "bytes": "00005041524144495345212066020a00710106",
+   "durationMs": 5088
+  },
+  {
+   "block": 2,
+   "turbo": false,
+   "flag": 255,
+   "length": 616,
+   "pauseMs": 1737,
+   "pilot": 2168,
+   "pilotPulses": 3223,
+   "sync": [
+    667,
+    735
+   ],
+   "zero": 855,
+   "one": 1710,
+   "durationMs": 5266
+  },
+  {
+   "block": 3,
+   "turbo": true,
+   "flag": 255,
+   "length": 48933,
+   "pauseMs": 0,
+   "pilot": 2168,
+   "pilotPulses": 3223,
+   "sync": [
+    667,
+    735
+   ],
+   "zero": 595,
+   "one": 1190,
+   "after": [
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647,
+    631,
+    647
+   ],
+   "pictureBytes": 6913,
+   "durationMs": 197106
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "note": "zvuk: tabulka efektu $A741, bajty ROM pro sum $A8FF a uvodni hudba $F813 (tools/dumpsound.py)",
+ "tune": {
+  "table": {
+   "address": 63638,
+   "bytes": "//Dj18vAtKuhl5CIgHlybGZgW1ZRTEhEQD05NjMwLSsoJiQiIB4cGxkYFxUUExIREA8ODQwB"
+  },
+  "notes": {
+   "address": 63692,
+   "loop": 63695,
+   "count": 75,
+   "bytes": "7DU17BYa7BYb2BEd2BYd2BEm2BYi2BEi2BYi2BEi7BUY7BUa2BEb2Bgb2BEk2Bgh2BEh2Bgh2BEh7BUY7BUa2BEb2Bgb2BEk2Bgh2BEh2Bgh2BEh7BYa7BYb2BEd2BYd2BEm2BYi2BEi2BYi2BEixBMf7BMg7BMf7BMe7BMf7BMg2BMf2BMm2BMj2BMfxBgf7Bgg7Bgf7Bge7Bgf7Bgg2Bgf2Bgn2Bgk2BgfxBEd7BEf7BEd7BEc7BEd7BEf2BEd2BEk2BEh2BEd2Boi2BYi2Bsi2Bgi2Bwi2Bki2B0i2BoiAAAA"
+  }
+ },
+ "segments": [
+  {
+   "address": 0,
+   "length": 256,
+   "what": "ROM 48K: délky pulzů šumu $A8FF",
+   "bytes": "868R///DyxEqXVwiX1wYQ8PyFf//////Kl1cfs19ANDNdAAY9////8NbM///////xSphXOXDnhb15Sp4XCMieFx8tSAD/TRAxdXNvwLRweHx+8nhbv11AO17PVzDxRb/////////9eUqsFx8tSAB6eHx7UUqXVwjIl1cfsn+IdD+Dcj+ENj+GD/YI/4WOAEjNyJdXMm/Uk7ESU5LRVmkUMlGzlBPSU7UU0NSRUVOpEFUVNJB1FRBwlZBTKRDT0TFVkHMTEXOU0nOQ0/TVEHOQVPOQUPTQVTOTM5FWNBJTtRTUdJTR85BQtNQRUXLSc5VU9JTVFKkQ0hSpE5P1EJJzg=="
+  },
+  {
+   "address": 42763,
+   "length": 54,
+   "what": "tabulka efektů $A741: 9 × (C, B, E, D, L, H)",
+   "bytes": "ChMCAQICChcCAQICCh5klgACAgEBFAEBFBQKyAAABQAFAcjIFDIUPGQBZAFkAWQyMh4yAQAA"
+  }
+ ]
+}

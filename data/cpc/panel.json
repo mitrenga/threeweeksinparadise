@@ -1,0 +1,188 @@
+{
+ "note": "Three Weeks in Paradise (CPC): panel – proudy, hladina, jména předmětů (tools/cpc/dumppanel.py)",
+ "names": 22919,
+ "objects": 20,
+ "words": 18651,
+ "segments": [
+  {
+   "address": 2033,
+   "length": 64,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "9AD6IAIA//sE9xASFV0F9xAVEmn8FRIVEhUSdwESFRIVEhV3ARUSFRIVEncBEhUSFRIVhf2kFID8pBR//KQT/w=="
+  },
+  {
+   "address": 11102,
+   "length": 118,
+   "what": "tabulka znakových sad kódu $FB",
+   "bytes": "/hEuEy4TfhQA/gD2QPf+FRDvThcA5q4YrhiuGK4YvhkA3h4bHhseGx4bThxg/74dvh0A7gDWvh0Azp4ezh/gzvDWzh8w304hLiKOIxDPDiUAxo4l7iUeJ/DGvideKb4p4OZeK14rXiteK14rXiteK14rXitwVw=="
+  },
+  {
+   "address": 11220,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAAAAAAAABQeAAAAAAAAA=="
+  },
+  {
+   "address": 11252,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAAAAAAAAAU8EDAgAAAAA=="
+  },
+  {
+   "address": 11284,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAAAAAAAAAU8EBKhAgAAA=="
+  },
+  {
+   "address": 11316,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAAAAAAAAAU8AQIAAAAAA=="
+  },
+  {
+   "address": 11348,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAAh4eHggAU8AAAAAAAAA=="
+  },
+  {
+   "address": 11380,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAAePDw8AAU8AAAAAAAAA=="
+  },
+  {
+   "address": 11412,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAUtABQ8AAU8AAAAAAAAA=="
+  },
+  {
+   "address": 11444,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAUtABQ8AAU8AAAAAAAAA=="
+  },
+  {
+   "address": 11476,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAUtABQ8AAU8AAAAAAAAA=="
+  },
+  {
+   "address": 11508,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAUoPBQ8AAU8AAAQMAAAA=="
+  },
+  {
+   "address": 11540,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAUoPBQ8AAU8AAAhAwIAA=="
+  },
+  {
+   "address": 11572,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "ABQ8PDw8PDw8ADw8PDwAAA=="
+  },
+  {
+   "address": 11604,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AHjwoPBQAPCg8PCg8KAoAA=="
+  },
+  {
+   "address": 11636,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "zPDw8KDw8PDwoFBQ8PDkzA=="
+  },
+  {
+   "address": 11668,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "zMzMzMzMzMzMzMzMzMjMzA=="
+  },
+  {
+   "address": 11700,
+   "length": 16,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "zMzMzMzMzMzMzMzMzMjMzA=="
+  },
+  {
+   "address": 14644,
+   "length": 6,
+   "what": "dvě postavy panelu: bod, řádek, sprite",
+   "bytes": "1IgA6IgC"
+  },
+  {
+   "address": 14739,
+   "length": 8,
+   "what": "čtyři lebky životů: bod, řádek",
+   "bytes": "aIh4iGiYeJg="
+  },
+  {
+   "address": 18651,
+   "length": 72,
+   "what": "tabulka slov $04EA: adresy příznaků",
+   "bytes": "awBZAG0AjC5bAHEAmwByAMAAcwB0AHUAdgC9AEwAeAB7AMMAfQB+AEAAfwCXAIAAnwDLAIIAUwBNAIUAhgCvAIcAI0kjSYgA"
+  },
+  {
+   "address": 19102,
+   "length": 7,
+   "what": "proud mazání řádků jmen",
+   "bytes": "+zr6DARA/w=="
+  },
+  {
+   "address": 19118,
+   "length": 8,
+   "what": "NOTHING pro obě kapsy",
+   "bytes": "Tk9USElOR/8="
+  },
+  {
+   "address": 22859,
+   "length": 60,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "UGgyeGgyEGgy0GgASGgDMGgGOGAygEAHkGgBcGgWwGiQoGgyiGAMNGAyYCgUSGgZeEANgGgRsGgbgGgT"
+  },
+  {
+   "address": 22919,
+   "length": 303,
+   "what": "jména 20 předmětů",
+   "bytes": "VEhFQEhPTEX/VElOQE9GdwFTUElOQUNI/0VHR/9HT0xERklTSHUBQk9XTP/8I0JMVU5UQEFYRf5TSEFSUEBBWEX/U0tFTEVUT051AUtFWf/8C0VNUFRZQFNFQXQBU0hFTEz+RlVMTEBTRUF1AVNIRUxM/0JFTExPV/9USEVA/A5FTVBUWXQBQklMTFlAQ0FO/kZVTEx1AUJJTExZQENBTv9GTElQRkxPUFP/VEhPUk7/Q1JBQlN4AVBJTkNFUv/8IEJPVFRMRf5CT1RUTEV3AU9GQE9JTP9IT1RAQVNIRVP/Qk9XQEFORHYBQVJST1dT/01JTlT/Qk9XTEBPRnYBU1RVRkZJTkf/REVVWHkBU1RJQ0tT/0NPUktTQ1JFV/9XSUxNQVN3AUhBTkRCQUf/"
+  },
+  {
+   "address": 23408,
+   "length": 160,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "AAAAAAAAAAAAAAAAAAAAAP+qqqqqqv+qqqqqqqqqAAD/qqqqqqr/AKqqqqr/qgAA/6qqqqoAqgCqAKqq/6oAAP8Aqqqqqqqqqqqqqv8AAAD/qqoAqgD/AKoAqgD/qgAA/6qqAKoA/wCqAKoAqgAAAP+qqqqqAP+qqqqqqv+qAACqqqqqqqr/qqqqqqqqqgAA/6pVAFUAVQBVAFUA/6oAAA=="
+  },
+  {
+   "address": 23584,
+   "length": 96,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "qqqqqqqq/wCqqqqqqqoAAKoAqgCqAKoAqgCqAP+qAACqqv+q/6qqqqqqqqqqqgAAqqqqqv+q/6r/qqqqqqoAAP+qqqqqqqqqqqqqqv+qAAD/qqqqqqr/qqoAqgCqAAAA"
+  },
+  {
+   "address": 23696,
+   "length": 64,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "/6qqqqqq/wCqqqqqqqoAAP+qqqqqAP+qAKqqqv+qAAD/qlUAVQBVAFUAVQBVAAAAqqqqqqqqqqqqqqqq/6oAAA=="
+  },
+  {
+   "address": 23776,
+   "length": 48,
+   "what": "proudy panelu, hladina a znaky, které tisknou",
+   "bytes": "qqqqqqqqqqr/qv+qqqoAAKqqqqqqqlUAqqqqqqqqAACqqqqqqqpVAFUAVQBVAAAA"
+  },
+  {
+   "address": 65312,
+   "length": 64,
+   "what": "znaková sada ve skryté části videopaměti",
+   "bytes": "tLR48Hh4tDy0eHh4eDy0eAC0AHgA8AB4ALQAeAC0APB4ALQAtAB4ALQAPAB4ALQAtDw88Hi08Dw8eLS0tPC0tA=="
+  }
+ ]
+}

@@ -1,0 +1,290 @@
+{
+ "note": "hra: skripty, plošiny, texty, hudba, zvířata a zařízení místností, sprity (tools/dumpgame.py)",
+ "scripts": 50720,
+ "platforms": 55277,
+ "tune": 62744,
+ "segments": [
+  {
+   "address": 27667,
+   "length": 73,
+   "what": "sprity a proudy hry",
+   "bytes": "+72T9E/3EBQVXf/3EBITXf/3EBARXf/3EA4PXf/9IA1r/8/7bYsODxDxEhN4+/slm80AAQIDeQEEBc8GzQd5AQgJzwrzC/MM/w=="
+  },
+  {
+   "address": 28371,
+   "length": 53,
+   "what": "sprity a proudy hry",
+   "bytes": "+9WKywN7AQT1BnoBB/UJ9HJ7/wXzCPPQEfMS//vVissKewEL9Q16AQ71EPRye/8M8w/26W4="
+  },
+  {
+   "address": 30283,
+   "length": 14,
+   "what": "sprity a proudy hry",
+   "bytes": "z/ZRdvRO+82c+gMCAP8="
+  },
+  {
+   "address": 31611,
+   "length": 21,
+   "what": "sprity a proudy hry",
+   "bytes": "+62a9E8NDXsFDg57/PsAPPoCBCD/"
+  },
+  {
+   "address": 35565,
+   "length": 128,
+   "what": "sprity a proudy hry",
+   "bytes": "EBgYHDw8fn4AAAEBAQMDA/f35+fHx4eHAAAAAAAAgIADAwMDAQEBAIODg8PDw+fngICAgIAAAAAIGBg4PDx+fgAAAAAAAAEB7+/n5+Pj4eEAAICAgMDAwAEBAQEBAAAAwcHBw8PD5+fAwMDAgICAAAD9APr9+v36AP0APL29PBg="
+  },
+  {
+   "address": 39701,
+   "length": 344,
+   "what": "sprity a proudy hry",
+   "bytes": "/wAAAAAAAAAAAAAAAAAA/wAAAAcPHw8/AA8eB3P4+P8AAMPX9/fvSAAAwKDg4PDwPj4eOD09ORnvBu/Qv70+ngBAkChweHQMsHBAYMDAgAAxERMTAwEBAc/f3V6ejAwIOjw5Bh0cAR4dDBMeHR4hPj0+HCE+PT48ADAAaA8wENg/Jz/bP+U78h1+Hh0H4zGHNgA2ABsACQAPgDBgP5Af6OP8+Pz+fFG4Jhj38Png8AwA7ABoANgAkAHwBgwJ/Bf4P8c/Hz5/HYoYZA/vB58wDzcAFgAbAAkADAAWAAzwGwjk/Nv8p/xP3H64uHjH4OGMAGwAbADYAJAMABYADAAYAOQU/xj/vF/wxLD7YP/g/gwAbABsANgAkAAAf/4AAIABLgCAOT2AgAUa4IAFL1CABRqwgAE33IABK2iAAQW8gAEPbKABCtigAQG0oAEA7JwBAACAAQAAf/4="
+  },
+  {
+   "address": 42015,
+   "length": 30,
+   "what": "adresy řádků obrazovky běžícího textu",
+   "bytes": "wFHAUsBTwFTAVcBWwFfgUOBR4FLgU+BU4FXgVuBX"
+  },
+  {
+   "address": 42699,
+   "length": 118,
+   "what": "sprity a proudy hry",
+   "bytes": "ADkAbA+OHeAw7jBVJ0tvlWzLTVVZalmBWZlREFEQURDOAJsAuPiD3LuGVQYtclT7LZtVWatNwM3MzYRFhEUERQoTAgECAgoXAgECAgoeZJYAAgIBARQBARQUCsgAAAUABQHIyBQyFDxkAWQBZAFkMjIeMgEAAA=="
+  },
+  {
+   "address": 43312,
+   "length": 352,
+   "what": "sprity a proudy hry",
+   "bytes": "MZx73kpSQlJz0jvSClJKUnpeMlwAAAOAA4AHwAOAAQAAAAAAAAAABMA8wOxB1CNqI5ZySlsm/pTaTT0rH/8H/AAAAAAAAAACGB4YdgjqGbUZyzklLZN/Sm0kHpQP/wf++AAHAHjzAgccBACBByEARQCIADIAAgAMAAEAAQABAAFcACYAlA/eMDxAPsE8hCKiFBF6TP1A/jD9AP6A/QD+gB8A4AAeAEAAOAAAAOAAAAAAAAAAAAAAAAAAAAAAAAAAwX0gpjPZFZo6OFMwiXAJYBOAAwAUgAigAEAAAAAAAAD//wAA//8AAP//AAD//wAA//8AAP/gAACPwAAKAAAgFAAAf/4AACAUj8AACv/gAAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAAH/wAAA/FQAAAAKAQAAH/+AAAoBAPxUAAH/wAA//8AAP//AAD//wAA//8AAA=="
+  },
+  {
+   "address": 43920,
+   "length": 3072,
+   "what": "sprity a proudy hry",
+   "bytes": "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"
+  },
+  {
+   "address": 47184,
+   "length": 224,
+   "what": "sprity a proudy hry",
+   "bytes": "DQADAAYABgAEAAIBBgEGHwY/BnAAcB2AL3gL1ARgA4AHwAzAE0APQDyAcAAHQA7AAuACoAbgFsAZoA/gDUAP4AbgD2ALwAbAA+AHYAbAB4ADQAGAAoADgAMAAQAAAAAACAAXwArgDrAGMA9wHuAP0A/ABuAB4OMQwuim6BboCugE5ArsDVwN7ArsBsgNEAPIAAQB4gHhAeAB4AHAA2APwAfADWAfsBnQBvgG0AL4AtAOsAbgAOAAcAdgC3gbABtAC0AHYB7gGeABwAPAA6ADMAd4AAAOOAwYDBgICBgMKBQ="
+  },
+  {
+   "address": 47408,
+   "length": 41,
+   "what": "proměnné hry: výchozí hodnoty",
+   "bytes": "AA0BA///ALnSCwD7UAAAAucA8wQA95aAGAvfFAgAAAD7Ct+AWP7QHAA="
+  },
+  {
+   "address": 47695,
+   "length": 130,
+   "what": "sprity a proudy hry",
+   "bytes": "Fw+obQIUvmwHFcFtDBXSbQ8Q220OEeJtFBESbhsVK24eAFFuHgNRbh4IUW4eDVFuHhJRbhoAN24AF2tuAQKbugEFqLoBCLW6AQvCusYxLiBTSU5DTEFJUv/GMi4gS0VNUFNUT07/0DMuIEtFWUJPQVJE/8Y0LiBTVEFSVCBHQU1F/w=="
+  },
+  {
+   "address": 47904,
+   "length": 112,
+   "what": "texty konce hry",
+   "bytes": "0ERFQUQtRS1QT09TIWMExldJVEggWU9VUiBIRUxQXwNUSEUgTkFUSVZFUyBXSUxMXQNIQVZFIEEgQklHIEZFQVNUZQNUT05JR0hULWUEz1dJTE1BICYgSEVSQkVSVCFeBc5ZT1UgU09MVkVEhQAl/w=="
+  },
+  {
+   "address": 48189,
+   "length": 49,
+   "what": "CONGRATULATIONS! a sprite závěru",
+   "bytes": "Q09OR1JBVFVMQVRJT05TIf8AAAAAAAAAAAAAA0AHQABAAEglVB5IGlwaSB5UqqoAAA=="
+  },
+  {
+   "address": 48424,
+   "length": 33,
+   "what": "řádek podlahy místnosti (ztráta života)",
+   "bytes": "WFhYWFhYWFj/////UFhYWFhYWFj/WFhYWFhYWFhYWFhY"
+  },
+  {
+   "address": 48788,
+   "length": 12,
+   "what": "sprity a proudy hry",
+   "bytes": "RL9hv4e/nb/qwbe/"
+  },
+  {
+   "address": 48802,
+   "length": 32,
+   "what": "sprity a proudy hry",
+   "bytes": "EMKqvwnAV8BfwM3AwL/Kv/6/1L9swNy/dMCWwnzAlcA="
+  },
+  {
+   "address": 49284,
+   "length": 8,
+   "what": "sprity a proudy hry",
+   "bytes": "+wA8+gIEIP8="
+  },
+  {
+   "address": 50283,
+   "length": 36,
+   "what": "12 kroků skoku: body, řádky, fáze",
+   "bytes": "AvwAAvwAAvwGAvwGAvwHAvwHAgQHAgQHAgQGAgQGAgQAAgQA"
+  },
+  {
+   "address": 50700,
+   "length": 875,
+   "what": "šablony pravidel a skripty 31 místností",
+   "bytes": "AQL8/QAB5Pz+/wHm/P0ADgb8/v/7AvoB//sA+h0DCQEDBwD9EAEHAQf+//sD+gAB/AT9AAL8WP7/+xD6AgMSAQBIWP0AEeT8/v/7HAMVAf0BFQIQC/4BtPwDFQD9AQQBARSm/gMSAQDIWAIEAx0AAxUCAyMB/QEdEBL+Ax1I/RABHWT+AxIBADhY/QAexPz+//sH+g8AeCz9AA0GWAT+//oH//oFAxwAAgADEgEADFj9EAEcAQ4AEf4DHAEBAvz9AAbk/P4DEgEAZjD9AAh4CP4DEgEAwFj9ABAG/P7/Afxc/QMJ/Aj+AfwE/QAHeDD+/wH8XP0DCvwI/gH8BP0DCPxY/v8B/Fz9Awv8CP4B/AT9Awn8WP7/AfwE/QMK/Fj+Afxc/QAM/Aj+/wH8BP0AC/xY/gIGAwoBAwsA/QELAQEMARD+//obAQL8/QAFeEAE/gBaGv0AEwpYBP7/+w/6GgIIAxMBAJZYAw4A/QEOAQEMARD+AfwE/QAU/FgE/gDYQP0BAh3+AgEA2ED9AQI8/v/7BfoOAyMAAyABAgwCBAMSAQCEWP0BIwEBDAEQDgz+//oDAQL8/QAHwvz+AxIBAwiKAgsAyFj9EAsMCQgBDdAOC/4DEgEDFwACBgMLAQF0/P0IEAEXAQ4GAR4BD/7/+xUB5vz9AANI/P4CDAMgAAMSAQAGWAIS/QEgAQEMAQEhRgEiBhAOEv7/+xf6FwH8BP0AE5hYAQAAAQEA/gIFAwUAAHRY/RAGAQUB/gMGMgMFAf0BBhIOBf7/+xoBrPz9ABIICAT+/wH8XP0ADvwIBP7/+hEDEgEAUFgCD/0BDwEBFhUODxD+/wEC/P0AGWz8/v/6EvsSAfwE/QATmFgBAAABAQD+AwOWAHBY/QEDDwX+AwQAAwMAAHBY/QAYcAgBAAABAQD+/wEC/P0AAUhYBP7/AXD8/QAWBvz++x7/+hP7DgMSAQIJAIRYAw4BAggDEAD9ARABEA0BERoOCP7/+w0B5vz9AB3Q/P4DGwEANFgDEgECBwMZMv0BGRsBGwALEP4CEQMbAAMZMgMSAQA0WP0BGwEOERD+//oEAhADGDL9ARgc/v/6HvsBAxIBANBY/QAb5Pz+//sd+hkCDQMSAQA4WAMaAP0ODQEaAQsQ/gMSAQDAWP0ABDj8/v8="
+  },
+  {
+   "address": 53050,
+   "length": 8,
+   "what": "proud místnosti 1",
+   "bytes": "0PsAPP0KIP8="
+  },
+  {
+   "address": 53664,
+   "length": 32,
+   "what": "tabulka proudů místnosti 5",
+   "bytes": "BQ6BcxUOgXMGBY1zFgWNcwYIjXMWCI1zBguNcxYLjXM="
+  },
+  {
+   "address": 53790,
+   "length": 16,
+   "what": "tabulka proudů místnosti 29",
+   "bytes": "AA11dAYNdXQMDXV0Eg11dA=="
+  },
+  {
+   "address": 53927,
+   "length": 246,
+   "what": "běžící texty",
+   "bytes": "udLV0t3S9dIC0zDTNdNG03/TKldBTExZIEhFTFAgSVQnUyBNRSBXSUxNQSEhIRZSSUJCSVQhJkJVUlJSUiBJVCdTIEZSRUVaSU5HISEhG0FBQUFISEhISCEhITxJJ1ZFIEdPVCBBIExPVkVMWSBCVU5DSCBPRiBDT0NPTlVUUyEgICAgV0hBVD8TREFEIR9GSU5ERVJTIEtFRVBFUlM/R1lPVSdWRSBHT1QgVE8gQkUgQSBTSEFSUCBDT09LSUUgVE8gVU5ERVJTVEFORCBUSElTIENMVUU/HVdIRVJFIElTIFBFVEU/ICAgICAgICAgICAgICAg"
+  },
+  {
+   "address": 55244,
+   "length": 85,
+   "what": "plošiny místností",
+   "bytes": "AAAAAAABAAMEBAQEAgUAAAAAAAAGAAAAAAAAAAAAAAAAeAH5/3AS7GA6vHgB+f94AflwAfT/eAH5UDS0aC5A//9YEjxgQnRQYux4Afn/QEqEQIqk/w=="
+  },
+  {
+   "address": 55529,
+   "length": 30,
+   "what": "zvířata místnosti 12",
+   "bytes": "aBAB/wBYMP//AZhAAf8CeFj//wCoUAFgFOnY/dgE"
+  },
+  {
+   "address": 55598,
+   "length": 30,
+   "what": "zvířata šachty",
+   "bytes": "aBD+/ABYMP/8AZhAAfwCeFgC/AAULtlI2QSoUAT/"
+  },
+  {
+   "address": 55763,
+   "length": 35,
+   "what": "zvířata místností 0, 3, 15 a 23, fáze",
+   "bytes": "wEAB/3AI//9AIP8BAAIEAv/f2d/Z4Nnh2d4CAloM09ns2QM="
+  },
+  {
+   "address": 55924,
+   "length": 13,
+   "what": "fáze postavy místnosti 30",
+   "bytes": "AAABAQAAAgL/dNp02g=="
+  },
+  {
+   "address": 55991,
+   "length": 13,
+   "what": "fáze místnosti 16",
+   "bytes": "vdq+2r/aAAABAf+92g=="
+  },
+  {
+   "address": 56043,
+   "length": 11,
+   "what": "fáze zvířat místnosti 3",
+   "bytes": "AAH/69rr2uza7do="
+  },
+  {
+   "address": 56219,
+   "length": 10,
+   "what": "meze a seznam místnosti 23",
+   "bytes": "7QICVgzT2ZvbAw=="
+  },
+  {
+   "address": 56275,
+   "length": 30,
+   "what": "zvířata místnosti 18",
+   "bytes": "7gICaBTd29PbBMBIAf8AcAj//wEgMAH/AFBY//8B"
+  },
+  {
+   "address": 56350,
+   "length": 2,
+   "what": "poloha zvířete místností 13 a 28",
+   "bytes": "gGg="
+  },
+  {
+   "address": 56381,
+   "length": 40,
+   "what": "padající věci místnosti 24",
+   "bytes": "wEgAAgBwWAABATAwAAMAUAgABAEQEAADAJAgAAQB/wAA/x493FvcBg=="
+  },
+  {
+   "address": 56521,
+   "length": 15,
+   "what": "fáze zvířete místnosti 1",
+   "bytes": "AAD+9QICBAQEAv/J3Mnc"
+  },
+  {
+   "address": 56570,
+   "length": 11,
+   "what": "fáze zvířete místnosti 26",
+   "bytes": "AAAAAgIC//rc+tw="
+  },
+  {
+   "address": 56699,
+   "length": 9,
+   "what": "fáze zvířete místnosti 17",
+   "bytes": "AAIEAv973Xvd"
+  },
+  {
+   "address": 56776,
+   "length": 2,
+   "what": "sprite místnosti 17",
+   "bytes": "ZE8="
+  },
+  {
+   "address": 56813,
+   "length": 2,
+   "what": "poloha zvířete místnosti 6",
+   "bytes": "iGg="
+  },
+  {
+   "address": 56907,
+   "length": 9,
+   "what": "fáze zvířete místností 1, 29 a 30",
+   "bytes": "AP7mAf9L3kve"
+  },
+  {
+   "address": 57096,
+   "length": 5,
+   "what": "místnosti poutníka",
+   "bytes": "/wEdHv8="
+  },
+  {
+   "address": 57475,
+   "length": 16,
+   "what": "čtyři věci místnosti 2",
+   "bytes": "UEAAMhBYAAUYIAAjuFAAFA=="
+  },
+  {
+   "address": 59158,
+   "length": 6,
+   "what": "sprity a proudy hry",
+   "bytes": "////AAAA"
+  },
+  {
+   "address": 62668,
+   "length": 1,
+   "what": "sprity a proudy hry",
+   "bytes": "AA=="
+  },
+  {
+   "address": 62744,
+   "length": 398,
+   "what": "noty hudby ve hře",
+   "bytes": "eP5s/mD+Wv7+/kv+eP7+/kv+Wv7+/kv+eP5s/mD+Wi3+/kv+eB/+/kv+YD7+N1AxWi3+/kv+eP7+/kv+Wv7+/kv+eP7+/kv+Wi3+/kv+eB/+/kv+YD7+N1AxWi3+/kv+eP7+/kv+Wv7+/kv+eC3+KUsnQiP+/jn+Wv7+/jn+Qv7+/jn+UD7+N0IxWi3+/kv+eP7+/kv+Wv7+/kv+eC3+MUs3YD7+/lD+eP7+/lD+YP7+/lD+eD7+N1AxWi3+/kv+eP7+/kv+Wi3+/ksteC3+KUsnUCn+/kL+eP7+/kL+UP7+/kIneCf+KUItUCn+/kL+eP7+/kL+UP7+/kIneCf+KUItUCn+/kL+eP7+/kL+UP7+/kIjeCP+J0IpWif+/kv+eP7+/kv+Wv7+/ksneCf+I0sfQh3+/jn+Wv7+/jn+Qv7+/jkdWh3+HzkjWif+/kv+eP7+/kv+Wv7+/ksneCf+KUstUCn+/kL+eP7+/kL+UP7+/kIpeCn+J0IpWi3+/kv+eP7+/kv+Wv7+/kv+//8="
+  }
+ ]
+}

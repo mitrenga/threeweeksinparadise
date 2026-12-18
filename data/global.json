@@ -1,0 +1,12 @@
+{
+ "note": "výchozí stav hry ze startu $BCCF / $C579 (tools/mkglobal.py)",
+ "lives": 3,
+ "room": 0,
+ "x": 184,
+ "y": 88,
+ "pockets": [
+  255,
+  255
+ ],
+ "border": 0
+}

@@ -1,0 +1,74 @@
+{
+ "note": "panel: proudy, hladina, jména předmětů (tools/dumppanel.py)",
+ "names": 58722,
+ "objects": 20,
+ "words": 53820,
+ "segments": [
+  {
+   "address": 28819,
+   "length": 99,
+   "what": "proudy panelu a znaky, které tisknou",
+   "bytes": "+82c9AD6AgIAmwD6AgIAYQDN+hwCAP/7/X7L9xAAAXoAAvOkA3r7AvOkA3T7AvOkA3j7AvOkA3P7AvOkA3sAxPcQBAVr+/RyCwz7zZzPegH6BAQAzosA+gIEAM+AAPoCBAD/"
+  },
+  {
+   "address": 32509,
+   "length": 48,
+   "what": "proudy panelu a znaky, které tisknou",
+   "bytes": "//P3v3/79wD/n//9/9/dAP/e/+/3v/Xvdn5cfl42Zn7/4ua/O5P3AP/Hz/z5nc8A"
+  },
+  {
+   "address": 32597,
+   "length": 16,
+   "what": "proudy panelu a znaky, které tisknou",
+   "bytes": "cXF7e3t7EREREXczM3dxcQ=="
+  },
+  {
+   "address": 43664,
+   "length": 256,
+   "what": "hladina v okně panelu: 16 řádků po 16 B",
+   "bytes": "AAAAAAAAAAAAAAAADAAAAAAAAAAO4AAAAAAAAAzuAAAAAAAADu/AAAABpqwM74AAAANrag4OAAAADLTUDAAAAAAAAAAOAAAAAACaaAwAAAAAANNMDgAAAAAAmmgMAAAAAADRLA4AAAAAAJbIDAAAAAAA1EwOAAAAAACIKAwAAAAAANRMDgAPAAAAlsgMAAAAAADRLA4An4AAAJpoDAfQgAAA00wOAB+AAAAAAAAAEQAAPv/e/fwfYAD/9/f/3wBgALv//939/WAB/91+f//bAAD///f7m/8AAb5+H/j/DAQAQAgCAAAAEAKAAAACAQQCACQAICAgAIABAEIBAAAAAA=="
+  },
+  {
+   "address": 49770,
+   "length": 40,
+   "what": "proud okna s běžícím textem",
+   "bytes": "+wA8y/oEAyCBAiDO+gICIHj+xiAgIPXQICB2A/ROIPRK/QYg9E0g/w=="
+  },
+  {
+   "address": 49907,
+   "length": 6,
+   "what": "dvě postavy panelu: bod, řádek, sprite",
+   "bytes": "2IgA8IgC"
+  },
+  {
+   "address": 50015,
+   "length": 8,
+   "what": "čtyři obličeje životů: bod, řádek",
+   "bytes": "aIh4iGiYeJg="
+  },
+  {
+   "address": 53820,
+   "length": 72,
+   "what": "tabulka slov $6C03: adresy příznaků",
+   "bytes": "1vbE9tj2RrnG9tz2hP/d9qn/3vbf9uD24fam/7f24/bm9qz/6Pbp9qv26vaA/+v2iP+0/+32vva49vD28faY//L2n5ygnPP2"
+  },
+  {
+   "address": 54279,
+   "length": 15,
+   "what": "proud mazání řádků jmen",
+   "bytes": "+wA80PoCBCCAAPoJBCD/"
+  },
+  {
+   "address": 54303,
+   "length": 14,
+   "what": "NOTHING. pro obě kapsy",
+   "bytes": "zvYk1M1OT1RISU5HLv8="
+  },
+  {
+   "address": 58722,
+   "length": 312,
+   "what": "jména 20 předmětů",
+   "bytes": "VEhFIEhPTEUh/1RJTiBPRncBU1BJTkFDSP9FR0f/R09MREZJU0h1AUJPV0z//CNCTFVOVCBBWEX+U0hBUlAgQVhF/1NLRUxFVE9OdQFLRVn//AtFTVBUWfEgU0VBdAFTSEVMTP5GVUxM8SBTRUF1AVNIRUxM/0JFTExPV//xVEhFIPH8DkVNUFRZ8XQBQklMTFkgQ0FO/kZVTEzxdQFCSUxMWSBDQU7/RkxJUEZMT1BT/1RIT1JO/0NSQUInU3cBUElOQ0VS//wgQk9UVExF/kJPVFRMRXcBT0YgT0lM/0hPVCBBU0hFU/9CT1cgQU5EdgFBUlJPV1P/TUlOVP9CT1dMIE9GdgFTVFVGRklOR/9ERVVYeQFTVElDS1P/Q09SS1NDUkVX/1dJTE1BJ1N2AUhBTkRCQUf/"
+  }
+ ]
+}

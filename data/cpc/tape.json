@@ -1,0 +1,204 @@
+{
+ "note": "kazeta CPC: zavaděč originálu, tvar bloků, firmware a obraz (tools/cpc/mktape.py)",
+ "loader": {
+  "target": 49152,
+  "count": 16385,
+  "pilotDelay": 22,
+  "settle": 1045,
+  "pilotB": 156,
+  "pilotLimit": 198,
+  "syncB": 201,
+  "syncLimit": 212,
+  "dataDelay": 8,
+  "firstB": 176,
+  "bitB": 178,
+  "bitLimit": 205,
+  "nextB": 176,
+  "sumFrom": 49152,
+  "sumCount": 16384,
+  "level": 1
+ },
+ "program": {
+  "target": 256,
+  "count": 40705,
+  "pilotDelay": 22,
+  "settle": 1045,
+  "pilotB": 156,
+  "pilotLimit": 198,
+  "syncB": 201,
+  "syncLimit": 212,
+  "dataDelay": 8,
+  "firstB": 176,
+  "bitB": 178,
+  "bitLimit": 205,
+  "nextB": 176,
+  "sumFrom": 256,
+  "sumCount": 40704,
+  "level": 0
+ },
+ "tape": {
+  "screen": {
+   "before": [
+    [
+     2177,
+     1
+    ],
+    [
+     4794,
+     62
+    ]
+   ],
+   "gap": 42245000,
+   "pilotPulses": 3221,
+   "pilotWidth": 4646,
+   "sync1": 1860,
+   "sync2": 1422,
+   "dataPulses": 262192,
+   "zeroWidth": 1300,
+   "oneWidth": 2488,
+   "onePulses": 71450,
+   "us": {
+    "motor": 4,
+    "pilot": 7154343,
+    "data": 8216091,
+    "end": 69248009
+   }
+  },
+  "program": {
+   "before": [],
+   "gap": 2234643,
+   "pilotPulses": 3221,
+   "pilotWidth": 4642,
+   "sync1": 1860,
+   "sync2": 1422,
+   "dataPulses": 651312,
+   "zeroWidth": 1318,
+   "oneWidth": 2486,
+   "onePulses": 222760,
+   "us": {
+    "motor": 4,
+    "pilot": 1396212,
+    "data": 2455726,
+    "end": 162786749
+   }
+  }
+ },
+ "file": {
+  "name": "PARADISE",
+  "block": 1
+ },
+ "firmware": {
+  "mode": 1,
+  "border": 1,
+  "inks": [
+   1,
+   24,
+   20,
+   6,
+   26,
+   0,
+   2,
+   8,
+   10,
+   12,
+   14,
+   16,
+   18,
+   22
+  ],
+  "flashing": [
+   [
+    1,
+    11
+   ],
+   [
+    24,
+    16
+   ]
+  ],
+  "banner": [
+   "",
+   " Amstrad 64K Microcomputer  (v1)",
+   "",
+   " ©1984 Amstrad Consumer Electronics plc",
+   "           and Locomotive Software Ltd.",
+   "",
+   " BASIC 1.0",
+   "",
+   "Ready"
+  ],
+  "command": "RUN\"",
+  "pressPlay": "Press PLAY then any key:",
+  "loading": "Loading "
+ },
+ "display": {
+  "picture": {
+   "mode": 1,
+   "inks": [
+    0,
+    6,
+    18,
+    26,
+    9,
+    18,
+    22,
+    1,
+    2,
+    14,
+    24,
+    25,
+    26,
+    4,
+    7,
+    8
+   ],
+   "border": 0,
+   "crtc": {
+    "columns": 32,
+    "hsync": 42,
+    "rows": 24,
+    "vsync": 30
+   }
+  },
+  "game": {
+   "mode": 0,
+   "inks": [
+    0,
+    26,
+    13,
+    14,
+    15,
+    3,
+    6,
+    16,
+    9,
+    12,
+    18,
+    19,
+    24,
+    25,
+    7,
+    8
+   ],
+   "border": 0,
+   "crtc": {
+    "columns": 32,
+    "hsync": 42,
+    "rows": 24,
+    "vsync": 30
+   }
+  }
+ },
+ "us": {
+  "ready": 840001,
+  "command": 1500000,
+  "key": 2000000,
+  "found": 11240001,
+  "cleared": 21740004,
+  "screenLoader": 21743503,
+  "screen": 90991512,
+  "programLoader": 90991545,
+  "start": 253778679,
+  "frame": 19968
+ }
+}

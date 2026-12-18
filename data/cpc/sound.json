@@ -1,0 +1,38 @@
+{
+ "note": "zvuk: pamet prehravace $01F4, periody not, znelka a hudba titulky (tools/cpc/dumpsound.py)",
+ "tune": {
+  "voices": [
+   931,
+   1145,
+   1036
+  ],
+  "jingle": 916,
+  "periods": 818
+ },
+ "segments": [
+  {
+   "address": 428,
+   "length": 16,
+   "what": "paměť přehrávače $01F4: ukazatele hlasů, kroky, počitadla doznívání, hlasitosti",
+   "bytes": "AAAAAAAAAAAAAAIEBg8PDw=="
+  },
+  {
+   "address": 818,
+   "length": 98,
+   "what": "periody not od $17",
+   "bytes": "AAC8A4YDUwMkA/YCzAKkAn4CWgI4AhgC+gHeAcMBqgGSAXsBZgFSAT8BLQEcAQwB/QDvAOEA1QDJAL4AswCpAJ8AlgCOAIYAfwB3AHEAagBkAF8AWQBUAFAASwBHAEMAPwA="
+  },
+  {
+   "address": 916,
+   "length": 15,
+   "what": "znělka vyřešené části $61F5: 7 not",
+   "bytes": "AjACNAI1AjcCOQI7Ajz/"
+  },
+  {
+   "address": 931,
+   "length": 307,
+   "what": "hudba titulky: tři hlasy",
+   "bytes": "BDYENxA5CEIgPgQ0BDYQNwhAID0ENAQ2EDcIQCA9BDYENxA5CEIgPgw7BDwEOwQ6BDsEPAg7CEIIPwg7DDsEPAQ7BDoEOwQ8CDsIQwhACDsMOQQ7BDkEOAQ5BDsIOQhACD0IOSA+IBf/BDIENBA2CDkgNgQxBDIQNAg9IDkEMQQyEDQIPSA5BDIENBA2CDkgNgwzBDMEMwQzBDMEMwgzCDMIMwgzDDQENAQ0BDQENAQ0CDQINAg0CDQMMQQxBDEEMQQxBDEIMQgxCDEIMRA2EDcQOBA5/wgmCCEIJgghCCYIIQgmCCEIKAghCCgIIQgoCCEIKAghCCgIIQgoCCEIKAghCCgIIQgmCCEIJgghCCYIIQgmCCEgIyAjICggKCAhICEIKggmCCsIKAgsCCkILQgq/w=="
+  }
+ ]
+}

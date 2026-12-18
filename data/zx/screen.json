@@ -1,0 +1,210 @@
+{
+ "note": "obrazovky originálu mimo hru: čísla z operandů a úseky paměti, které jejich rutiny čtou (tools/dumpscreen.py)",
+ "clear": {
+  "border": 0,
+  "bitmap": 0,
+  "attribute": 70
+ },
+ "vectors": {
+  "double": 42993,
+  "single": 42901
+ },
+ "title": {
+  "iterations": 18,
+  "background": {
+   "stream": 28267,
+   "row": 18,
+   "col": 0
+  },
+  "heading": {
+   "stream": 63360,
+   "row": 0,
+   "col": 255
+  },
+  "keys": {
+   "stream": 26570,
+   "row": 19,
+   "col": 0
+  },
+  "sign": {
+   "stream": 63167,
+   "row": 14,
+   "col": 21
+  },
+  "phases": [
+   {
+    "stream": 63277,
+    "row": 11,
+    "col": 14,
+    "sound": 7,
+    "delay": 18000
+   },
+   {
+    "stream": 63197,
+    "row": 11,
+    "col": 14,
+    "sound": 7,
+    "delay": 18000
+   }
+  ]
+ },
+ "menu": {
+  "scenery": {
+   "table": 47695,
+   "entries": 15
+  },
+  "items": {
+   "table": 47755,
+   "entries": 4
+  },
+  "choices": [
+   {
+    "key": "1",
+    "name": "sinclair",
+    "colour": 47771,
+    "control": 2
+   },
+   {
+    "key": "2",
+    "name": "kempston",
+    "colour": 47784,
+    "control": 1
+   },
+   {
+    "key": "3",
+    "name": "keyboard",
+    "colour": 47797,
+    "control": 0
+   }
+  ],
+  "selected": 208,
+  "other": 198,
+  "default": "keyboard"
+ },
+ "romFont": {
+  "address": 15616,
+  "end": 16080
+ },
+ "operands": [
+  [
+   27649,
+   149
+  ],
+  [
+   27650,
+   167
+  ],
+  [
+   57693,
+   0
+  ],
+  [
+   57694,
+   60
+  ]
+ ],
+ "segments": [
+  {
+   "address": 26570,
+   "length": 246,
+   "what": "SPECIAL KEYS",
+   "bytes": "+wA80FNQRUNJQUx3AUtFWVM6eQHOMzogVFVSTiBXQUxMWSdTIENPTE9VUiBPTi9PRkYuXwE0OiBQQVVTRSBUSEUgR0FNRS5rATU6IFRVUk4gVFVORSBJTiBHQU1FIE9OL09GRi7//4OZmZmZg///hjIyMjKG//9yMhNDY3P//4Hn5+fn5///iLuZu7u4//+Iu5u7u4j//+J2dnZ29v//0dcT19fR///NtLSFtbX//62qqiorq///c62toa2t//95d3d5fRP/AAAAAAICDgMAwODA4KDgwAAAAA0dExcTDz//++WeZ2nw/P6/T/PNLQAAAGBwkNCR"
+  },
+  {
+   "address": 26824,
+   "length": 264,
+   "what": "grafika znaků a proudy",
+   "bytes": "AAAABw8fP38LF/v7+/r9/WFneXJs37+wDc09nW32+wujxo2Lhah2efD49Lp96l48f/z///9/fz/9Xq/W6fP376+PZ/CDff3B8/r1Af7///9+/f37+3u/v4h0ivTq9Or0DwcDAQAAAADf79/v328TNP39wf39wfsHzv0D/v////4/n2+TWZxen+jUqFCgAAAAAAABAwcHDw93+/3+/f79+v7///9/v0ulf/79+vXra7ddvn/+//7944DAQIBAgAAADw8HBwMDAQH9+vT6/fr9/gEAAAAAgECgBw8eHQsHAwCcffr9+sAAAACAoFCgAAAAAQEAAQMPDwb69U+//PDAAADg4MAAAAAA"
+  },
+  {
+   "address": 27096,
+   "length": 296,
+   "what": "grafika znaků a proudy",
+   "bytes": "AAAABg4JC4kPP3/98s+ztPD8/9+neeaWAAAAsLjI6MgPHy9dvld6PMVjsdGhFW6esLO8ubZv39CG5p5ONvv9DdDo39/fX7+/AAAA4PD4/P4RLlEvVy9XL36/v9/f3v39z1+vgH/////18eYPwb6/g7969WuXz+/3/j/////+/vwXKxUKBQAAAPz59smaOXr5c7/Af////3+/v4O/v4Pf4Pv3+/f79sgs8ODAgAAAAAABAwIBAgEAALp9/n//f7/H/n+/X6/X1u1//////v3Spe7fv3+/f79fAACAwODg8PAAAQUKBQAAADm+X79fAwAA4PB4uNDgwACAAAAAAAECBb9fL1+/X79/8PDg4MDAgIAABwcDAAAAAF+v8v0/DwMAgIAAgMDw8GA="
+  },
+  {
+   "address": 27838,
+   "length": 24,
+   "what": "grafika znaků a proudy",
+   "bytes": "zfulfQABAgN5AQQFBnoBCAkKxgt8/wf/"
+  },
+  {
+   "address": 28072,
+   "length": 204,
+   "what": "proud trávy",
+   "bytes": "+xWMyAD1AnkBAwQFBgd6/8wBfAII86YJ/9D7pX0MDXsBD8kQERJ7/w7/+/1+ywnzzQr/0Ps9lRQV//tFksgAAQIDeQEEfgEKC3kBDA0OD3sBEhN8ARfPevwFBgd5AQgJewIQEXsBFBUW//stmMYAewEBAnsBAwR7AQUGewEHCPPLCf/7PYTMDxB7AcYREv/7pYHGCgsMDXgBDg/1EBF4ARL19RN7ARQV//ulgc8A8wLzBPMG8wjIffwB8wPzBfMH8wn/xvvlgPcQFRb/"
+  },
+  {
+   "address": 32165,
+   "length": 152,
+   "what": "grafika znaků a proudy",
+   "bytes": "CAQGAwMhEBAAEAgIhMTG5ggImJhZW2trAGDAgIAOGDAYDAYHAwEA+GJzMzO729ttZnY2NjY2NrYgYGDH3LCgDx4HAwAAAAAALTXV5XY6HA+2tm1t3dra+HjggIAAAAAAAw8eHR0vf3/w+/v3////HwCAcPze/nV7bg88OzoXFwv8/x3m+319+f///m7s3PjAOGR+/Ld/WT4="
+  },
+  {
+   "address": 32581,
+   "length": 16,
+   "what": "grafika znaků a proudy",
+   "bytes": "AAAAbO7sABAQUPDWn5MREA=="
+  },
+  {
+   "address": 33165,
+   "length": 16,
+   "what": "grafika znaků a proudy",
+   "bytes": "SUstpbS2ut1CZCQ21tqdVQ=="
+  },
+  {
+   "address": 33189,
+   "length": 176,
+   "what": "grafika znaků a proudy",
+   "bytes": "v35/f/DADz79fv8OA6D8+k8/f/q/f37//f51+vX6/f7f////vn9+cO167f79/h8CQI8//n//eu/w+P3+/Xb5/n9+//f/f/5//frddv3+/f4AAAEHN3z75wd/+Mc///d7zz/9/ZDgwAH+gIaeOnZuXAMDDxYdGzd3379/+NjgQAADAw8WDg49e7y8fPjo4PDgLzpscHBgQEC39+/dXLy0sAECAgMDAwICcNDAgAAAAAA="
+  },
+  {
+   "address": 33973,
+   "length": 32,
+   "what": "grafika znaků a proudy",
+   "bytes": "AAAAAAweHg4AAAAAMHh4cAICAgICAwsHgICAgIAAoMA="
+  },
+  {
+   "address": 35861,
+   "length": 80,
+   "what": "grafika znaků a proudy",
+   "bytes": "AAAAAAAAOP4AQk5cblp+AgAAAAAAADj/DB9/fyYOBwHf+9vb3N876P1/Zlrb2/9t+zvb2xvbPOdw+My0jLjM+BIeNn5afip6fh56bjY+em4="
+  },
+  {
+   "address": 37445,
+   "length": 192,
+   "what": "grafika znaků a proudy",
+   "bytes": "AAIFDzcXL1lYopln/////3iHac/+///8AACAQMCg8NA2V1u/X187Tce6x9fn789vH+8eXz+/vbJgUNDgsMDAgBIAAAIBAA4Ajw8fHx9goFDIwMDh5TAmUAAA4MDg0BBwBhgAAAAAOHy9XT1C////f+rQ4Bj8/fn4cGDgwMDAOPx+f39/Pz8fHz87nd7u7q7W8bN37+/v69f8/Pj48PDgwA8PBwE/flZW5vbuhn7+rqzP3++D/f7qasCAAID8/urq"
+  },
+  {
+   "address": 38365,
+   "length": 16,
+   "what": "grafika znaků a proudy",
+   "bytes": "BhYBAQAAAAAw+Xq1yDAQMA=="
+  },
+  {
+   "address": 38957,
+   "length": 80,
+   "what": "grafika znaků a proudy",
+   "bytes": "AAAAAEBAgMABAAMDBQcDD6Cg4NBw6LBYGx8eDz87PD/w6LjU+Iz02ld7f1rbve//qryq9XbdKvtvvH9bPBcKAdXapdqt0qxQAKDAoMCgwKA="
+  },
+  {
+   "address": 41661,
+   "length": 384,
+   "what": "tabulka adres řádků obrazovky",
+   "bytes": "AEAAQQBCAEMARABFAEYARyBAIEEgQiBDIEQgRSBGIEdAQEBBQEJAQ0BEQEVARkBHYEBgQWBCYENgRGBFYEZgR4BAgEGAQoBDgESARYBGgEegQKBBoEKgQ6BEoEWgRqBHwEDAQcBCwEPARMBFwEbAR+BA4EHgQuBD4ETgReBG4EcASABJAEoASwBMAE0ATgBPIEggSSBKIEsgTCBNIE4gT0BIQElASkBLQExATUBOQE9gSGBJYEpgS2BMYE1gTmBPgEiASYBKgEuATIBNgE6AT6BIoEmgSqBLoEygTaBOoE/ASMBJwErAS8BMwE3ATsBP4EjgSeBK4EvgTOBN4E7gTwBQAFEAUgBTAFQAVQBWAFcgUCBRIFIgUyBUIFUgViBXQFBAUUBSQFNAVEBVQFZAV2BQYFFgUmBTYFRgVWBWYFeAUIBRgFKAU4BUgFWAVoBXoFCgUaBSoFOgVKBVoFagV8BQwFHAUsBTwFTAVcBWwFfgUOBR4FLgU+BU4FXgVuBX"
+  },
+  {
+   "address": 47695,
+   "length": 130,
+   "what": "tabulka kulis menu",
+   "bytes": "Fw+obQIUvmwHFcFtDBXSbQ8Q220OEeJtFBESbhsVK24eAFFuHgNRbh4IUW4eDVFuHhJRbhoAN24AF2tuAQKbugEFqLoBCLW6AQvCusYxLiBTSU5DTEFJUv/GMi4gS0VNUFNUT07/0DMuIEtFWUJPQVJE/8Y0LiBTVEFSVCBHQU1F/w=="
+  },
+  {
+   "address": 63167,
+   "length": 240,
+   "what": "cedule",
+   "bytes": "+zBo9HkAAQIDeQH0aQQFBgd5AQgJCgt6Ac0Myw3/+6BozwAB8QIDeAHxBQYH8QjxCfEKdwHxCwwN8Q7xD/EQdwHxERIT8RQVFvF3ARf7YGkA8QECAwR3AfEFBvEHCAkKdwHxCwzxDfsAPCAgIP/7YGnPDxDxERLxeAETFBXxFhf7IGoAdwHxAfEC8QPxBAUG8XcBB/EI8QkK8QsM8XcBDQ7xDxAREncB8RPxFBUWF/vgagB6AQECA3cA+wA8ICAg/85USFJFRSDQJ1dFRUtTJ84gSU5kA1BBUkFESVNFIctnBE1JS1JPLUdFTiAnODb/"
+  }
+ ]
+}
