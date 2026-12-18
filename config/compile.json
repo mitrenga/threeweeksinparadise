@@ -1,0 +1,14 @@
+{
+    "platforms": ["zx", "cpc"],
+    "standalone": [
+        "zx/gameWorker.js",
+        "zx/roomRenderer.js",
+        "zx/gameLogic.js",
+        "zx/gameRules.js",
+        "cpc/gameWorker.js",
+        "cpc/roomRenderer.js",
+        "cpc/gameLogic.js",
+        "cpc/gameRules.js",
+        "svision/js/audio/worker/audioProcessor.js"
+    ]
+}
