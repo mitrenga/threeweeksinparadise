@@ -1,0 +1,153 @@
+# Protokol mezi `gameModel.js` a `gameWorker.js` (verze ZX)
+
+Worker drží hru a tiká. Model do něj posílá jen vstupy a kreslí to, co
+dostane zpátky (R-037: kreslí se na zprávu `frame`, smyčka modelu je
+záloha).
+
+## Stav: M6 – celá hra se zvukem
+
+Worker má **paměť originálu** – 64 KB naplněných z `data/zx/sound.json`,
+`rooms.json`, `sprites.json`, `panel.json` a `game.json` a fontem ROM
+z `init` – a nad ní
+**hlavní smyčku originálu s rutinami místností** (`gameRules.js` nad
+`gameLogic.js` nad `roomRenderer.js`, klasické skripty přes
+`importScripts`):
+
+- **start hry `$BCCF`** jako originál: mazání, start `$C579`, Wally na
+  `$58B8`, panel `$C2F9`, první místnost `$D53F`
+- **průchod = `GameLogic.passBBBA()`**, celá hlavní smyčka `$BBBA`: skript
+  místnosti, rutiny místnosti před Wallym (`$CE73`, tabulka `$E6D8`) a po
+  něm (`$CE83`, tabulka `$E69A`) – zvířata, zařízení, lana, voda –, pohyb
+  Wallyho, kapsy, šíp, ztráta života, přechody místností, běžící text,
+  panel
+- **konce originálu**: `$BB90` po posledním životě a závěr `$BC6E` po
+  poslední hádance, oba s `YOU SOLVED nn%`
+- snímek nese **videopaměť originálu** (6912 bajtů) a vrstvu Wallyho
+
+## Zvuk (M6)
+
+★ Zvuk originálu je beeper ve smyčkách uvnitř průchodu, které si program
+časuje sám: efekty `$A741`, tóny `$A886` (série `$A8EE`, `$A91E`), šum
+`$A8FF` (délky pulzů = bajty ROM) a noty hudby `$F49C`. Převedené rutiny
+(`gameLogic.js`) dávají **každý zápis na port `$FE`** s T-stavem, ve kterém
+jeho `OUT` začíná (`tools/matchsound.mjs` drží každý zápis proti originálu).
+
+Snímek nese zvuky od minulého obrazu (`beeper`, `beeperT`) – zvuk, který
+zazněl před obrazem, jde s ním; v posledním snímku průchodu je i všechno po
+posledním obrazu. Model je dá čipu `Beeper` svision (`ChipStream`) od místa
+snímku na hodinách hry (`clock`).
+
+★ **Zvuk originálu smyčku drží.** ? Zvuk kratší než tik nic nemění; **obraz,
+jehož zvuk je delší než jeho tik, stojí, dokud zvuk nedozní** (`holdMs` =
+větší z tiku a `beeperT` / 3500): vyřešená hádanka 297 ms, šum místnosti 16
+323 ms. Hodiny hry jdou o `holdMs` dál.
+
+★ Hudba ve hře hraje od startu (dvě noty každý druhý průchod, 2 × 16 ms)
+a klávesa `5` originálu ji vypíná a zapíná; bez hudby jsou slyšet kroky
+(efekt 5 každý třetí průchod chůze). ? Remake má vypínač v nastavení:
+`initData.music` a zpráva `music` – worker za hráče zmáčkne klávesu `5`
+originálu, kdykoli hudba není tak, jak má být.
+
+| ovládání | klávesa originálu | co dělá |
+|---|---|---|
+| `left`, `right` | `O`, `P` | chůze; ★ obě naráz = vpravo |
+| `jump` | spodní řada | skok, vždycky do strany, kam Wally hledí |
+| `action` | `A` (nahoru) | vejít / šplhat / plavat / použít – čtou ji skripty místností (`$F6E8`); s lukem v kapse šíp |
+| `pick1`, `pick2` | `1`, `2` | kapsa: vzít, položit, vyměnit |
+
+Klávesy originálu `3` (barva Wallyho), `4` (pauza), `5` (hudba), návrat do
+menu (`CAPS` + `SPACE`) a schovanou volbu remake jako ovládání nemá
+(`../../ZADANI.md` §10).
+
+★ **Blokující sekvence** originálu – několik obrazů uvnitř jednoho průchodu:
+stírání nové místnosti `$D4BE` (4 kroky) a ztráta života `$BD96`
+(95 obrazů). Worker je ukazuje po obrazu na tik (`blocking` ve snímku)
+a tik je kratší (`blockingMs`); ovládání se během ní nečte a stisk, který
+mezitím přišel a skončil, se zahodí. Po `init` je snímek 0 panel pod
+prázdnou plochou, snímky 1–4 kroky stírání, od snímku 5 průchody.
+
+? **Vrstva Wallyho** (`frame.wally`, R-036): originál dává Wallyho buňkám
+žlutý inkoust i s kulisou. Snímek nese, co v těch buňkách bylo předtím
+(`cells`), a jeho vlastní body (`points`); `GameAreaEntity` s `COLOURS:
+TRUE` buňky vrátí a body položí žlutě barevnou rovinou, s `ORIGINAL` ukáže
+videopaměť, jak je.
+
+★ **Konec hry** je obrazovka originálu. Po posledním životě přijde za
+posledním obrazem ztráty života snímek s `ending: 'gameOver'`
+(`DEAD-E-POOS!`). Závěr `$BC6E` je blokující sekvence 307 obrazů – 200×
+`CONGRATULATIONS!` v měnících se barvách a 107 kroků spritu –, každý stojí
+tak dlouho jako v originálu (`finishedMs`), a za ní snímek s
+`ending: 'solved'`. ★ Originál pak čeká na klávesu a vrátí se do menu;
+? worker obrazovku konce drží `endMs` nebo do nového stisku ovládání
+(nejdřív po vteřině) a pak pošle `gameOver`.
+
+## Hodiny: průchod hlavní smyčky
+
+★ Originál běží se zakázaným přerušením a hlavní smyčka `$BBBA` na snímek
+nečeká: průchod trvá 3,4–5,8 snímku stroje (`tools/tracecadence.py`).
+? Worker tiká každých **`passMs` = 80 ms** (návrh, `../../ZADANI.md` §10)
+rekurzivním `setTimeout`, **jeden průchod na zavolání časovače, nic se
+nedohání** (R-046): opožděný časovač průchod prodlouží, nikdy neudělá dva
+naráz. `clock` jsou hodiny hry v ms – o zpoždění časovače se posunou.
+Obraz blokující sekvence stojí **`blockingMs` = 60 ms** (★ originál 58 ms
+mezi obrazy ztráty života, 80 ms mezi kroky stírání).
+
+## Náhoda
+
+★ Jediná náhoda originálu je registr R (`LD A,R` na `$D985`). ? Remake má
+na jeho místě vlastní generátor (xorshift 32 bitů) se semínkem z `init`
+(`seed`, 16 bitů): stejné semínko = stejný běh. `Math.random()` se
+nepoužívá. Model bere semínko z času, ve vývojovém režimu z `?devSeed=`
+(R-058). ★ Náhodu čtou jen rutiny místností (`$D985`: semínko `$B942` × 41
+XOR registr R). Nástroje dosadí bajty registru R ze záznamu originálu
+(`test.random`); když dojdou, jde dál generátor.
+
+## Zprávy do workeru
+
+| `id` | pole | význam |
+|---|---|---|
+| `init` | `session`, `initData` | nová hra; `initData`: `seed` (0–65535), `passMs`, `blockingMs` a `endMs` (ms, nepovinné), `finishedMs` (nepovinné: ms obrazu závěru podle počtu otáček zpoždění `$BC35`, klíče 750 a 3500), `immortal` (nepovinné: ★ schovaná volba originálu `$F6F6` – dotyky životy neberou; `?devImmortal=1`), `test` (nepovinné, jen nástroje: `random` = bajty registru R), `headless` (bez časovače, tiká se zprávou `tick`), `data` (povinné: objekt se soubory `zx/rooms`, `zx/sprites`, `zx/panel`, `zx/game`), `font` (povinné: 768 bajtů fontu ROM `$3D00`–`$3FFF` – ROM v repozitáři není, model dává font svision), `room` (nepovinné, 0–30: místnost startu, `?devRoom=`), `pokes` (nepovinné: dvojice adresa–hodnota zapsané do dat originálu při startu, `?devPoke=B934:E,F6AB:60`), `music` (nepovinné, výchozí `true`: hudba ve hře; `false` = worker ji v prvním průchodu vypne klávesou `5` originálu). `data` od M6 i `zx/sound` |
+| `music` | `on` | ? vypínač hudby za hry: další průchod zmáčkne klávesu `5` originálu, když hudba není, jak má být |
+| `controls` | `left`, `right`, `jump`, `action`, `pick1`, `pick2` | celý stav ovládání (pravdivostní hodnoty); neznámá pole se ignorují, chybějící se nemění |
+| `pause` | – | zastaví časovač |
+| `continue` | – | rozjede ho; doba pauzy se do hodin nepočítá |
+| `tick` | – | jen s `headless`: právě jeden průchod |
+| `reset` | – | zahodí stav, worker stojí do dalšího `init` |
+
+Stisk, který skončí dřív, než ho průchod přečte, se pro ten průchod
+podrží.
+
+## Zprávy z workeru
+
+Každá nese `session` z `init`; aplikace pustí k modelu jen zprávy poslední
+relace (`GameApp.workerSession`).
+
+| `id` | pole | význam |
+|---|---|---|
+| `frame` | viz níž | stav po průchodu; po `init` hned snímek průchodu 0 |
+| `gameOver` | `won`, `percent` | konec hry: přijde po obrazovce konce originálu (po `endMs` nebo stisku), worker stojí. `percent` jsou procenta originálu (`$B99B`), `won` = hra dohraná (závěr `$BC6E`) |
+| `error` | `message` | `init` se nepovedl (chybí data nebo font, nesmyslné `passMs` / `blockingMs` / `endMs` / `finishedMs`, místnost mimo 0–30); worker stojí |
+
+`frame`:
+
+| pole | význam |
+|---|---|
+| `pass` | číslo průchodu od `init` |
+| `clock` | hodiny hry v ms, kde průchod začíná |
+| `passMs` | délka tiku |
+| `ending` | `false`, nebo obrazovka konce originálu: `'gameOver'` / `'solved'` |
+| `border` | barva rámečku 0–7 (★ hra má černý, `$A4C9`) |
+| `screen` | `Uint8Array` 6912 B – videopaměť originálu (předává se jako transferable) |
+| `blocking` | snímek je obraz blokující sekvence (stírání, ztráta života, závěr, obrazovka konce), ne konec průchodu |
+| `room`, `lives` | ★ `($F6CD)`, `($B933)` |
+| `x`, `y` | ★ poloha Wallyho `($F6AB)`, `($F6AC)` |
+| `pockets` | ★ dva nesené předměty `($B934)`, `($B935)`; 255 = nic |
+| `colourOff` | ★ `($F6CF)` ≠ 0: Wally bez vlastní barvy |
+| `solved` | ★ `($F6A6)`: kolik částí hry je vyřešeno |
+| `wally` | vrstva Wallyho, nebo `null`: `cells` = dvojice (offset atributu ve videopaměti, atribut před obarvením), `points` = dvojice (offset v bitmapě, jeho bity) |
+| `controls` | stav ovládání, jak ho worker drží |
+| `seed`, `random` | semínko a poslední bajt generátoru |
+| `beeper` | ★ M6: zápisy na port `$FE` od minulého obrazu – `[t, bajt, …]`, `t` v T-stavech od začátku zvuku snímku (zvuky jdou za sebou) |
+| `beeperT` | kolik T-stavů zvuky snímku trvají dohromady |
+| `holdMs` | jak dlouho snímek stojí: jeho tik, nebo jeho zvuk, když je delší |
+| `music` | ★ hudba ve hře je zapnutá (bit 7 `($F6FA)` = 0) |

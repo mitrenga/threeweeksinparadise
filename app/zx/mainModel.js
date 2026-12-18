@@ -1,0 +1,247 @@
+const { AbstractModel } = await import('../svision/js/abstractModel.js?ver='+window.srcVersion);
+const { BorderEntity } = await import('./borderEntity.js?ver='+window.srcVersion);
+const { ScreenComposer } = await import('./screenComposer.js?ver='+window.srcVersion);
+const { ZXVideoRAMEntity } = await import('../svision/js/platform/canvas2D/zx/zxVideoRAMEntity.js?ver='+window.srcVersion);
+const { ZXColor } = await import('../svision/js/platform/canvas2D/zx/zxColor.js?ver='+window.srcVersion);
+const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion);
+// begin code
+
+/**
+ * The original's intro, between the remake's menu and the game (as
+ * manicminer's MainModel): START GAME of the menu comes here.
+ *
+ * ★ The original's intro (`$F6A6`, `$F7AF`): the screen cleared to black,
+ * the grass, and 18 rounds of two phases — the first prints the heading
+ * 16 x 16, `SPECIAL KEYS`, the sign and the gorilla, the second the
+ * gorilla's other phase — each followed by a click and a delay; a key
+ * skips the rest. ScreenComposer composes both phases out of
+ * data/zx/screen.json by the original's print routine, and
+ * tools/matchscreen.mjs holds all 36 screens against the original's video
+ * memory and the times of ScreenLayout against the original's (a first
+ * phase after 159 ms, then 419 and 520 ms in turn; 17 s in all). Then the
+ * original plays its tune over the last screen (`$F813`) until a key comes
+ * and goes on to its menu of the controls, which the remake does not have.
+ *
+ * ★ The original shows all this **once after loading**: the game's buffers
+ * lie over this code. ? The remake shows it before every game (a proposal,
+ * CHECKLIST H4).
+ *
+ * ? Any key, click, touch or gamepad button starts the game, at any time;
+ * Escape and GamepadExit go back to the remake's menu. When the 18 rounds
+ * are over the last screen stays until a key comes.
+ *
+ * **The end of LOAD TAPE** (`new MainModel(app, true)`, the application's
+ * `TapeTitleModel`) is the same intro, but a key goes back to the menu, and
+ * so does the end of the tune's first round — no game from there.
+ *
+ * **M6: the sound** (the bus `title`, audioManager.js, titleSound.js).
+ * ★ After each picture the original plays its effect 7 (198 ms, counted in
+ * the times above), and over the last one its tune `$F813` — a rest of
+ * 140 ms and then the notes round and round until a key comes. ? At the
+ * end of LOAD TAPE the tune plays one round and the menu comes back (with
+ * the sound off, after TAPE_END_MS).
+ */
+export class MainModel extends AbstractModel {
+
+  /**
+   * @param {Object} app
+   * @param {boolean} [tape] - The end of LOAD TAPE: a key and the end of
+   *        the tune both go back to the menu.
+   */
+  constructor(app, tape) {
+    super(app);
+    this.id = 'MainModel';
+
+    this.tape = !!tape;
+
+    this.screenEntity = null;
+    this.composer = null;
+    // ★ the round of the intro, 1-18, and the phase shown, 0 or 1
+    this.round = 0;
+    this.phase = 1;
+  } // constructor
+
+  newBorderEntity() {
+    // no X in the border: a click or a touch anywhere starts the game
+    return new BorderEntity(false, false);
+  } // newBorderEntity
+
+  init() {
+    super.init();
+
+    // ★ the intro is on black, border and paper (`$A4C9`)
+    this.borderEntity.bkColor = ZXColor.black;
+    this.desktopEntity.bkColor = ZXColor.black;
+
+    this.screenEntity = new ZXVideoRAMEntity(this.desktopEntity, 0, 0);
+    this.desktopEntity.addEntity(this.screenEntity);
+
+    // the streams the intro prints: at once from localStorage, or from the
+    // server when they are missing there (R-062)
+    this.loadDataFiles(['zx/screen', 'zx/sound'], (files, error) => this.initData(files, error));
+  } // init
+
+  /**
+   * The part of init() that needs the data files.
+   * @param {Object|null} files - The data files, or null.
+   * @param {Error} [error] - Why they are missing.
+   */
+  initData(files, error) {
+    if (this.app.model !== this) {
+      return;
+    }
+    if (!files || !files['zx/screen']) {
+      this.app.showErrorMessage(error ? error.message : 'Game data could not be loaded.', 'restart');
+      return;
+    }
+    // ★ `$F6A6`: the screen cleared and the grass
+    this.composer = new ScreenComposer(files['zx/screen']);
+    this.composer.titleF6A6();
+    this.screenEntity.restore(this.composer.screen);
+
+    this.app.stack.flashState = false;
+    this.sendEvent(330, {id: 'changeFlashState'});
+
+    // ★ the clicks and the tune (the menu has already had the gesture the
+    // browser wants for audio); without the sound's data the intro is silent
+    this.sendEvent(0, {id: 'openAudioBus', bus: 'title', options: {muted: this.app.muted.sounds}});
+
+    // ★ `$F7AF`: the first phase comes after the heading is printed
+    this.sendEvent(ScreenLayout.TITLE_FIRST_MS, {id: 'titlePhase'});
+  } // initData
+
+  /**
+   * ★ The next half of a round of `$F7AF`, and the time it stays.
+   */
+  nextPhase() {
+    this.phase ^= 1;
+    if (this.phase == 0) {
+      this.round++;
+    }
+    this.composer.titlePhaseF7AF(this.phase);
+    this.screenEntity.restore(this.composer.screen);
+    // ★ `$F7D6`, `$F7ED`: the effect 7 after the picture
+    this.sendEvent(0, {id: 'playSound', bus: 'title', sound: 'introClick', options: false});
+    if (this.round < ScreenLayout.TITLE_ROUNDS || this.phase == 0) {
+      this.sendEvent(ScreenLayout.TITLE_PHASE_MS[this.phase], {id: 'titlePhase'});
+    } else {
+      // ★ `$F813`: the tune over the last picture, until a key
+      this.sendEvent(ScreenLayout.TITLE_LAST_MS, {id: 'titleTune', part: 0});
+    }
+  } // nextPhase
+
+  /**
+   * ★ `$F813`: the tune — its first note, a rest, and then the round of
+   * its notes for ever. ? At the end of LOAD TAPE one round, then the menu.
+   * @param {number} part - 0 the rest, 1 the round.
+   */
+  playTune(part) {
+    var audio = this.app.audioManager;
+    if (part == 0) {
+      this.sendEvent(0, {id: 'playSound', bus: 'title', sound: 'titleRest', options: false});
+      this.sendEvent(audio.titleMs('titleRest'), {id: 'titleTune', part: 1});
+      return;
+    }
+    this.sendEvent(0, {id: 'playSound', bus: 'title', sound: 'titleTune', options: {repeat: true}});
+    if (this.tape) {
+      var heard = !this.app.muted.sounds && audio.volume.sounds > 0;
+      var round = audio.titleMs('titleTune');
+      this.sendEvent(heard && round > 0 ? round : MainModel.TAPE_END_MS, {id: 'titleEnd'});
+    }
+  } // playTune
+
+  shutdown() {
+    super.shutdown();
+    this.sendEvent(0, {id: 'closeAllAudioBuses'});
+  } // shutdown
+
+  handleEvent(event) {
+    if (super.handleEvent(event)) {
+      return true;
+    }
+
+    var input = this.app.inputEventsManager;
+    switch (event.id) {
+
+      case 'changeFlashState':
+        this.app.stack.flashState = !this.app.stack.flashState;
+        this.sendEvent(330, {id: 'changeFlashState'});
+        return true;
+
+      case 'titlePhase':
+        this.nextPhase();
+        return true;
+
+      case 'titleTune':
+        this.playTune(event.part);
+        return true;
+
+      case 'titleEnd':
+        // the end of LOAD TAPE: no key came, the menu
+        this.app.setModel('MenuModel');
+        return true;
+
+      case 'keyPress':
+        switch (event.key) {
+          case 'Escape':
+          case 'GamepadExit':
+            this.app.setModel('MenuModel');
+            return true;
+          case 'Mouse1':
+          case 'Mouse2':
+          case 'Mouse4':
+            input.keysMap[event.key] = this.borderEntity;
+            return true;
+          case 'Touch':
+            input.touchesMap[event.identifier] = this.borderEntity;
+            return true;
+        }
+        // ★ any key (`$F7D6`, `$F813`)
+        this.go();
+        return true;
+
+      case 'keyRelease':
+        switch (event.key) {
+          case 'Mouse1':
+          case 'Mouse2':
+          case 'Mouse4':
+            if (input.keysMap[event.key] === this.borderEntity) {
+              this.go();
+            }
+            return true;
+          case 'Touch':
+            if (input.touchesMap[event.identifier] === this.borderEntity) {
+              this.go();
+            }
+            return true;
+        }
+        break;
+
+      case 'errorAudioBus':
+        this.app.showErrorMessage(event.error, 'reopen');
+        return true;
+    }
+
+    return false;
+  } // handleEvent
+
+  /** a key came: the game — or, at the end of LOAD TAPE, the menu */
+  go() {
+    if (this.tape) {
+      this.app.setModel('MenuModel');
+    } else {
+      this.app.startGame();
+    }
+  } // go
+
+  loopModel(timestamp) {
+    super.loopModel(timestamp);
+    this.drawModel();
+  } // loopModel
+
+} // MainModel
+
+/** how long the last screen of the intro stays at the end of LOAD TAPE before the menu comes back by itself when no tune is heard, in ms */
+MainModel.TAPE_END_MS = 4000;
+
+export default MainModel;

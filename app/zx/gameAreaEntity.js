@@ -1,0 +1,81 @@
+const { ZXVideoRAMEntity } = await import('../svision/js/platform/canvas2D/zx/zxVideoRAMEntity.js?ver='+window.srcVersion);
+const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion);
+// begin code
+
+/**
+ * The game's 256x192 picture: a ZX Spectrum video memory, panel included.
+ *
+ * ★ The original composes the game's area in a buffer (`$5B00`, 32 x 128
+ * bytes, the attributes from `$F700`) and copies all of it to the screen
+ * every pass (`$D50F`); the panel it prints straight into the video
+ * memory. Every `frame` of the worker brings the 6912 bytes of the video
+ * memory and this entity shows them. The memory, the painting, the FLASH
+ * and the off-screen cache are svision's {@link ZXVideoRAMEntity} (R-003,
+ * R-022).
+ *
+ * The frames are the original's video memory, put together by its own
+ * routines over its memory (gameLogic.js over roomRenderer.js in the
+ * worker).
+ *
+ * ? **Wally as a layer of his own** (a proposal, ZADANI chap. 10; the
+ * same choice as Pyjamarama's). ★ The original gives Wally no colour of
+ * his own in the picture: every pass it makes the ink of the cells he is
+ * in bright yellow (`$C217`), and the scenery in those cells goes yellow
+ * with him; its key 3 turns that off and he takes the colours of the room.
+ * With COLOURS: TRUE (SETTINGS > DISPLAY, the default) the display gives
+ * his cells back the attributes they had (`frame.wally.cells`) — which is
+ * the original's picture with key 3 — and lays his own points over it in
+ * his yellow through svision's ink plane (R-036, `frame.wally.points`).
+ * COLOURS: ORIGINAL shows the video memory as it is. The worker's memory
+ * is the original's either way; only what is shown differs.
+ */
+export class GameAreaEntity extends ZXVideoRAMEntity {
+
+  constructor(parentEntity, x, y) {
+    super(parentEntity, x, y, {col: 0, row: 0, cols: ScreenLayout.COLS, rows: ScreenLayout.ROWS});
+    this.id = 'GameAreaEntity';
+    this.videoRAM.enableInkPlane(true);
+  } // constructor
+
+  /**
+   * A frame of the worker: its video memory and Wally's layer.
+   * @param {Object} data - The `frame` message (WORKER-PROTOCOL.md).
+   */
+  setFrame(data) {
+    if (!data.screen) {
+      return;
+    }
+    var colours = this.app.displayOptions ? this.app.displayOptions.colours : 'true';
+    if (colours == 'original' || !data.wally) {
+      this.restore(data.screen);
+      return;
+    }
+    var points = GameAreaEntity.trueColours(data.screen, data.wally);
+    this.restore(data.screen);
+    this.videoRAM.setPen(ScreenLayout.WALLY_ATTRIBUTE);
+    for (var i = 0; i < points.length; i += 2) {
+      this.videoRAM.pokeOffset(points[i], points[i+1], 'or');
+    }
+    this.videoRAM.setPen(null);
+    this.invalidate();
+  } // setFrame
+
+  /**
+   * The picture without Wally's yellow: his cells get the attributes they
+   * had before the original coloured them. tools/matchphysics.mjs holds
+   * the result against the picture the original draws with his colour
+   * turned off (key 3).
+   * @param {Uint8Array} screen - The video memory of the frame; changed.
+   * @param {Object} wally - `frame.wally`: {cells, points}.
+   * @returns {number[]} His points: pairs of an offset into the bitmap and
+   *          the bits to be shown in his own colour.
+   */
+  static trueColours(screen, wally) {
+    var cells = wally.cells;
+    for (var i = 0; i < cells.length; i += 2) {
+      screen[cells[i]] = cells[i+1];
+    }
+    return wally.points;
+  } // trueColours
+
+} // GameAreaEntity
