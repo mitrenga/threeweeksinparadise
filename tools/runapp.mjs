@@ -1,0 +1,509 @@
+#!/usr/bin/env node
+/**
+ * Kostra aplikace verze ZX bez prohlížeče: modely se postaví, dialogy se
+ * otevřou a zavřou, úvod originálu a LOAD TAPE projdou celé.
+ *
+ *   ./tools/dumpscreen.py && ./tools/mktape.py && ./tools/mkglobal.py && ./tools/runapp.mjs
+ *
+ * `app/zx/*.js` se načtou v Node s atrapami prohlížeče (`localStorage`,
+ * `document`, `Worker`, plátno) a aplikace se krokuje ručně. Kontroluje se:
+ *
+ * - start: `ZXResetModel`, bez dat chybový panel, s daty `MenuModel`
+ * - menu: sedm položek (s jednou platformou bez `PLATFORM`, se dvěma osm),
+ *   kulisa menu originálu bajt po bajtu jako `ScreenComposer.sceneryBBA5`,
+ *   položky nad řádkem verze a mimo kulisu
+ * - dialogy SOUNDS / SETTINGS / PLAYER NAME, okno gesta pro zvuk, ABOUT,
+ *   HALL OF FAME, GAME OVER
+ * - **START GAME**: úvod originálu (`mainModel.js`) – 36 obrazovek v časech
+ *   `ScreenLayout` proti skladateli, klávesa → hra; Escape → menu
+ * - hra: `init` workeru (semínko, `passMs`, `global`), snímek do
+ *   `GameAreaEntity`, rámeček, šest ovládání z kláves a gamepadu, R-037,
+ *   pauza, EXIT GAME
+ * - **LOAD TAPE** (`tapeLoadingModel.js`): psaný příkaz, kroky kazety
+ *   v pořadí, zvuky a pruhy rámečku každého kroku, `Program: PARADISE! `,
+ *   BASIC (černá obrazovka, `LOADING`), obrázek z událostí `tapeByte`,
+ *   po posledním bajtu obrázku šum programu a úvod originálu jako
+ *   `TapeTitleModel`, z něj menu klávesou i samo; BREAK
+ * - zvuk: bloky kazety z `AudioManager` (hlavička, pilot, šum, turbo blok
+ *   s obrázkem a nekonečným šumem), ukázka hlasitosti
+ *
+ * Nic se nekreslí na skutečné plátno – jak to vypadá, tenhle nástroj neví.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import url from 'node:url';
+const ROOT = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '..')+'/';
+await import(ROOT+'app/svision/tools/nodeEnv.mjs');
+let checks = 0, diffs = 0;
+const check = (ok, what) => { checks++; if (!ok) { diffs++; console.log('  ROZDÍL: '+what); } };
+const same = (a, b) => a.length === b.length && Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
+
+// --- atrapy prohlížeče
+const store = {};
+globalThis.localStorage = {getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; }};
+globalThis.document = {cookie: '', documentElement: {style: {setProperty() {}}}};
+Object.defineProperty(globalThis, 'navigator', {value: {onLine: false, getGamepads: () => []}, configurable: true});
+const posted = [];
+globalThis.Worker = class { constructor(url) { this.url = url; } postMessage(m) { posted.push(m); } };
+Object.assign(window, {appPrefix: 'tw', appPlatforms: ['zx'], appPlatformName: 'zx', appName: 'THREE WEEKS IN PARADISE', clientIP: '127.0.0.1', innerHeight: 600,
+                       addEventListener() {}, location: {href: ''}});
+globalThis.atob = globalThis.atob || ((t) => Buffer.from(t, 'base64').toString('binary'));
+
+// TWIP_APP = jiný adresář verze (zkouška nástroje záměrnou chybou: kopie
+// `app/zx/` se změněným souborem, vedle ní odkaz `svision` a `version.js`)
+const dir = url.pathToFileURL(process.env.TWIP_APP ? path.resolve(process.env.TWIP_APP)+'/' : ROOT+'app/zx/');
+const { appPlatform } = await import(new URL('appPlatform.js', dir));
+const { GameApp } = await import(new URL('gameApp.js', dir));
+const { MenuModel } = await import(new URL('menuModel.js', dir));
+const { MainModel } = await import(new URL('mainModel.js', dir));
+const { TapeLoadingModel } = await import(new URL('tapeLoadingModel.js', dir));
+const { ScreenComposer } = await import(new URL('screenComposer.js', dir));
+const { ScreenLayout } = await import(new URL('screenLayout.js', dir));
+const { RomLoader } = await import(new URL('romLoader.js', dir));
+const { TapeSounds } = await import(new URL('tapeSounds.js', dir));
+const { BorderEntity } = await import(new URL('borderEntity.js', dir));
+const { ZXColor } = await import(ROOT+'app/svision/js/platform/canvas2D/zx/zxColor.js');
+
+// --- platforma bez plátna
+const platform = appPlatform();
+check(platform.desktop({}).width == 256 && platform.desktop({}).height == 192, 'plocha 256x192');
+platform.initCanvasElement = function (app) { app.element = {clientWidth: 800, clientHeight: 600, width: 800, height: 600}; app.stack.ctx = null; };
+const cacheStub = () => new Proxy({}, {get: (t, k) => (k in t ? t[k] : (t[k] = () => false))});
+platform.newLayout = () => new Proxy({ratio: 2, paintRect() {}, newDrawingCache(entity, i) { entity.drawingCache = entity.drawingCache || []; entity.drawingCache[i] = cacheStub(); return entity.drawingCache[i]; }},
+  {get: (t, k) => (k in t ? t[k] : (typeof k === 'string' ? (t[k] = () => false) : undefined))});
+
+const app = new GameApp(platform, 'app', '', '{{}}DEV', false);
+app.resizeApp = () => {};
+check(app.model && app.model.id == 'ZXResetModel', 'první model je reset stroje: '+(app.model && app.model.id));
+check(posted.length == 0, 'na startu workeru nic nejde');
+check(app.worker.url.indexOf('app/zx/gameWorker.js') == 0, 'adresa workeru '+app.worker.url);
+check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2'}), 'výchozí klávesy');
+
+// --- bez dat: chyba, žádné menu
+const errors = console.error; let logged = [];
+console.error = (...a) => logged.push(a.join(' '));
+app.setModel('MenuModel');
+console.error = errors;
+check(app.model.id == 'ZXResetModel' && app.model.desktopEntity.modalEntity && app.model.desktopEntity.modalEntity.id == 'ZXErrorEntity', 'bez dat chybový panel přes reset');
+
+// --- s daty: menu
+const json = (file) => JSON.parse(fs.readFileSync(ROOT+file, 'utf8'));
+const SCREEN = json('data/zx/screen.json'), TAPE = json('data/zx/tape.json'), LOADING = json('data/zx/loading.json'), GLOBAL = json('data/global.json');
+store['tw.global'] = JSON.stringify(GLOBAL);
+store['tw.zx/screen'] = JSON.stringify(SCREEN);
+store['tw.zx/tape'] = JSON.stringify(TAPE);
+store['tw.zx/loading'] = JSON.stringify(LOADING);
+// zvuk (M6) potřebuje úvod i hra
+const SOUND = json('data/zx/sound.json');
+store['tw.zx/sound'] = JSON.stringify(SOUND);
+const GAME_FILES = ['zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game'];
+const WORKER_FILES = ['zx/sound'].concat(GAME_FILES);
+app.fetchData = () => '';
+app.setModel('MenuModel');
+let menu = app.model;
+check(menu.id == 'MenuModel', 'menu: '+menu.id);
+check(same(Object.values(app.globalData), Object.values(GLOBAL)) || JSON.stringify(app.globalData) == JSON.stringify(GLOBAL), 'global z localStorage');
+check(menu.menuItems.length == 7 && !menu.menuItems.some((item) => item.event.id == 'switchPlatform'), 'jedna platforma: sedm položek bez PLATFORM');
+check(menu.menuItems.map((item) => item.t1).join() == 'START GAME,PLAYER NAME,HALL OF FAME,SOUNDS,SETTINGS,LOAD TAPE,ABOUT GAME', 'položky menu');
+check(menu.menuEntity && menu.menuEntity.menuEntities.length == 7, 'sedm řádků menu');
+const scenery = new ScreenComposer(SCREEN);
+scenery.sceneryBBA5();
+check(menu.titleEntity && same(menu.titleEntity.videoRAM.bytes, scenery.screen), 'kulisa menu je skladatelova (sceneryBBA5)');
+const lastY = menu.menuEntity.y+menu.menuEntity.itemY(6)+menu.menuEntity.options.itemHeight;
+check(lastY <= MenuModel.VERSION_ROW*8, 'menu končí nad řádkem verze: '+lastY);
+// pod položkami, verzí a řádkem remaku kulisa nic nemá
+function empty(screen, x0, y0, x1, y1) {
+  for (let y = y0; y < y1; y++) {
+    for (let col = x0 >> 3; col < (x1+7) >> 3; col++) {
+      if (screen[((y & 0xC0) << 5) | ((y & 0x07) << 8) | ((y & 0x38) << 2) | col]) { return false; }
+    }
+  }
+  return true;
+}
+check(empty(scenery.screen, menu.menuEntity.x, menu.menuEntity.y, menu.menuEntity.x+menu.menuEntity.width, menu.menuEntity.y+menu.menuEntity.height), 'pod položkami je kulisa prázdná');
+check(empty(scenery.screen, menu.versionEntity.x, menu.versionEntity.y, menu.versionEntity.x+menu.versionEntity.width, menu.versionEntity.y+8), 'pod verzí je kulisa prázdná');
+check(empty(scenery.screen, menu.remakeEntity.x, menu.remakeEntity.y, menu.remakeEntity.x+menu.remakeEntity.width, menu.remakeEntity.y+8), 'pod řádkem remaku je kulisa prázdná');
+// se dvěma platformami přibude PLATFORM
+window.appPlatforms = ['zx', 'cpc'];
+const two = new MenuModel(app, 'showAbout');
+check(two.menuItems.length == 8 && two.menuItems[5].event.id == 'switchPlatform' && two.getMenuData(two, 't2', 5) == 'ZX SPECTRUM', 'dvě platformy: PLATFORM je šestá z osmi');
+check(two.menuItems[two.menuOptions.selection].event.id == 'showAbout', 'výběr podle události položky');
+check(two.menuOptions.itemPitch*8 <= 80, 'osm položek se vejde nad verzi');
+window.appPlatforms = ['zx'];
+
+const pump = (ms) => { app.now += ms || 10; app.model.loopModel(app.now); };
+// --- dialogy
+for (const [event, id] of [['setSounds', 'ZXVolumeEntity'], ['setSettings', 'ZXSettingsEntity'], ['setPlayerName', 'ZXPlayerNameEntity']]) {
+  let failed = false;
+  try { menu.handleEvent({id: event}); } catch (e) { failed = e; }
+  const d = menu.desktopEntity.modalEntity;
+  check(!failed && d && d.contentEntity && d.contentEntity.id == id, event+' otevře '+id+(failed ? ': '+failed.stack.split('\n').slice(0, 3).join(' | ') : ' ('+(d && d.contentEntity && d.contentEntity.id)+')'));
+  check(menu.titleEntity.hide === true && menu.menuEntity.hide === true && menu.remakeEntity.hide === true, event+': kulisa a položky pod dialogem schované');
+  check(menu.versionEntity.text == '©1986 Mikro-Gen' || menu.versionEntity.getText && menu.versionEntity.getText() == '©1986 Mikro-Gen', event+': řádek originálu');
+  if (d) { d.close(); }
+  pump();
+  check(!menu.desktopEntity.modalEntity && menu.dialogEntity === null && menu.titleEntity.hide === false && menu.menuEntity.hide === false, event+': zavřeno, kulisa zpět');
+}
+app.playerName = '';
+menu.handleEvent({id: 'startGame'});
+check(menu.desktopEntity.modalEntity && menu.desktopEntity.modalEntity.contentEntity.id == 'ZXPlayerNameEntity', 'START GAME bez jména: PLAYER NAME');
+menu.desktopEntity.modalEntity.close(); pump();
+app.playerName = 'TESTER';
+app.inputEventsManager.needEventForAudio = () => true;
+menu.handleEvent({id: 'startGame'});
+const wait = menu.desktopEntity.modalEntity;
+check(wait && wait.contentEntity.id == 'ZXWaitForAudioEventEntity', 'START GAME bez gesta: okno gesta pro zvuk');
+wait.close(); pump();
+app.inputEventsManager.needEventForAudio = () => false;
+
+// --- obrazovky z menu
+for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'HallOfFameModel']]) {
+  app.model.handleEvent({id: event});
+  check(app.model.id == id, event+' -> '+app.model.id);
+  pump();
+  app.model.handleEvent({id: id == 'AboutModel' ? 'closeAbout' : 'closeHallOfFame'});
+  check(app.model.id == 'MenuModel' && app.model.menuItems[app.model.menuOptions.selection].event.id == event, id+' zpět do menu na svou položku');
+}
+
+// --- START GAME: úvod originálu
+posted.length = 0;
+app.model.handleEvent({id: 'startGame'});
+let main = app.model;
+check(main.id == 'MainModel' && main.tape === false, 'START GAME -> úvod originálu: '+main.id);
+check(posted.length == 0, 'úvod worker nestartuje');
+const wanted = new ScreenComposer(SCREEN);
+wanted.titleF6A6();
+const shown = (model) => model.screenEntity.videoRAM.bytes;
+check(same(shown(main), wanted.screen), 'úvod: smazaná obrazovka a tráva ($F6A6)');
+check(main.borderEntity.bkColor == main.desktopEntity.bkColor && /^#0{6}/.test(main.borderEntity.bkColor), 'úvod: černý rámeček: '+main.borderEntity.bkColor);
+// 36 obrazovek v časech originálu; ★ M6: po každé efekt 7, po poslední hudba
+const heardIntro = [];
+{
+  const send = main.sendEvent.bind(main);
+  main.sendEvent = (delay, event) => {
+    if (event.id == 'playSound') { heardIntro.push([app.now+delay, event.bus, event.sound, event.options && event.options.repeat]); }
+    return send(delay, event);
+  };
+}
+const start = app.now;
+const times = [];
+let last = Buffer.from(shown(main)).toString('hex'), phases = 0, okScreens = true;
+for (let t = 0; t < 30000; t += 1) {
+  app.now += 1; main.loopModel(app.now);
+  const now = Buffer.from(shown(main)).toString('hex');
+  if (main.round*2+main.phase-1 !== phases) {
+    phases = main.round*2+main.phase-1;
+    times.push(app.now-start);
+    wanted.titlePhaseF7AF(main.phase);
+    okScreens = okScreens && same(shown(main), wanted.screen);
+    last = now;
+  }
+}
+check(times.length == 2*ScreenLayout.TITLE_ROUNDS, 'úvod: 36 fází, je '+times.length);
+check(okScreens, 'úvod: každá fáze je skladatelova obrazovka');
+check(Math.abs(times[0]-ScreenLayout.TITLE_FIRST_MS) <= 2, 'úvod: první fáze po '+ScreenLayout.TITLE_FIRST_MS+' ms, je '+times[0]);
+let cadence = true;
+for (let i = 1; i < times.length; i++) {
+  cadence = cadence && Math.abs(times[i]-times[i-1]-ScreenLayout.TITLE_PHASE_MS[(i-1) & 1]) <= 2;
+}
+check(cadence, 'úvod: fáze se střídají po 419 a 520 ms');
+check(Math.abs(times[times.length-1]-16550) < 60, 'úvod: poslední fáze po 16,5 s, je '+times[times.length-1]);
+check(app.model === main, 'úvod po animaci čeká na klávesu');
+{
+  // zvuk úvodu: 36 cvaknutí v časech fází, pomlka hudby, kolo hudby dokola
+  const am = app.audioManager;
+  const clicks = heardIntro.filter((item) => item[2] == 'introClick');
+  check(heardIntro.every((item) => item[1] == 'title'), 'zvuk úvodu jde sběrnicí title');
+  check(clicks.length == 36 && clicks.every((item, i) => Math.abs(item[0]-start-times[i]) <= 2), 'úvod: po každé z 36 fází efekt 7, je jich '+clicks.length);
+  const rest = heardIntro.find((item) => item[2] == 'titleRest'), tune = heardIntro.find((item) => item[2] == 'titleTune');
+  check(rest && Math.abs(rest[0]-start-times[35]-ScreenLayout.TITLE_LAST_MS) <= 2, 'úvod: hudba začíná '+ScreenLayout.TITLE_LAST_MS+' ms po poslední fázi');
+  check(tune && tune[3] === true && Math.abs(tune[0]-rest[0]-am.titleMs('titleRest')) <= 2, 'úvod: po pomlce kolo hudby dokola');
+  check(heardIntro.length == 38, 'úvod: 36 cvaknutí, pomlka a hudba, nic dalšího: '+heardIntro.length);
+  const rate = am.getSampleRate();
+  const click = am.audioData('title', 'introClick', false), round = am.audioData('title', 'titleTune', false), pause = am.audioData('title', 'titleRest', false);
+  check(click && click.sampleRate == rate && Math.abs(click.samples.length/rate-0.198) < 0.001, 'efekt 7 jako vzorky: 198 ms');
+  check(round && Math.abs(round.samples.length/rate-17.983) < 0.001 && round === am.audioData('title', 'titleTune', false), 'kolo hudby jako vzorky: 17,98 s, vyrobené jednou');
+  check(pause && Math.abs(am.titleMs('titleRest')-140.6) < 0.2, 'pomlka hudby: 140,6 ms, je '+am.titleMs('titleRest').toFixed(2));
+  let peak = 0, mean = 0;
+  for (const value of round.samples) { peak = Math.max(peak, Math.abs(value)); mean += value; }
+  check(peak > 0.3 && peak <= 1 && Math.abs(mean/round.samples.length) < 0.01, 'vzorky hudby: výkmit '+peak.toFixed(2)+', střed '+(mean/round.samples.length).toFixed(4));
+  check(am.audioData('title', 'cosi', false) === false, 'neznámý zvuk sběrnice title není');
+}
+main.handleEvent({id: 'keyPress', key: 'Escape'});
+check(app.model.id == 'MenuModel', 'úvod: Escape zpět do menu');
+check(app.model.menuOptions.selection === 0, 'z úvodu zpět na START GAME');
+app.model.handleEvent({id: 'startGame'});
+main = app.model;
+pump(300);
+
+// --- hra bez dat hry: chyba, worker nestartuje
+posted.length = 0;
+console.error = (...a) => logged.push(a.join(' '));
+main.handleEvent({id: 'keyPress', key: 'x'});
+console.error = errors;
+check(!posted.some((m) => m.id == 'init') && app.model.desktopEntity.modalEntity && app.model.desktopEntity.modalEntity.id == 'ZXErrorEntity', 'hra bez dat místností: chybový panel, worker nestartuje');
+GAME_FILES.forEach((name) => { store['tw.'+name] = JSON.stringify(json('data/'+name+'.json')); });
+app.setModel('MenuModel');
+app.model.handleEvent({id: 'startGame'});
+main = app.model;
+pump(300);
+
+// --- hra
+posted.length = 0;
+main.handleEvent({id: 'keyPress', key: 'x'});
+const game = app.model;
+check(game.id == 'GameModel', 'klávesa v úvodu -> hra: '+game.id);
+const init = posted.find((m) => m.id == 'init');
+check(init && init.session === app.workerSession && init.initData.passMs == ScreenLayout.PASS_MS && init.initData.headless === false
+      && init.initData.seed >= 0 && init.initData.seed <= 0xFFFF && init.initData.room === null
+      && init.initData.blockingMs == ScreenLayout.BLOCKING_MS && Array.isArray(init.initData.pokes) && init.initData.pokes.length == 0,
+      'zpráva init: relace, tik, tik blokující sekvence, semínko, žádné zápisy do dat');
+check(init && init.initData.endMs === ScreenLayout.END_MS && init.initData.immortal === false
+      && JSON.stringify(init.initData.finishedMs) == JSON.stringify(ScreenLayout.FINISHED_MS) && ScreenLayout.FINISHED_MS[0x02EE] > 0 && ScreenLayout.FINISHED_MS[0x0DAC] > 0,
+      'zpráva init: doba obrazovky konce, časy závěru, bez schované volby');
+check(init && WORKER_FILES.every((name) => JSON.stringify(init.initData.data[name]) == JSON.stringify(json('data/'+name+'.json'))), 'zpráva init nese pět souborů dat hry (i zvuk)');
+check(init && init.initData.music === true, 'zpráva init: hudba zapnutá (výchozí MUSIC: ON)');
+{
+  // font pro worker = font, který skladatel klade na místo fontu ROM
+  const composer = new ScreenComposer(SCREEN);
+  check(init && init.initData.font.length == 768 && init.initData.font.every((value, index) => value === composer.memory[0x3D00+index]), 'zpráva init nese font ROM (768 B)');
+}
+const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
+check(posted.some((m) => m.id == 'controls' && CONTROLS.every((key) => m[key] === false)), 'po init jde stav šesti ovládání');
+const screen = new Uint8Array(6912);
+screen[0] = 0xAA; screen[0x1800] = 0x46;
+let drawn = 0; game.drawModel = () => { drawn++; };
+app.worker.onmessage({data: {id: 'frame', session: app.workerSession, pass: 0, screen: screen, border: 5, room: 0}});
+check(drawn == 1 && game.needDraw === false, 'snímek kreslí a shodí needDraw (R-037)');
+check(same(game.gameAreaEntity.videoRAM.bytes, screen), 'videopaměť snímku v GameAreaEntity');
+check(game.borderEntity.bkColor === ZXColor.color(5) && ZXColor.color(5) !== ZXColor.color(0) && game.borderEntity.bkColor == game.desktopEntity.bkColor, 'rámeček ze snímku (5): '+game.borderEntity.bkColor);
+{
+  // vrstva Wallyho (COLOURS: TRUE): jeho buňky dostanou atribut kulis, jeho body jdou barevnou rovinou
+  const wally = {cells: [5, 0x44], points: [40, 0x18]};
+  const picture = new Uint8Array(6912);
+  picture[40] = 0x3C; picture[0x1800+5] = 0x46;
+  const ram = game.gameAreaEntity.videoRAM;
+  check(app.displayOptions.colours == 'true', 'výchozí COLOURS: TRUE');
+  app.worker.onmessage({data: {id: 'frame', session: app.workerSession, pass: 1, screen: picture.slice(), border: 5, room: 0, wally: {cells: [0x1800+5, 0x44], points: wally.points}}});
+  check(ram.bytes[0x1800+5] === 0x44 && ram.bytes[40] === 0x3C, 'COLOURS: TRUE – buňka Wallyho má atribut kulis');
+  check(ram.inkPlane && ram.inkPlane.some((value) => value !== 0 && value !== undefined && value !== null), 'COLOURS: TRUE – body Wallyho v barevné rovině');
+  app.displayOptions.colours = 'original';
+  app.worker.onmessage({data: {id: 'frame', session: app.workerSession, pass: 2, screen: picture.slice(), border: 5, room: 0, wally: {cells: [0x1800+5, 0x44], points: wally.points}}});
+  check(same(ram.bytes, picture), 'COLOURS: ORIGINAL – videopaměť snímku beze změny');
+  app.displayOptions.colours = 'true';
+  check(JSON.stringify(app.controlsOptions.display.rows) == JSON.stringify([{id: 'colours', label: 'COLOURS', values: ['true', 'original']}, {id: 'music', label: 'MUSIC', values: ['on', 'off']}]), 'SETTINGS > DISPLAY má řádky COLOURS a MUSIC');
+}
+{
+  // ★ M6: zvuk snímku jde do čipu Beeper – zápisy v T-stavech od místa snímku na hodinách hry
+  const am = app.audioManager;
+  const chip = [];
+  const write = am.writeChip;
+  am.writeChip = (bus, batch) => chip.push([bus, batch]);
+  const frame = (extra) => app.worker.onmessage({data: Object.assign({id: 'frame', session: app.workerSession, screen: screen.slice(), border: 5, room: 0, music: true}, extra)});
+  frame({pass: 3, clock: 240, beeper: [10, 0x10, 500, 0x00], beeperT: 7000});
+  check(chip.length == 1 && chip[0][0] == 'game' && chip[0][1].frame === 240 && JSON.stringify(chip[0][1].writes) == JSON.stringify([[10, 0, 0x10], [500, 0, 0x00]]),
+        'zvuk snímku: zápisy do sběrnice game na hodinách hry');
+  frame({pass: 4, clock: 241, beeper: [20, 0x10], beeperT: 3500});
+  check(chip.length == 2 && chip[1][1].frame === 241 && chip[1][1].writes[0][0] === 20+3500, 'zvuk dalšího snímku jde až za zvuk, který ještě zní (posun o 1 ms = 3500 T)');
+  frame({pass: 5, clock: 320, beeper: [], beeperT: 0});
+  check(chip.length == 2, 'snímek bez zvuku do čipu nic neposílá');
+  frame({pass: 6, clock: 400, beeper: [5, 0x10], beeperT: 100});
+  check(chip.length == 3 && chip[2][1].writes[0][0] === 5, 'po tichu jde zvuk zase od místa snímku');
+  am.writeChip = write;
+  check(JSON.stringify(Object.keys(am.constructor.GAME_OPTIONS).sort()) == JSON.stringify(['chip', 'chipSource', 'clock', 'gain', 'latency', 'lines', 'maxLead', 'rate'])
+        && am.constructor.GAME_OPTIONS.chip == 'Beeper' && am.constructor.GAME_OPTIONS.rate*am.constructor.GAME_OPTIONS.lines == 3500000,
+        'sběrnice game: čip Beeper, jednotka zápisu T-stav');
+  // ? MUSIC: OFF za hry – worker dostane zprávu music
+  posted.length = 0;
+  app.displayOptions.music = 'off';
+  frame({pass: 7, clock: 480});
+  frame({pass: 8, clock: 560});
+  check(posted.filter((m) => m.id == 'music').length == 1 && posted.find((m) => m.id == 'music').on === false, 'MUSIC: OFF za hry pošle workeru zprávu music jednou');
+  app.displayOptions.music = 'on';
+  frame({pass: 9, clock: 640});
+  check(posted.filter((m) => m.id == 'music').length == 2 && posted.filter((m) => m.id == 'music')[1].on === true, 'MUSIC: ON zase zprávu music');
+  posted.length = 0;
+}
+drawn = 0;
+app.worker.onmessage({data: {id: 'frame', session: app.workerSession-1, pass: 9, screen: screen, border: 7}});
+check(drawn == 0, 'snímek starší relace se zahodí');
+// ovládání
+for (const [key, action] of [['ArrowLeft', 'left'], ['ArrowRight', 'right'], [' ', 'jump'], ['ArrowUp', 'action'], ['1', 'pick1'], ['2', 'pick2'],
+                             ['GamepadLeft', 'left'], ['GamepadRight', 'right'], ['GamepadJump', 'jump'], ['GamepadUp', 'action'], ['GamepadPick1', 'pick1'], ['GamepadPick2', 'pick2']]) {
+  posted.length = 0;
+  game.handleEvent({id: 'keyPress', key: key});
+  check(posted.length == 1 && posted[0].id == 'controls' && CONTROLS.every((name) => posted[0][name] === (name == action)), 'klávesa '+JSON.stringify(key)+' -> '+action);
+  game.handleEvent({id: 'keyRelease', key: key});
+  check(posted.length == 2 && CONTROLS.every((name) => posted[1][name] === false), 'puštění '+JSON.stringify(key));
+}
+posted.length = 0;
+game.handleEvent({id: 'keyPress', key: 'x'});
+check(posted.length == 0, 'nenastavená klávesa nic neposílá');
+game.needDraw = false; drawn = 0; game.loopModel(app.now += 20);
+check(drawn == 0 && game.needDraw === true, 'smyčka po snímku nekreslí');
+game.loopModel(app.now += 20);
+check(drawn == 1, 'smyčka bez snímku kreslí');
+// pauza a konec
+posted.length = 0;
+game.handleEvent({id: 'keyPress', key: 'Escape'});
+const pause = game.desktopEntity.modalEntity;
+check(pause && pause.id == 'PauseGameEntity' && posted[0].id == 'pause', 'Escape: panel pauzy a worker stojí');
+pause.handleEvent({id: 'exitGame'});
+check(app.model.id == 'GameOverModel' && posted.some((m) => m.id == 'reset'), 'EXIT GAME: konec hry a reset workeru');
+check(app.gameResult === null, 'EXIT GAME: hra bez výsledku');
+app.model.handleEvent({id: 'MenuModel'});
+check(app.model.id == 'MenuModel', 'konec hry -> menu: '+app.model.id);
+{
+  // konec hry z workeru: procenta originálu jsou výsledek
+  app.model.handleEvent({id: 'startGame'});
+  pump(300);
+  app.model.handleEvent({id: 'keyPress', key: 'x'});
+  check(app.model.id == 'GameModel', 'druhá hra: '+app.model.id);
+  app.worker.onmessage({data: {id: 'gameOver', session: app.workerSession-1, won: false, percent: 99}});
+  check(app.model.id == 'GameModel', 'gameOver starší relace se zahodí');
+  app.worker.onmessage({data: {id: 'gameOver', session: app.workerSession, won: false, percent: 42}});
+  check(app.model.id == 'GameOverModel' && app.gameResult && app.gameResult.won === false && app.gameResult.percent === 42 && app.score === 42,
+        'zpráva gameOver: konec hry s procenty');
+  check(app.model.desktopEntity.entities.some((entity) => entity.text == 'YOU SOLVED 42%' || (entity.getText && entity.getText() == 'YOU SOLVED 42%')), 'GameOverModel ukazuje procenta');
+  app.model.handleEvent({id: 'MenuModel'});
+  check(app.model.id == 'MenuModel', 'konec hry z workeru -> menu: '+app.model.id);
+}
+
+// --- pruhy rámečku: barvy zavaděče kazety (data/zx/loading.json)
+const style = new BorderEntity(false, false).style;
+const names = LOADING.border.stripes.map((colour) => ZXColor.colorsNames[colour]);
+check(JSON.stringify(style.turboPilot.colors) == JSON.stringify(names) && JSON.stringify(style.turboTone.colors) == JSON.stringify(names), 'pruhy turbo bloku jsou barvy zavaděče: '+names);
+check(style.turboPilot.stripeHeight > style.turboTone.stripeHeight, 'pruhy pilotu širší než pruhy dat');
+
+// --- zvuk kazety
+const am = app.audioManager;
+am.getSampleRate = () => 48000;
+const header = am.audioData('sounds', 'tapeBlock1', false);
+check(header && header.pulses.length == TAPE.blocks[0].pilotPulses+2+19*16+1, 'hlavička: pilot, sync, 19 bajtů a konec');
+const pilot = am.audioData('sounds', 'tapePilot2', false), noise = am.audioData('sounds', 'tapeNoise2', false);
+check(pilot && pilot.pulses.length == 1 && noise && noise.infinityRndPulses && noise.pulses.length == 2, 'BASIC: pilot a šum');
+const picture = am.audioData('sounds', 'tapeBlock3', false);
+check(picture && picture.infinityRndPulses && picture.pulses.length == TAPE.blocks[2].pilotPulses+2+6913*16, 'turbo blok: pilot, sync, 6913 bajtů, pak šum');
+const lastEvent = picture.events[picture.pulses.length];
+check(lastEvent && lastEvent.id == 'tapeByte' && lastEvent.at == LOADING.picture-1 && lastEvent.block == 3, 'turbo blok: poslední událost je poslední bajt obrázku');
+check(!Object.values(picture.events).some((event) => event.id == 'tapeBlockEnd'), 'turbo blok nekončí událostí konce');
+check(am.audioData('sounds', 'tapeBlock2', false) === false, 'BASIC s bajty remake nemá');
+check(am.audioData('sounds', 'volumeSample', false).pulses.length == 609 && am.audioData('sounds', 'keyboardSound', false).pulses.length > 0, 'ukázka hlasitosti (pět tónů $A91E, 609 pulzů) a klik klávesy');
+check(Math.abs(am.tapeBlockMs(3)-(TAPE.blocks[2].pilotPulses*2168+667+735+6913*8*2*((595+1190)/2))/3500) < 4000, 'délka obrázku v turbo bloku '+am.tapeBlockMs(3)+' ms');
+
+// --- LOAD TAPE
+function tapeRun(act) {
+  app.setModel('MenuModel');
+  app.model.handleEvent({id: 'startTapeLoading'});
+  const model = app.model;
+  const sounds = [], borders = [];
+  const send = model.sendEvent.bind(model);
+  model.sendEvent = (delay, event) => {
+    // události zvuku (v Node je posílá tichá sběrnice časovači) dodá zkouška sama
+    if (['tapeByte', 'tapePilotEnd', 'tapeBlockEnd'].includes(event.id)) { return; }
+    if (event.id == 'playSound') { sounds.push([app.now, event.sound]); }
+    if (event.id == 'stopAudioBus') { sounds.push([app.now, 'stop']); }
+    if (event.id == 'setBorderAnimation') { borders.push([app.now, event.value]); }
+    return send(delay, event);
+  };
+  return act(model, sounds, borders);
+}
+tapeRun((tape, sounds, borders) => {
+  check(tape.id == 'TapeLoadingModel' && tape.tape.length == 7, 'LOAD TAPE: skript má 7 kroků');
+  check(tape.tape.map((step) => step.id+(step.block || '')).join() == 'pause,block1,pause,pilot2,noise2,pause,picture3', 'kroky kazety v pořadí');
+  const t0 = app.now;
+  const until = (condition, limit) => { const from = app.now; while (!condition() && app.now-from < limit) { pump(10); } return condition(); };
+  check(until(() => tape.tapePhase === 0, 6000), 'příkaz LOAD "" dopsaný, kazeta jde');
+  check(sounds.filter((s) => s[1] == 'keyboardSound').length == 5, 'pět kliků klávesnice');
+  const screenOf = () => tape.screenEntity.videoRAM.bytes;
+  const loader = new RomLoader(LOADING);
+  loader.reset();
+  check(same(screenOf(), loader.screen), 'před kazetou bílá obrazovka BASICu');
+  check(until(() => tape.tapePhase === 1, 3000) && sounds[sounds.length-1][1] == 'tapeBlock1' && borders[borders.length-1][1] == 'pilotTone', 'blok 1: hlavička, pilot červeno-modrý');
+  // zvuk hlásí konec pilotu, bajty a konec bloku
+  tape.handleEvent({id: 'tapePilotEnd', data: {block: 1}});
+  pump();
+  check(borders[borders.length-1][1] == 'dataTone', 'blok 1: data modro-žlutá');
+  tape.handleEvent({id: 'tapeByte', data: {block: 1, at: 0, value: 0}});
+  check(same(screenOf(), loader.screen), 'bajty hlavičky obrazovku nemění');
+  tape.handleEvent({id: 'tapeBlockEnd', data: {block: 1}});
+  loader.programName('PARADISE! ');
+  check(tape.tapePhase === 2 && same(screenOf(), loader.screen), 'po hlavičce Program: PARADISE! ');
+  check(until(() => tape.tapePhase === 3, 3000) && sounds[sounds.length-1][1] == 'tapePilot2', 'pilot BASICu');
+  check(until(() => tape.tapePhase === 4, 4000) && sounds[sounds.length-1][1] == 'tapeNoise2' && borders[borders.length-1][1] == 'dataTone', 'šum BASICu, data modro-žlutá');
+  check(tape.breakable === true, 'při BASICu jde BREAK');
+  check(until(() => tape.tapePhase === 5, 5000), 'BASIC načtený');
+  loader.runBasic();
+  check(same(screenOf(), loader.screen), 'BASIC: černá obrazovka a LOADING');
+  check(tape.borderEntity.bkColor === ZXColor.color(0) && tape.desktopEntity.bkColor === ZXColor.color(0) && tape.breakable === false, 'BASIC: černý rámeček i plocha, BREAK už vede do menu');
+  check(until(() => tape.tapePhase === 6, 3000) && sounds[sounds.length-1][1] == 'tapeBlock3' && borders[borders.length-1][1] == 'turboPilot', 'turbo blok: pilot černo-žlutý');
+  tape.handleEvent({id: 'tapePilotEnd', data: {block: 3}});
+  pump();
+  check(borders[borders.length-1][1] == 'turboTone', 'turbo blok: data černo-žlutá');
+  // bajty obrázku, jak je hlásí zvuk
+  const bytes = TapeSounds.base64(LOADING.screen);
+  let ok = true;
+  for (let at = 0; at < LOADING.picture-1; at++) {
+    tape.handleEvent({id: 'tapeByte', data: {block: 3, at: at, value: bytes[at+1]}});
+    loader.byte(at, bytes[at+1]);
+    if (at % 512 == 0) { ok = ok && same(screenOf(), loader.screen); }
+  }
+  check(ok && tape.tapePhase === 6, 'obrázek přibývá bajt po bajtu');
+  const end = app.now;
+  tape.handleEvent({id: 'tapeByte', data: {block: 3, at: LOADING.picture-1, value: bytes[LOADING.picture]}});
+  check(same(screenOf(), bytes.slice(1, 6913)), 'po posledním bajtu je na obrazovce úvodní obrázek kazety');
+  pump(TapeLoadingModel.PROGRAM_MS-100);
+  check(app.model === tape, 'po obrázku zní program (šum) '+TapeLoadingModel.PROGRAM_MS+' ms');
+  until(() => app.model !== tape, 500);
+  check(app.model.id == 'MainModel' && app.model.tape === true, 'konec kazety: úvod originálu: '+app.model.id);
+  const title = app.model;
+  title.handleEvent({id: 'keyPress', key: 'x'});
+  check(app.model.id == 'MenuModel' && app.model.menuItems[app.model.menuOptions.selection].event.id == 'startTapeLoading', 'klávesa v úvodu po kazetě -> menu na LOAD TAPE');
+});
+// úvod po kazetě odejde do menu i sám
+app.setModel('TapeTitleModel');
+const tapeTitle = app.model, tapeStart = app.now;
+while (app.model === tapeTitle && app.now-tapeStart < 40000) { pump(10); }
+check(app.model.id == 'MenuModel', 'úvod po kazetě sám do menu');
+{
+  // ? po kazetě jedno kolo hudby (pomlka 140 ms a 17,98 s), pak menu
+  const am = app.audioManager;
+  const tuned = 16550+ScreenLayout.TITLE_LAST_MS+am.titleMs('titleRest')+am.titleMs('titleTune');
+  check(MainModel.TAPE_END_MS == 4000 && Math.abs(app.now-tapeStart-tuned) < 100, 'úvod po kazetě trvá animaci a jedno kolo hudby: '+(app.now-tapeStart)+', má '+Math.round(tuned));
+  // se zvukem na nule po animaci jen 4 s
+  const level = am.volume.sounds;
+  am.volume.sounds = 0;
+  app.setModel('TapeTitleModel');
+  const silent = app.model, from = app.now;
+  while (app.model === silent && app.now-from < 40000) { pump(10); }
+  am.volume.sounds = level;
+  check(app.model.id == 'MenuModel' && Math.abs(app.now-from-(16550+ScreenLayout.TITLE_LAST_MS+am.titleMs('titleRest')+4000)) < 100, 'úvod po kazetě bez zvuku: animace a 4 s: '+(app.now-from));
+}
+// bez zvuku (sběrnice nic nehraje): záložní časovače kazetu dovedou do konce
+tapeRun((tape) => {
+  const from = app.now;
+  while (app.model === tape && app.now-from < 120000) { pump(20); }
+  check(app.model.id == 'MainModel' && app.model.tape === true, 'bez událostí zvuku dojde kazeta do konce záložními časovači: '+app.model.id+' po '+(app.now-from)+' ms');
+  // příkaz 5 × 0,8 s + pauzy a piloty + hlavička + BASIC + obrázek 28 s + program
+  check(app.now-from > 50000 && app.now-from < 70000, 'záložní časovače: celá kazeta za 50–70 s, je '+(app.now-from)+' ms');
+});
+// BREAK při hlavičce: hlášení a pak menu; od BASICu rovnou menu
+tapeRun((tape) => {
+  while (tape.tapePhase !== 1) { pump(10); }
+  tape.handleEvent({id: 'keyPress', key: ' '});
+  check(tape.tapeBreak === true && tape.inputLineEntity.hide === false, 'BREAK při hlavičce: hlášení D BREAK');
+  tape.handleEvent({id: 'keyPress', key: ' '});
+  check(app.model.id == 'MenuModel', 'druhý BREAK: menu');
+});
+tapeRun((tape) => {
+  while (tape.tapePhase !== 6) { pump(10); }
+  tape.handleEvent({id: 'keyPress', key: ' '});
+  check(app.model.id == 'MenuModel', 'BREAK při turbo bloku: rovnou menu');
+});
+tapeRun((tape) => {
+  tape.handleEvent({id: 'keyPress', key: 'Escape'});
+  check(app.model.id == 'MenuModel', 'Escape při kazetě: menu');
+});
+
+console.log('runapp: '+checks+' kontrol, **'+diffs+' rozdílů**');
+process.exit(diffs ? 1 : 0);
