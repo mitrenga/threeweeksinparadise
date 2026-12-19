@@ -270,7 +270,8 @@ function readControls() {
 function picture(blocking, ms) {
   // ★ M6: the sounds since the last picture go with this one
   var beeper = state.beeper;
-  var shown = {screen: state.logic.screen(), wally: state.logic.wallyShown(), blocking: blocking,
+  var shown = {screen: state.logic.screen(), wally: state.logic.wallyShown(),
+               sprites: state.logic.spritesShown(), blocking: blocking,
                ms: ms === undefined ? (blocking ? state.blockingMs : state.passMs) : ms, ending: false,
                beeper: beeper.writes, beeperT: beeper.t};
   beeper.writes = [];
@@ -334,6 +335,9 @@ function frame(shown) {
     flight: state.flight ? state.flight.at : null,
     screen: shown.screen,
     wally: shown.wally,
+    // ? the layers of the objects, the animals and the devices
+    // (GameLogic.spritesShown), or null
+    sprites: shown.sprites,
     // ★ M6: the writes of port `$FE` the frame's sounds are, `[t, byte, …]`
     // in T states from the frame's start, how long they take together, and
     // how long the frame stays (a tick, or its sound when that is longer)

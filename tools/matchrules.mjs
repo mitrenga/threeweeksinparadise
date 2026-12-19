@@ -36,8 +36,8 @@ const counter = new Counter('matchrules');
 const index = fs.existsSync(path.join(ROOT, 'build/rules/index.json')) ? json('build/rules/index.json') : {records: [], passes: 0};
 const names = process.argv.slice(2).length ? process.argv.slice(2) : index.records;
 
-const { passes, ends, layers } = matchRecords('build/rules', names, counter);
+const { passes, ends, layers, spriteLayers } = matchRecords('build/rules', names, counter);
 counter.check(process.argv.length > 2 || passes === index.passes,
               'průchodů '+passes+', záznamy mají '+index.passes);
-console.log(names.length+' záznamů, '+passes+' průchodů, konce '+JSON.stringify(ends)+', '+layers+' obrazů s vrstvou Wallyho; pokrytí kódu M4 originálu '+index.covered+' z '+index.instructions+' instrukcí');
+console.log(names.length+' záznamů, '+passes+' průchodů, konce '+JSON.stringify(ends)+', '+layers+' obrazů s vrstvou Wallyho, '+spriteLayers+' vrstev spritů; pokrytí kódu M4 originálu '+index.covered+' z '+index.instructions+' instrukcí');
 counter.done();

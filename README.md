@@ -67,10 +67,10 @@ every pass of the main loop, byte for byte. The ZX Spectrum version
 | `matchsprites.mjs` | the sprite and erasing routines called alone — 3 959 cases | 44 587 992 | 0 |
 | `matchpanel.mjs` | the panel, the window, the water, the pockets with every object | 3 196 336 | 0 |
 | `matchphysics.mjs` | the game without the animals: 75 075 passes of 323 records, the whole memory after every pass | 4 622 144 677 | 0 |
-| `matchrules.mjs` | whole games with the original's code untouched: a recording of a player solving the game to 100 % and 155 scripted games, 106 043 passes | 6 599 797 841 | 0 |
-| `matchentities.mjs` | the 27 kinds of animals and devices, each from records of its own: 173 380 passes of 537 records | 10 794 168 330 | 0 |
+| `matchrules.mjs` | whole games with the original's code untouched: a recording of a player solving the game to 100 % and 155 scripted games, 106 043 passes | 7 342 578 937 | 0 |
+| `matchentities.mjs` | the 27 kinds of animals and devices, each from records of its own: 173 380 passes of 537 records | 12 008 633 789 | 0 |
 | `matchsound.mjs` | the sound: every write to the speaker's port and its time in T states — the routines alone, the intro's tune, 156 games | 14 269 999 | 0 |
-| `runworker.mjs` | the worker: the original's games given to it through its protocol alone, frame by frame | 1 582 237 233 | 0 |
+| `runworker.mjs` | the worker: the original's games given to it through its protocol alone, frame by frame | 1 582 237 234 | 0 |
 | `runapp.mjs` | the application without a browser: models, menu, dialogs, intro, game, LOAD TAPE | 160 | 0 |
 
 The Amstrad CPC version (`tools/cpc/`):

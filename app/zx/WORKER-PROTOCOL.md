@@ -72,6 +72,14 @@ prázdnou plochou, snímky 1–4 kroky stírání, od snímku 5 průchody.
 TRUE` buňky vrátí a body položí žlutě barevnou rovinou, s `ORIGINAL` ukáže
 videopaměť, jak je.
 
+? **Vrstvy věcí, zvířat a zařízení** (`frame.sprites`, operátor 2026-12-19):
+★ věc barví své čtyři buňky i s kulisou (`$A451`), tulák jako Wally
+(`$C224`); zvířata a zařízení barvu nemají a berou inkoust buněk, přes které
+jdou. Snímek nese, co v obarvených buňkách bylo předtím (`cells`), a vrstvy
+bodů s barvou: věc v barvách svých buněk, tulák žlutě, zvíře **celé jednou
+barvou – tou, na které právě leží nejvíc jeho bodů**. Obrazy stavby
+místnosti (stírání) vrstvy nemají.
+
 ★ **Konec hry** je obrazovka originálu. Po posledním životě přijde za
 posledním obrazem ztráty života snímek s `ending: 'gameOver'`
 (`DEAD-E-POOS!`). Závěr `$BC6E` je blokující sekvence 307 obrazů – 200×
@@ -145,6 +153,7 @@ relace (`GameApp.workerSession`).
 | `colourOff` | ★ `($F6CF)` ≠ 0: Wally bez vlastní barvy |
 | `solved` | ★ `($F6A6)`: kolik částí hry je vyřešeno |
 | `wally` | vrstva Wallyho, nebo `null`: `cells` = dvojice (offset atributu ve videopaměti, atribut před obarvením), `points` = dvojice (offset v bitmapě, jeho bity) |
+| `sprites` | vrstvy ostatních spritů, nebo `null`: `cells` jako u `wally` (dávají se po jeho), `under` a `over` = vrstvy pod a nad body Wallyho v pořadí kreslení, každá `{pen, points}` – atribut pera (inkoust a BRIGHT) a dvojice (offset v bitmapě, bity) |
 | `controls` | stav ovládání, jak ho worker drží |
 | `seed`, `random` | semínko a poslední bajt generátoru |
 | `beeper` | ★ M6: zápisy na port `$FE` od minulého obrazu – `[t, bajt, …]`, `t` v T-stavech od začátku zvuku snímku (zvuky jdou za sebou) |

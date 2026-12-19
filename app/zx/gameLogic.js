@@ -93,6 +93,18 @@ class GameLogic extends RoomRenderer {
     this.yellow = new Map();
     // ? where Wally was drawn in this picture: {x, y, phase}, or null
     this.drawn = null;
+    // ? the sprites of this picture in the order they were drawn, for the
+    // display that shows them as layers of their own ({@link
+    // GameLogic#spritesShown}): {x, y, width, lines, data} — the picture's
+    // bytes, `width` a line — and `wally: true` where Wally was drawn
+    this.layers = [];
+    // ? the cells the objects and the wanderer coloured: the address in
+    // the working attributes -> {before, written}
+    this.tinted = new Map();
+    // ? all the cells Wally made yellow, the ones taken from him as well
+    this.wallyCells = new Set();
+    // ? a room is being built (`$D53F`): its pictures have no layers
+    this.building = false;
   } // constructor
 
   static newControls() {
@@ -214,7 +226,283 @@ class GameLogic extends RoomRenderer {
     var memory = this.memory;
     var from = (0xE71C+memory[0xF6B6]*192) & 0xFFFF;
     this.drawn = {x: memory[0xF6AB], y: memory[0xF6AC], data: memory.slice(from, from+192)};
+    this.layers.push({wally: true});
   } // wallyE269
+
+  // ------------------------------------------------ the sprites' layers
+
+  /**
+   * ? A sprite drawn into the buffer is kept for the display: its place
+   * and the bytes of its picture.
+   * @param {number} place - Where its point and line are (`$F6F7`, `$F6B4`).
+   * @param {number} from - The sprite's first byte.
+   * @param {number} step - The bytes of a line in the set.
+   * @param {number} skip - Where in a line the picture starts (behind a mask).
+   * @param {number} width - The bytes of the picture a line.
+   * @param {number} lines
+   */
+  layer(place, from, step, skip, width, lines) {
+    var memory = this.memory;
+    var data = new Uint8Array(width*lines);
+    for (var line = 0; line < lines; line++) {
+      for (var i = 0; i < width; i++) {
+        data[line*width+i] = memory[(from+line*step+skip+i) & 0xFFFF];
+      }
+    }
+    this.layers.push({x: memory[place], y: memory[place+1], width: width, lines: lines, data: data});
+  } // layer
+
+  /** ★ `$E1D3`. ? Kept for the display. */
+  spriteE1D3(a) {
+    this.layer(0xF6F7, this.word(RoomRenderer.SPRITES)+((a & 0xFF) << 5), 2, 0, 2, 0x10);
+    super.spriteE1D3(a);
+  } // spriteE1D3
+
+  /** ★ `$E34E`. ? Kept for the display. */
+  spriteE34E(a) {
+    this.layer(0xF6B4, this.word(RoomRenderer.SPRITES)+(a & 0xFF)*96, 3, 0, 3, 0x20);
+    super.spriteE34E(a);
+  } // spriteE34E
+
+  /** ★ `$E3FD`. ? Kept for the display. */
+  spriteE3FD(a) {
+    this.layer(0xF6F7, this.word(RoomRenderer.SPRITES)+((a & 0xFF) << 6), 4, 2, 2, 0x10);
+    super.spriteE3FD(a);
+  } // spriteE3FD
+
+  /** ★ `$E25B`. ? Kept for the display. */
+  spriteE25B(a) {
+    this.layer(0xF6B4, this.word(RoomRenderer.SPRITES)+(a & 0xFF)*192, 6, 3, 3, 0x20);
+    super.spriteE25B(a);
+  } // spriteE25B
+
+  /**
+   * ? A cell a sprite has just coloured: what it had before the first of
+   * them and what the last of them wrote.
+   * @param {number} cell - Its address in the working attributes.
+   * @param {number} before - What it had before this sprite.
+   */
+  tint(cell, before) {
+    var entry = this.tinted.get(cell);
+    if (entry) {
+      entry.written = this.memory[cell];
+    } else {
+      this.tinted.set(cell, {before: before, written: this.memory[cell]});
+    }
+  } // tint
+
+  /**
+   * ★ `$D53F`. ? A room being built and wiped onto the screen has no
+   * layers: the sprites its routines draw come with the wipe. ★ The cells
+   * its routines colour meanwhile (the wanderer) stay coloured for the
+   * rest of the pass — what they had before is kept.
+   */
+  roomD53F() {
+    this.building = true;
+    this.tinted.clear();
+    try {
+      super.roomD53F();
+    } finally {
+      this.building = false;
+      this.layers = [];
+    }
+  } // roomD53F
+
+  /**
+   * ★ `$C224` for a figure that is not Wally (the wanderer): the cells
+   * are its own, Wally's layer is not told. ? They are kept for the
+   * display, and the sprite drawn last is the figure — yellow as a whole.
+   */
+  tintC224(place) {
+    var memory = this.memory;
+    var x = place & 0xFF, y = place >> 8;
+    var rows = y & 0x07 ? 5 : 4;
+    var cols = x & 0x07 ? 4 : 3;
+    var hl = (((y & 0xF8) << 2)+(0xF900 | (x >> 3))) & 0xFFFF;
+    var cells = [];
+    for (; rows > 0; rows--) {
+      var cell = hl;
+      for (var i = 0; i < cols; i++) {
+        cells.push(cell);
+        cell = (cell & 0xFF00) | ((cell+1) & 0xFF);
+      }
+      hl = (hl+0x20) & 0xFFFF;
+    }
+    // the cells as they were, before the yellow
+    var before = cells.map(function(cell) { return memory[cell]; });
+    RoomRenderer.prototype.colourC224.call(this, place);
+    var last = this.layers[this.layers.length-1];
+    if (last && !last.wally) {
+      last.pens = {};
+    }
+    for (i = 0; i < cells.length; i++) {
+      cell = cells[i];
+      if (cell >= 0xF900 && cell < 0xFB00) {
+        this.tint(cell, this.yellow.has(cell) ? this.yellow.get(cell) : before[i]);
+        if (last && last.pens) {
+          last.pens[cell] = 0x46;
+        }
+      }
+    }
+  } // tintC224
+
+  /**
+   * ? The sprites of the picture on the screen right now, for the display
+   * that shows them as layers of their own (COLOURS: TRUE, the operator
+   * 2026-12-19) — the objects, the animals and the devices of the rooms,
+   * as Wally ({@link GameLogic#wallyShown}):
+   *
+   * - ★ **an object** colours its four cells (`$A451`), scenery in them
+   *   and all. The layer gives the cells back what they had and makes only
+   *   the object's own points of its colours. The wanderer likewise (his
+   *   cells are yellow as Wally's, `$C224`).
+   * - ★ **an animal or a device** has no colour in the original: its points
+   *   take the ink of the cells it crosses, cell by cell. Here it has one
+   *   colour as a whole — **the ink and BRIGHT most of its points lie on
+   *   right now**, the cells counted as they are without the colours of
+   *   Wally and the objects.
+   *
+   * The result: `cells` — pairs of an offset into the video memory and
+   * the attribute to be shown there, to be put in after Wally's cells —
+   * and the layers `under` and `over` Wally's points, in the order they
+   * are to be painted: {pen, points}, `points` pairs of an offset into
+   * the bitmap and the bits. `over` begins with Wally's points in the cells
+   * an object in front of him took from him.
+   * @returns {Object|null} {cells, under, over}, or null when there is none.
+   */
+  spritesShown() {
+    if (this.building) {
+      return null;
+    }
+    var memory = this.memory;
+    var yellow = this.yellow;
+    // what a cell shows once Wally's cells are given back
+    var restored = function(cell) {
+      var value = memory[cell];
+      if (yellow.has(cell) && value === ((yellow.get(cell) & 0x78) | 0x46)) {
+        return yellow.get(cell);
+      }
+      return value;
+    };
+    var cells = [];
+    var given = {};
+    this.tinted.forEach(function(entry, cell) {
+      // ★ a cell something else coloured since is not the sprite's any more
+      if (restored(cell) === entry.written) {
+        cells.push(0x1800+cell-0xF900, entry.before);
+        given[cell] = entry.before;
+      }
+    });
+    var shown = function(cell) {
+      return given[cell] !== undefined ? given[cell] : restored(cell);
+    };
+    var under = [], over = [];
+    var target = under;
+    for (var k = 0; k < this.layers.length; k++) {
+      var layer = this.layers[k];
+      if (layer.wally) {
+        target = over;
+        var lost = this.wallyLost(given);
+        if (lost.length > 0) {
+          over.push({pen: 0x46, points: lost});
+        }
+        continue;
+      }
+      // the bytes of the sprite that are in the picture: [offset, bits, cell]
+      var bytes = this.layerBytes(layer.x, layer.y, layer.width, layer.lines, layer.data, 0);
+      var i, pen;
+      if (layer.pens) {
+        // the sprite's own colours, cell by cell
+        var groups = {};
+        for (i = 0; i < bytes.length; i += 3) {
+          pen = layer.pens[bytes[i+2]];
+          if (pen !== undefined && given[bytes[i+2]] !== undefined) {
+            (groups[pen] = groups[pen] || []).push(bytes[i], bytes[i+1]);
+          }
+        }
+        for (pen in groups) {
+          target.push({pen: Number(pen), points: groups[pen]});
+        }
+        continue;
+      }
+      // one colour: the one most of its points lie on
+      var counts = {}, most = 0, best = 0x47;
+      var points = [];
+      for (i = 0; i < bytes.length; i += 3) {
+        points.push(bytes[i], bytes[i+1]);
+        var colour = shown(bytes[i+2]) & 0x47;
+        var count = (counts[colour] || 0)+GameLogic.BITS[bytes[i+1]];
+        counts[colour] = count;
+        if (count > most) {
+          most = count;
+          best = colour;
+        }
+      }
+      if (points.length > 0) {
+        target.push({pen: best, points: points});
+      }
+    }
+    if (cells.length === 0 && under.length === 0 && over.length === 0) {
+      return null;
+    }
+    return {cells: cells, under: under, over: over};
+  } // spritesShown
+
+  /**
+   * The bytes of a sprite that are in the picture on the screen.
+   * @param {number} skip - Where in a line of `data` the picture starts.
+   * @returns {number[]} Threes: the offset into the bitmap, the bits, the
+   *          cell's address in the working attributes.
+   */
+  layerBytes(x, y, width, lines, data, skip) {
+    var memory = this.memory;
+    var result = [];
+    var shift = x & 0x07, column = x >> 3;
+    var step = skip+width;
+    for (var line = 0; line < lines; line++) {
+      var row = y+line;
+      if (row >= 0x80) {
+        continue;
+      }
+      var bits = 0;
+      for (var n = 0; n < width; n++) {
+        bits |= data[line*step+skip+n] << (24-8*n);
+      }
+      bits >>>= shift;
+      var base = this.word(RoomRenderer.ROWS+row*2)-0x4000;
+      for (var i = 0; i <= width && column+i < 0x20; i++) {
+        var byte = (bits >>> (24-8*i)) & 0xFF & memory[0x4000+base+column+i];
+        if (byte !== 0) {
+          result.push(base+column+i, byte, 0xF900+(row >> 3)*0x20+column+i);
+        }
+      }
+    }
+    return result;
+  } // layerBytes
+
+  /**
+   * Wally's points in the cells that were his and are shown without any
+   * sprite's colour now — an object in front of him took them.
+   * @param {Object} given - The cells given back: address -> attribute.
+   * @returns {number[]} Pairs of an offset into the bitmap and the bits.
+   */
+  wallyLost(given) {
+    var drawn = this.drawn;
+    var result = [];
+    if (!drawn) {
+      return result;
+    }
+    var memory = this.memory;
+    var bytes = this.layerBytes(drawn.x, drawn.y, 3, 0x20, drawn.data, 3);
+    for (var i = 0; i < bytes.length; i += 3) {
+      var cell = bytes[i+2];
+      var his = this.yellow.has(cell) && memory[cell] === ((this.yellow.get(cell) & 0x78) | 0x46);
+      if (this.wallyCells.has(cell) && !his && given[cell] !== undefined) {
+        result.push(bytes[i], bytes[i+1]);
+      }
+    }
+    return result;
+  } // wallyLost
 
   /**
    * ? Wally of the picture on the screen right now, for the display that
@@ -280,6 +568,9 @@ class GameLogic extends RoomRenderer {
     super.attributesD52F();
     this.yellow.clear();
     this.drawn = null;
+    this.layers = [];
+    this.tinted.clear();
+    this.wallyCells.clear();
   } // attributesD52F
 
   /**
@@ -298,6 +589,7 @@ class GameLogic extends RoomRenderer {
         if (!this.yellow.has(cell)) {
           this.yellow.set(cell, memory[cell]);
         }
+        this.wallyCells.add(cell);
         cell = (cell & 0xFF00) | ((cell+1) & 0xFF);
       }
       hl = (hl+0x20) & 0xFFFF;
@@ -306,23 +598,42 @@ class GameLogic extends RoomRenderer {
   } // colourC224
 
   /**
-   * ★ `$A451`. ? A cell an object colours after Wally is the object's.
+   * ★ `$A451`. ? A cell an object colours after Wally is the object's;
+   * the cells and what they had before are kept for the display.
    */
   colourA451(a) {
-    if (this.yellow.size > 0) {
-      var memory = this.memory;
-      var hl = ((memory[0xF6F8]+0x08) & 0xF8) << 2;
-      hl = (hl+((memory[0xA46E] << 8) | (memory[0xF6F7] >> 3))) & 0xFFFF;
-      var from = (0x9C6D+((a << 2) & 0xFF)) & 0xFFFF;
-      var cells = [(hl-0x20) & 0xFFFF, (hl-0x1F) & 0xFFFF, hl, (hl+1) & 0xFFFF];
-      for (var i = 0; i < 4; i++) {
-        // ★ `$FF` leaves the cell alone: it stays Wally's
-        if (memory[(from+i) & 0xFFFF] != 0xFF) {
-          this.yellow.delete(cells[i]);
-        }
+    var memory = this.memory;
+    var hl = ((memory[0xF6F8]+0x08) & 0xF8) << 2;
+    hl = (hl+((memory[0xA46E] << 8) | (memory[0xF6F7] >> 3))) & 0xFFFF;
+    var from = (0x9C6D+((a << 2) & 0xFF)) & 0xFFFF;
+    var cells = [(hl-0x20) & 0xFFFF, (hl-0x1F) & 0xFFFF, hl, (hl+1) & 0xFFFF];
+    var mine = [];
+    var i;
+    for (i = 0; i < 4; i++) {
+      // ★ `$FF` leaves the cell alone: it stays Wally's
+      if (memory[(from+i) & 0xFFFF] != 0xFF && cells[i] >= 0xF900 && cells[i] < 0xFB00) {
+        mine.push(cells[i]);
       }
     }
+    // ? what the cells had, before Wally's yellow is forgotten
+    var before = {};
+    for (i = 0; i < mine.length; i++) {
+      before[mine[i]] = this.yellow.has(mine[i]) ? this.yellow.get(mine[i]) : memory[mine[i]];
+      this.yellow.delete(mine[i]);
+    }
     super.colourA451(a);
+    // ? the sprite drawn last is the object: its points have its colours
+    // (★ the pockets of the panel are coloured in another page, `$A46E`)
+    var last = memory[0xA46E] == 0xF9 ? this.layers[this.layers.length-1] : null;
+    if (last && !last.wally) {
+      last.pens = {};
+    }
+    for (i = 0; i < mine.length; i++) {
+      this.tint(mine[i], before[mine[i]]);
+      if (last && last.pens) {
+        last.pens[mine[i]] = memory[mine[i]] & 0x47;
+      }
+    }
   } // colourA451
 
   // ------------------------------------------------------------ the inputs
@@ -1669,6 +1980,14 @@ class GameLogic extends RoomRenderer {
 
 /** what {@link GameLogic#exit} throws */
 GameLogic.EXIT = {exit: true};
+/** the count of the bits of a byte */
+GameLogic.BITS = (function() {
+  var bits = new Uint8Array(256);
+  for (var i = 1; i < 256; i++) {
+    bits[i] = bits[i >> 1]+(i & 1);
+  }
+  return bits;
+})();
 
 if (typeof self !== 'undefined') { self.GameLogic = GameLogic; }
 if (typeof module !== 'undefined' && module.exports) { module.exports = GameLogic; }

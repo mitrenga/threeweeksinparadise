@@ -127,6 +127,50 @@ function layer(counter, logic, twin, bare, what) {
   return wally ? 1 : 0;
 }
 
+/**
+ * Vrstvy věcí, zvířat a zařízení (`GameLogic.spritesShown()` →
+ * `GameAreaEntity.trueSprites()`): obraz, jak ho ukáže `COLOURS: TRUE`,
+ * musí být obraz, který ve stejném stavu nakreslí průchod, ve kterém
+ * buňky neobarví nic – Wally, věci ani tulák (dvojče `plain`); a každý bod
+ * vrstev v obraze je.
+ */
+function spriteLayers(counter, logic, plain, what) {
+  if (logic.ended || plain.ended) { return 0; }
+  const screen = logic.screen();
+  const wally = logic.wallyShown();
+  if (wally) { GameAreaEntity.trueColours(screen, wally); }
+  const shown = logic.spritesShown();
+  if (shown) { GameAreaEntity.trueSprites(screen, shown); }
+  counter.checks += 6912;
+  for (let i = 0; i < 6912; i++) {
+    if (screen[i] !== plain.memory[0x4000+i]) {
+      counter.checks--;
+      counter.check(false, what+', vrstvy spritů: '+hex(0x4000+i, 4)+' je '+hex(screen[i])+', bez barvení '+hex(plain.memory[0x4000+i]));
+    }
+  }
+  if (!shown) { return 0; }
+  for (const item of shown.under.concat(shown.over)) {
+    counter.check((item.pen & ~0x47) === 0, () => what+', vrstvy spritů: pero '+hex(item.pen));
+    for (let i = 0; i < item.points.length; i += 2) {
+      counter.check(item.points[i] < 6144 && (screen[item.points[i]] & item.points[i+1]) === item.points[i+1],
+                    () => what+', vrstvy spritů: body '+hex(item.points[i+1])+' na '+hex(0x4000+item.points[i], 4)+' v obraze nejsou');
+    }
+  }
+  return shown.under.length+shown.over.length;
+}
+
+/** dvojče, ve kterém buňky neobarví nic: Wally, věci ani tulák */
+function uncoloured(twin) {
+  twin.colourC224 = function() {};
+  twin.tintC224 = function() {};
+  const colourA451 = twin.colourA451;
+  twin.colourA451 = function(a) {
+    // ★ kapsy panelu se barví v jiné stránce (`$A46E`) – ty zůstávají
+    if (this.memory[0xA46E] !== 0xF9) { colourA451.call(this, a); }
+  };
+  return twin;
+}
+
 const WALLY_PICTURES = [0xE71C, 0xE71C+18*192];
 
 /**
@@ -140,6 +184,7 @@ const WALLY_PICTURES = [0xE71C, 0xE71C+18*192];
  */
 export function matchRecords(dir, names, counter) {
   let layers = 0;
+  let spriteLayerCount = 0;
   let passes = 0;
   const ends = {};
   const pokes = [];
@@ -187,7 +232,7 @@ export function matchRecords(dir, names, counter) {
         problems = [];
         source = inputs(pass.events, pass.reads || {}, problems);
         logic.controls = source.controls;
-        let twin = null, bare = null;
+        let twin = null, bare = null, plain = null;
         const coloured = memory[COLOUR_OFF] === 0;
         if (LAYER && coloured) {
           const quiet = [];
@@ -202,6 +247,7 @@ export function matchRecords(dir, names, counter) {
           };
           twin = make();
           twin.memory[COLOUR_OFF] = 0x01;
+          plain = uncoloured(make());
           bare = make();
           for (let a = WALLY_PICTURES[0]; a < WALLY_PICTURES[1]; a += 6) { bare.memory.fill(0, a+3, a+6); }
         }
@@ -228,7 +274,9 @@ export function matchRecords(dir, names, counter) {
         if (twin && memory[COLOUR_OFF] === 0) {
           twin.passBBBA();
           bare.passBBBA();
+          plain.passBBBA();
           layers += layer(counter, logic, twin, bare, what);
+          spriteLayerCount += spriteLayers(counter, logic, plain, what);
         }
         if (logic.ended) { break; }
       }
@@ -239,5 +287,5 @@ export function matchRecords(dir, names, counter) {
       counter.check(false, name+', průchod '+number+': převod skončil chybou – '+error.message);
     }
   }
-  return {passes, ends, layers, pokes};
+  return {passes, ends, layers, spriteLayers: spriteLayerCount, pokes};
 }

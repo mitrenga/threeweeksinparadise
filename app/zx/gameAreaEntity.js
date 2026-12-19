@@ -28,6 +28,14 @@ const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion
  * his yellow through svision's ink plane (R-036, `frame.wally.points`).
  * COLOURS: ORIGINAL shows the video memory as it is. The worker's memory
  * is the original's either way; only what is shown differs.
+ *
+ * ? **The objects, the animals and the devices likewise** (the operator,
+ * 2026-12-19; `frame.sprites`, GameLogic.spritesShown). ★ An object
+ * colours its four cells, scenery and all (`$A451`): with COLOURS: TRUE
+ * the cells get back what they had and only the object's points have its
+ * colours. ★ An animal has no colour in the original — its points take the
+ * ink of the cells it crosses, cell by cell: here it has one colour as a
+ * whole, the one most of its points lie on right now.
  */
 export class GameAreaEntity extends ZXVideoRAMEntity {
 
@@ -38,7 +46,8 @@ export class GameAreaEntity extends ZXVideoRAMEntity {
   } // constructor
 
   /**
-   * A frame of the worker: its video memory and Wally's layer.
+   * A frame of the worker: its video memory, Wally's layer and the layers
+   * of the other sprites.
    * @param {Object} data - The `frame` message (WORKER-PROTOCOL.md).
    */
   setFrame(data) {
@@ -46,19 +55,55 @@ export class GameAreaEntity extends ZXVideoRAMEntity {
       return;
     }
     var colours = this.app.displayOptions ? this.app.displayOptions.colours : 'true';
-    if (colours == 'original' || !data.wally) {
+    if (colours == 'original' || (!data.wally && !data.sprites)) {
       this.restore(data.screen);
       return;
     }
-    var points = GameAreaEntity.trueColours(data.screen, data.wally);
+    var points = data.wally ? GameAreaEntity.trueColours(data.screen, data.wally) : [];
+    var sprites = data.sprites ? GameAreaEntity.trueSprites(data.screen, data.sprites) : {under: [], over: []};
     this.restore(data.screen);
-    this.videoRAM.setPen(ScreenLayout.WALLY_ATTRIBUTE);
-    for (var i = 0; i < points.length; i += 2) {
-      this.videoRAM.pokeOffset(points[i], points[i+1], 'or');
-    }
+    // in the original's order: what is behind Wally, he, what is in front
+    this.paint(sprites.under);
+    this.paint([{pen: ScreenLayout.WALLY_ATTRIBUTE, points: points}]);
+    this.paint(sprites.over);
     this.videoRAM.setPen(null);
     this.invalidate();
   } // setFrame
+
+  /**
+   * Layers into the ink plane: the points are in the bitmap already, here
+   * they get their own colour.
+   * @param {Object[]} layers - {pen, points}: pairs of an offset into the
+   *        bitmap and the bits.
+   */
+  paint(layers) {
+    for (var k = 0; k < layers.length; k++) {
+      var points = layers[k].points;
+      this.videoRAM.setPen(layers[k].pen);
+      for (var i = 0; i < points.length; i += 2) {
+        this.videoRAM.pokeOffset(points[i], points[i+1], 'or');
+      }
+    }
+  } // paint
+
+  /**
+   * The picture without the colours the objects and the wanderer gave
+   * their cells: the cells get the attributes they had before. To be
+   * called after {@link GameAreaEntity.trueColours}. tools/ruleslib.mjs
+   * holds the result against the picture the original draws when nothing
+   * colours a cell.
+   * @param {Uint8Array} screen - The video memory of the frame; changed.
+   * @param {Object} sprites - `frame.sprites`: {cells, under, over}.
+   * @returns {Object} `sprites`: its layers {pen, points} under and over
+   *          Wally's points.
+   */
+  static trueSprites(screen, sprites) {
+    var cells = sprites.cells;
+    for (var i = 0; i < cells.length; i += 2) {
+      screen[cells[i]] = cells[i+1];
+    }
+    return sprites;
+  } // trueSprites
 
   /**
    * The picture without Wally's yellow: his cells get the attributes they

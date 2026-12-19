@@ -407,6 +407,8 @@ counter.section(played+' partií originálu přes controls a tick ('+playedEntit
   const wally = twin.wallyShown();
   check(f.wally && JSON.stringify(f.wally) === JSON.stringify(JSON.parse(JSON.stringify(wally))), 'vrstva Wallyho ve snímku = GameLogic.wallyShown()');
   check(wally && wally.cells.length === 2*12 && wally.points.length > 2*40, 'vrstva Wallyho: 12 buněk a body');
+  // vrstvy ostatních spritů proti převodu nad stejnou pamětí
+  check(JSON.stringify(f.sprites) === JSON.stringify(JSON.parse(JSON.stringify(twin.spritesShown()))), 'vrstvy spritů ve snímku = GameLogic.spritesShown()');
   // poslední život: snímky a pak gameOver s procenty
   w = newWorker();
   w.send({id: 'init', session: 4, initData: init({pokes: [[0xF6C6, 1], [0xB933, 0], [0xF6A6, 28]]})});

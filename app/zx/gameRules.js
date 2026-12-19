@@ -899,7 +899,7 @@ class GameRules extends GameLogic {
     this.touchBD62();
     this.touchBD62();
     // ? the cells are his, not Wally's: the layer of Wally is not told
-    RoomRenderer.prototype.colourC224.call(this, this.word(0xB953));
+    this.tintC224(this.word(0xB953));
   } // wandererDFEC
 
   /**
