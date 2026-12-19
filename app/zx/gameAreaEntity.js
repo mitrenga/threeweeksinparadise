@@ -34,8 +34,8 @@ const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion
  * colours its four cells, scenery and all (`$A451`): with COLOURS: TRUE
  * the cells get back what they had and only the object's points have its
  * colours. ★ An animal has no colour in the original — its points take the
- * ink of the cells it crosses, cell by cell: here it has one colour as a
- * whole, the one most of its points lie on right now.
+ * ink of the cells it crosses, cell by cell: here it has a colour of its
+ * own, always the same (GameLogic.SPRITE_COLOURS).
  */
 export class GameAreaEntity extends ZXVideoRAMEntity {
 

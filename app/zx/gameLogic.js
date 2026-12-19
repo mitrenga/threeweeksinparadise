@@ -240,8 +240,9 @@ class GameLogic extends RoomRenderer {
    * @param {number} skip - Where in a line the picture starts (behind a mask).
    * @param {number} width - The bytes of the picture a line.
    * @param {number} lines
+   * @param {number} number - The sprite's number in the set in force.
    */
-  layer(place, from, step, skip, width, lines) {
+  layer(place, from, step, skip, width, lines, number) {
     var memory = this.memory;
     var data = new Uint8Array(width*lines);
     for (var line = 0; line < lines; line++) {
@@ -249,30 +250,31 @@ class GameLogic extends RoomRenderer {
         data[line*width+i] = memory[(from+line*step+skip+i) & 0xFFFF];
       }
     }
-    this.layers.push({x: memory[place], y: memory[place+1], width: width, lines: lines, data: data});
+    this.layers.push({x: memory[place], y: memory[place+1], width: width, lines: lines, data: data,
+                      set: this.word(RoomRenderer.SPRITES), number: number});
   } // layer
 
   /** ★ `$E1D3`. ? Kept for the display. */
   spriteE1D3(a) {
-    this.layer(0xF6F7, this.word(RoomRenderer.SPRITES)+((a & 0xFF) << 5), 2, 0, 2, 0x10);
+    this.layer(0xF6F7, this.word(RoomRenderer.SPRITES)+((a & 0xFF) << 5), 2, 0, 2, 0x10, a & 0xFF);
     super.spriteE1D3(a);
   } // spriteE1D3
 
   /** ★ `$E34E`. ? Kept for the display. */
   spriteE34E(a) {
-    this.layer(0xF6B4, this.word(RoomRenderer.SPRITES)+(a & 0xFF)*96, 3, 0, 3, 0x20);
+    this.layer(0xF6B4, this.word(RoomRenderer.SPRITES)+(a & 0xFF)*96, 3, 0, 3, 0x20, a & 0xFF);
     super.spriteE34E(a);
   } // spriteE34E
 
   /** ★ `$E3FD`. ? Kept for the display. */
   spriteE3FD(a) {
-    this.layer(0xF6F7, this.word(RoomRenderer.SPRITES)+((a & 0xFF) << 6), 4, 2, 2, 0x10);
+    this.layer(0xF6F7, this.word(RoomRenderer.SPRITES)+((a & 0xFF) << 6), 4, 2, 2, 0x10, a & 0xFF);
     super.spriteE3FD(a);
   } // spriteE3FD
 
   /** ★ `$E25B`. ? Kept for the display. */
   spriteE25B(a) {
-    this.layer(0xF6B4, this.word(RoomRenderer.SPRITES)+(a & 0xFF)*192, 6, 3, 3, 0x20);
+    this.layer(0xF6B4, this.word(RoomRenderer.SPRITES)+(a & 0xFF)*192, 6, 3, 3, 0x20, a & 0xFF);
     super.spriteE25B(a);
   } // spriteE25B
 
@@ -357,10 +359,11 @@ class GameLogic extends RoomRenderer {
    *   the object's own points of its colours. The wanderer likewise (his
    *   cells are yellow as Wally's, `$C224`).
    * - ★ **an animal or a device** has no colour in the original: its points
-   *   take the ink of the cells it crosses, cell by cell. Here it has one
-   *   colour as a whole — **the ink and BRIGHT most of its points lie on
-   *   right now**, the cells counted as they are without the colours of
-   *   Wally and the objects.
+   *   take the ink of the cells it crosses, cell by cell. Here it has **a
+   *   colour of its own**, always the same (GameLogic.SPRITE_COLOURS: the
+   *   ink and BRIGHT the original shows that sprite in most often); a
+   *   sprite the table does not know has the one most of its points lie
+   *   on right now.
    *
    * The result: `cells` — pairs of an offset into the video memory and
    * the attribute to be shown there, to be put in after Wally's cells —
@@ -425,7 +428,8 @@ class GameLogic extends RoomRenderer {
         }
         continue;
       }
-      // one colour: the one most of its points lie on
+      // ? one colour, its own (GameLogic.SPRITE_COLOURS); a sprite the
+      // table does not know has the one most of its points lie on
       var counts = {}, most = 0, best = 0x47;
       var points = [];
       for (i = 0; i < bytes.length; i += 3) {
@@ -438,8 +442,11 @@ class GameLogic extends RoomRenderer {
           best = colour;
         }
       }
+      // what the original shows it in right now (tools/spritecolours.mjs)
+      layer.cellsPen = points.length > 0 ? best : null;
+      var own = GameLogic.ownColour(memory[0xF6CD], layer.set, layer.number);
       if (points.length > 0) {
-        target.push({pen: best, points: points});
+        target.push({pen: own !== undefined ? own : best, points: points});
       }
     }
     if (cells.length === 0 && under.length === 0 && over.length === 0) {
@@ -1980,6 +1987,53 @@ class GameLogic extends RoomRenderer {
 
 /** what {@link GameLogic#exit} throws */
 GameLogic.EXIT = {exit: true};
+/**
+ * ? The sprites' own colours for COLOURS: TRUE (the operator, 2026-12-19):
+ * the set `($E409)` in hex and the sprite's number -> the attribute, ink
+ * and BRIGHT. ★ The original gives the animals and the devices no colour.
+ * The table is the remake's: tools/spritecolours.mjs fills it with the
+ * colour each sprite is in most often in the original's pictures, and it
+ * may be changed by hand.
+ *
+ * The keys, the first one found counts (the room in decimal, as the
+ * readout in the border shows it): `'room:SET:number'`, `'room:SET'`,
+ * `'SET:number'`, `'SET'` — so a sprite may have another colour in one
+ * room: `'24:A990': 0x44`.
+ */
+GameLogic.SPRITE_COLOURS = {
+  '9B8D:0': 0x46, '9B8D:1': 0x46, '9B8D:2': 0x46, '9B8D:3': 0x46, '9B8D:4': 0x43, '9C2D:0': 0x47,
+  'A1BD:0': 0x06, 'A1BD:1': 0x06, 'A6CB:0': 0x46, 'A6CB:1': 0x46, 'A930:0': 0x47, 'A950:0': 0x46,
+  'A950:1': 0x46, 'A990:0': 0x06, 'A990:1': 0x06, 'A990:2': 0x06, 'A990:3': 0x46, 'AA10:0': 0x46,
+  'AA10:1': 0x46, 'AB90:0': 0x46, 'ABB0:0': 0x46, 'ABB0:1': 0x46, 'ABF0:0': 0x46, 'ABF0:1': 0x46,
+  'AC30:0': 0x47, 'AC30:1': 0x47, 'AC30:4': 0x47, 'AC30:5': 0x47, 'ACF0:0': 0x46, 'AD50:0': 0x47,
+  'AD50:1': 0x47, 'AD50:2': 0x47, 'AE70:0': 0x46, 'AE70:1': 0x46, 'AEB0:0': 0x04, 'AEB0:1': 0x04,
+  'AEB0:2': 0x04, 'AEB0:3': 0x04, 'AEB0:4': 0x04, 'AEB0:5': 0x04, 'B0F0:0': 0x47, 'B0F0:1': 0x47,
+  'B0F0:2': 0x47, 'B150:0': 0x45, 'B150:1': 0x45, 'B150:2': 0x45, 'B150:3': 0x45, 'B1D0:0': 0x46,
+  'B1D0:1': 0x46, 'B1D0:2': 0x46, 'B230:0': 0x46, 'B230:1': 0x46, 'B230:2': 0x46, 'B230:3': 0x46,
+  'B230:4': 0x46, 'B230:5': 0x46, 'B3B0:0': 0x44, 'B3B0:1': 0x44, 'B3B0:2': 0x44, 'B3B0:3': 0x44,
+  'B3B0:4': 0x44, 'B3B0:5': 0x44, 'B470:0': 0x45, 'B470:1': 0x45, 'B470:2': 0x45, 'B4D0:0': 0x47,
+  'B4D0:1': 0x47, 'B4D0:2': 0x47, 'B4D0:3': 0x47, 'B550:0': 0x45, 'B550:1': 0x45, 'B550:2': 0x45,
+  'B5B0:0': 0x46, 'B5B0:1': 0x46, 'B730:0': 0x46, 'B730:1': 0x46, 'B730:2': 0x46, 'B850:0': 0x45,
+  'B850:1': 0x45, 'B850:2': 0x45, 'B850:3': 0x46
+};
+/**
+ * ? The own colour of a sprite ({@link GameLogic.SPRITE_COLOURS}).
+ * @param {number} room
+ * @param {number} set - The set `($E409)`.
+ * @param {number} number - The sprite in it.
+ * @returns {number|undefined} The attribute, or undefined when it has none.
+ */
+GameLogic.ownColour = function(room, set, number) {
+  var table = GameLogic.SPRITE_COLOURS;
+  var name = set.toString(16).toUpperCase();
+  var keys = [room+':'+name+':'+number, room+':'+name, name+':'+number, name];
+  for (var i = 0; i < keys.length; i++) {
+    if (table[keys[i]] !== undefined) {
+      return table[keys[i]];
+    }
+  }
+  return undefined;
+};
 /** the count of the bits of a byte */
 GameLogic.BITS = (function() {
   var bits = new Uint8Array(256);

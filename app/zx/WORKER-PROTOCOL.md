@@ -76,8 +76,8 @@ videopaměť, jak je.
 ★ věc barví své čtyři buňky i s kulisou (`$A451`), tulák jako Wally
 (`$C224`); zvířata a zařízení barvu nemají a berou inkoust buněk, přes které
 jdou. Snímek nese, co v obarvených buňkách bylo předtím (`cells`), a vrstvy
-bodů s barvou: věc v barvách svých buněk, tulák žlutě, zvíře **celé jednou
-barvou – tou, na které právě leží nejvíc jeho bodů**. Obrazy stavby
+bodů s barvou: věc v barvách svých buněk, tulák žlutě, zvíře **celé svou
+vlastní pevnou barvou** z tabulky remaku `GameLogic.SPRITE_COLOURS`. Obrazy stavby
 místnosti (stírání) vrstvy nemají.
 
 ★ **Konec hry** je obrazovka originálu. Po posledním životě přijde za
