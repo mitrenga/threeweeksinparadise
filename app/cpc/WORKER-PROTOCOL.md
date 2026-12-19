@@ -67,6 +67,27 @@ neúplné `finishedMs` nebo místnost mimo 0–30 = zpráva `error`.
 Nepřevedeno: joystick, pauza originálu (`ESC`, `$3510` – pauza je remaku),
 nová hra `CTRL` + `SHIFT` + `ESC` (převedená, worker ji nemačká).
 
+## Test flight (`initData.flight`)
+
+Celá dohraná hra od startu originálu, kterou worker hraje sám (záznam
+`fullgame`, 7 934 průchodů do 100 %). Data dělá `tools/cpc/mkflight.mjs`,
+stránka `?testFlight` (`testFlightPage.php`) je schová do
+`window.appIconSprite` a `GameModel` je pošle v `init` jako `initData.flight`:
+
+| pole | význam |
+|---|---|
+| `keys` | průchody jako běhy `[počet, klávesy, …]`; klávesy jsou znaky `L`, `R`, `J`, `U` (akce), `1`, `2` (kapsy) |
+| `random` | bajty registru R v pořadí, jak je originál četl – jdou místo `test.random` |
+| `speed` | 1–32 (`?speed=N`), doplňuje stránka |
+| `source`, `passes`, `outcome` | jméno záznamu, počet průchodů a konec (jen pro člověka a nápis) |
+
+- Dokud průchody letu nedojdou, bere `pass3087()` šest ovládání z letu;
+  `room`, `pokes` a `immortal` se neberou.
+- Snímek nese `flight` = kolik průchodů letu už proběhlo (jinak `null`).
+- `speed` > 1: každý obraz stojí `ms / speed` a je **beze zvuku** (zvuk se
+  klade na hodiny hry a ty drží skutečný čas); obrazovka konce stojí svůj čas.
+- Po posledním průchodu hra skončila závěrem – `gameOver` přijde jako jindy.
+
 ## Worker → model
 
 | zpráva | co nese |

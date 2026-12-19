@@ -3,7 +3,7 @@
  * Data pro test flight verze ZX: celá hra originálu do 100 % z nahrávky RZX
  * jako vstupy workeru.
  *
- *   ./tools/mkflight.mjs [--name rzx] [--out testFlight.json]
+ *   ./tools/mkflight.mjs [--name rzx] [--out testFlightPage.php]
  *
  * Bere záznam `tools/tracerules.py` (`build/rules/<name>.json`): stav, se
  * kterým nahrávka do hry vstupuje (`entry`), logická čtení ovládání každého
@@ -14,6 +14,9 @@
  * v atrapě workeru, `initData.flight`): po každém průchodu musí poslední
  * snímek nést videopaměť originálu bajt po bajtu, partie musí skončit
  * závěrem a `gameOver` se 100 %.
+ *
+ * Data jdou rovnou do stránky `testFlightPage.php` (konstanta `FLIGHTS`,
+ * `tools/flightPage.mjs`), jiný soubor let nemá.
  *
  * Tvar (`testFlightPage.php` ho schová do `appIconSprite`,
  * `app/zx/WORKER-PROTOCOL.md`, `flight`):
@@ -28,6 +31,7 @@
 import '../app/svision/tools/nodeEnv.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
+import {writeFlight} from './flightPage.mjs';
 import url from 'node:url';
 import vm from 'node:vm';
 
@@ -77,7 +81,7 @@ async function main() {
   const args = process.argv.slice(2);
   const arg = (name, value) => (args.includes(name) ? args[args.indexOf(name)+1] : value);
   const name = arg('--name', 'rzx');
-  const out = path.resolve(ROOT, arg('--out', 'testFlight.json'));
+  const out = path.resolve(ROOT, arg('--out', 'testFlightPage.php'));
   const file = 'build/rules/'+name+'.json';
   if (!fs.existsSync(path.join(ROOT, file))) {
     console.error(`chybí ${file} – spusť ./tools/tracerules.py ${name}`);
@@ -157,7 +161,7 @@ async function main() {
     fail(`konec ${ending} / ${JSON.stringify(over)}, záznam končí ${record.end}`);
   }
 
-  fs.writeFileSync(out, JSON.stringify(flight)+'\n');
+  writeFlight(out, 'zx', flight);
   console.log(`mkflight: ${name}, ${played} průchodů → ${record.end} ${over.percent} %, videopaměť po ${compared} průchodech / 0 rozdílů, `
               +`${table.length} sad čtení, ${runs.length} znaků běhů, ${random.length} bajtů náhody, ${flight.entry.length/2} bajtů vstupu `
               +`→ ${path.relative(ROOT, out)}`);

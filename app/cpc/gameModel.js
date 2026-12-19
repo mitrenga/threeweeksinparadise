@@ -5,6 +5,7 @@ const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.
 const { Tool } = await import('../svision/js/tool.js?ver='+window.srcVersion);
 const { GameAreaEntity } = await import('./gameAreaEntity.js?ver='+window.srcVersion);
 const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion);
+const { SpriteTool } = await import('../svision/js/spriteTool.js?ver='+window.srcVersion);
 // begin code
 
 /**
@@ -132,6 +133,9 @@ export class GameModel extends AbstractModel {
     // `$2E7C`), the flags of the puzzles, what the rooms' routines set
     var pokes = String(Tool.devParam('devPoke', '') || '').split(',').map((item) => item.split(':').map((part) => parseInt(part, 16)))
       .filter((pair) => pair.length == 2 && pair[0] >= 0 && pair[1] >= 0);
+    // the test flight (testFlightPage.php): its script sets this.flight
+    this.flight = null;
+    SpriteTool.scriptedSprite(this, this.app.appIconSprite);
     this.app.startWorkerSession({headless: false, seed: seed, passMs: ScreenLayout.PASS_MS,
                                  blockingMs: ScreenLayout.BLOCKING_MS,
                                  endMs: ScreenLayout.END_MS, finishedMs: ScreenLayout.FINISHED_MS,
@@ -139,6 +143,9 @@ export class GameModel extends AbstractModel {
                                  // (`$008B`: K, A, T and H while a life is being lost)
                                  immortal: Tool.devParam('devImmortal', false) ? true : false,
                                  room: room === null ? null : Number(room), pokes: pokes,
+                                 // a game of a record played by itself
+                                 // (tools/cpc/mkflight.mjs), or null
+                                 flight: this.flight,
                                  data: files});
     this.sendControls();
   } // initData

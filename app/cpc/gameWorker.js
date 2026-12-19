@@ -87,6 +87,8 @@ var FINISHED_MS = {0x05DC: 88, 0x0DAC: 40};
 var ROOM = 0x0062, WALLY = 0x0040, LIVES = 0x2E7A, POCKET_1 = 0x2E7B, POCKET_2 = 0x2E7C;
 /** ★ the parts of the game solved, the hidden option: the lives are not taken */
 var SOLVED = 0x003B, IMMORTAL = 0x008B;
+/** the keys of a pass of a test flight (tools/cpc/mkflight.mjs) */
+var FLIGHT_KEYS = {L: 'left', R: 'right', J: 'jump', U: 'action', 1: 'pick1', 2: 'pick2'};
 
 var query = (typeof self !== 'undefined' && self.location) ? self.location.search : '';
 if (typeof importScripts === 'function') {
@@ -131,6 +133,9 @@ function reset() {
            lastTime: false,
            // 'gameOver' or 'solved' when the original left its main loop for an end
            ended: false,
+           // the test flight (newGame): {keys: the keys of every pass, at:
+           // the passes played, speed}, or null
+           flight: null,
            // whether the frame being posted is a step of a blocking sequence
            blocking: false,
            controls: newControls(),
@@ -235,11 +240,24 @@ function newGame(initData) {
   var title = screen.title;
   state.display = {mode: title.mode, inks: title.inks.slice(), border: title.border, crtc: title.crtc};
   state.rooms = data['cpc/rooms'].rooms.length;
-  var room = initData.room === undefined || initData.room === null ? null : Number(initData.room);
+  // the test flight (testFlightPage.php, tools/cpc/mkflight.mjs), or null:
+  // a game from the original's start, so nothing of the developer's applies
+  var flight = initData.flight || null;
+  var room = flight || initData.room === undefined || initData.room === null ? null : Number(initData.room);
   if (room !== null && !(room >= 0 && room < state.rooms && room === Math.floor(room))) {
     throw new Error('the room is not 0-'+(state.rooms-1));
   }
-  var pokes = initData.pokes || [];
+  var pokes = flight ? [] : initData.pokes || [];
+  if (flight) {
+    // the runs `[count, keys, …]` spread into the keys of every pass
+    var keys = [];
+    for (var run = 0; run < flight.keys.length; run += 2) {
+      for (var n = flight.keys[run]; n > 0; n--) {
+        keys.push(flight.keys[run+1]);
+      }
+    }
+    state.flight = {keys: keys, at: 0, speed: Math.max(1, flight.speed || 1)};
+  }
 
   var logic = new GameRules(new Uint8Array(0x10000));
   DATA_FILES.forEach(function(name) { logic.loadFile(data[name]); });
@@ -249,7 +267,8 @@ function newGame(initData) {
   logic.ay = state.ay;
   // ? the register R of the original's chance: the game's own generator.
   // A tool's game has the bytes the original drew first (`test.random`)
-  var fed = ((initData.test || {}).random || []).slice();
+  // — and a test flight those of its record
+  var fed = (flight ? flight.random : (initData.test || {}).random || []).slice();
   logic.onRandom = function() {
     return fed.length > 0 ? fed.shift() & 0xFF : randomByte();
   };
@@ -270,7 +289,7 @@ function newGame(initData) {
     }
     // ? `?devPoke=`: bytes of the original's data
     pokes.forEach(function(pair) { memory[pair[0] & 0xFFFF] = pair[1] & 0xFF; });
-    if (initData.immortal) {
+    if (initData.immortal && !flight) {
       // ? `?devImmortal=1`: ★ the original's hidden option (`$32B5`: K, A,
       // T and H while a life is being lost) — the lives are not taken
       memory[IMMORTAL] = 0x01;
@@ -314,6 +333,13 @@ function post() {
   // ★ the sound holds the loop: ? a picture stays its tick, or as long as
   // its sound when that is longer
   state.shownMs = Math.max(shown.ms, shown.ayT/1000);
+  if (state.flight && state.flight.speed > 1 && !shown.ending) {
+    // a test flight that goes faster is silent: the sound is placed by the
+    // game's clock, and that keeps the real time
+    shown.ay = [];
+    shown.ayT = 0;
+    state.shownMs = shown.ms/state.flight.speed;
+  }
   state.ending = shown.ending;
   if (shown.ending) {
     state.endTime = Date.now();
@@ -326,6 +352,8 @@ function post() {
                  x: memory[WALLY], y: memory[WALLY+1], lives: memory[LIVES],
                  solved: memory[SOLVED],
                  pockets: [memory[POCKET_1], memory[POCKET_2]],
+                 // the passes of the test flight played so far, or null
+                 flight: state.flight ? state.flight.at : null,
                  // where on the game's clock the frame starts, in ms
                  clock: state.clock,
                  // ★ CPC-M6: the writes into the sound chip, `[t, register,
@@ -375,7 +403,17 @@ function pass() {
     return;
   }
   var logic = state.logic;
-  logic.controls = readControls();
+  var controls = readControls();
+  var flight = state.flight;
+  if (flight && flight.at < flight.keys.length) {
+    // ★ the test flight: the keys of this pass of the game played to its
+    // end on the original (tools/cpc/mkfullgame.py)
+    var held = flight.keys[flight.at++];
+    Object.keys(FLIGHT_KEYS).forEach(function(key) {
+      controls[FLIGHT_KEYS[key]] = held.indexOf(key) >= 0;
+    });
+  }
+  logic.controls = controls;
   logic.pass3087();
   if (logic.ended === 'menu') {
     // ★ back to the title: the last picture stays its tick
