@@ -151,3 +151,28 @@ relace (`GameApp.workerSession`).
 | `beeperT` | kolik T-stavů zvuky snímku trvají dohromady |
 | `holdMs` | jak dlouho snímek stojí: jeho tik, nebo jeho zvuk, když je delší |
 | `music` | ★ hudba ve hře je zapnutá (bit 7 `($F6FA)` = 0) |
+
+## Test flight (`initData.flight`)
+
+Hra originálu, kterou worker hraje sám – celá nahrávka RZX do 100 %. Data
+dělá `tools/mkflight.mjs`, stránka `?testFlight` (`testFlightPage.php`) je
+schová do `window.appIconSprite` a `GameModel` je pošle v `init` jako
+`initData.flight`:
+
+| pole | význam |
+|---|---|
+| `entry` | `[adresa, hodnota, …]`: stav, se kterým nahrávka do hry vstupuje; zapíše se po načtení dat, před startem `$BCCF` |
+| `table` | různé sady čtení ovládání průchodu, každá `{ovládání: [0 / 1, …]}` se jmény `GameLogic.newControls()` |
+| `runs` | průchody jako běhy: znak abecedy `FLIGHT_ALPHABET` = index do `table`, za ním počet průchodů desítkově (bez čísla 1) |
+| `random` | bajty registru R v pořadí, jak je originál četl – jdou místo `test.random` |
+| `speed` | 1–32 (`?speed=N`), doplňuje stránka |
+| `source`, `passes`, `outcome` | jméno záznamu, počet průchodů a konec (jen pro člověka a nápis) |
+
+- Dokud průchody letu nedojdou, bere `passBBBA()` ovládání z letu: ★ každé
+  čtení ovládání dostane další hodnotu, kterou v tom průchodu četl originál
+  (nahrávka mění klávesy i uvnitř průchodu a mačká i klávesy, které remake
+  nemá). Hráčovo ovládání, `MUSIC`, `room`, `pokes` a `immortal` se neberou.
+- Snímek nese `flight` = kolik průchodů letu už proběhlo (jinak `null`).
+- `speed` > 1: každý obraz stojí `ms / speed` a je **beze zvuku** (zvuk se
+  klade na hodiny hry a ty drží skutečný čas); obrazovka konce stojí svůj čas.
+- Po posledním průchodu hra skončila závěrem – `gameOver` přijde jako jindy.

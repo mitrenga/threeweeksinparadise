@@ -115,6 +115,12 @@ if (typeof importScripts === 'function') {
   importScripts('gameRules.js'+query);
 }
 
+// the runs of a test flight: printable ASCII without the digits (the count
+// of a run follows its character), the space, `"` and `\\`
+// (tools/mkflight.mjs ALPHABET)
+var FLIGHT_ALPHABET = Array.from({length: 94}, function(_, i) { return String.fromCharCode(33+i); })
+  .filter(function(c) { return !/[0-9"\\]/.test(c); }).join('');
+
 var state = null;
 var timer = 0;
 
@@ -162,6 +168,8 @@ function reset() {
     ended: false,
     // whether the frame being posted is one of them
     blocking: false,
+    // the test flight (decodeFlight), or null
+    flight: null,
     seed: 0,
     // the state of the generator, 32 bits, never nought
     random: 1,
@@ -194,6 +202,49 @@ function randomByte() {
   state.randomByte = (x >>> 8) & 0x7F;
   return state.randomByte;
 } // randomByte
+
+/**
+ * The test flight of `init` (tools/mkflight.mjs) for pass(): its runs (a
+ * character of FLIGHT_ALPHABET = an index of `table`, then the count of
+ * passes in decimal, none for 1) spread into an index a pass.
+ * @param {Object} flight - {entry, table, runs, random, speed, …}.
+ * @returns {Object} {table, passes: Uint8Array, at, speed}.
+ */
+function decodeFlight(flight) {
+  var out = [];
+  var runs = flight.runs;
+  for (var at = 0; at < runs.length;) {
+    var value = FLIGHT_ALPHABET.indexOf(runs[at++]);
+    var digits = '';
+    while (at < runs.length && runs[at] >= '0' && runs[at] <= '9') {
+      digits += runs[at++];
+    }
+    for (var n = digits === '' ? 1 : Number(digits); n > 0; n--) {
+      out.push(value);
+    }
+  }
+  return {table: flight.table, passes: Uint8Array.from(out), at: 0, speed: Math.max(1, flight.speed || 1)};
+} // decodeFlight
+
+/**
+ * ★ The controls of a pass of the test flight: the recording changes its
+ * keys inside a pass, so every read of a control gets the next value the
+ * original read in that pass.
+ * @param {Object} reads - {control: [0 / 1, …]} of the flight's table.
+ * @returns {Object} The controls GameLogic reads.
+ */
+function flightControls(reads) {
+  var controls = {};
+  Object.keys(GameLogic.newControls()).forEach(function(key) {
+    var queue = (reads[key] || []).slice();
+    Object.defineProperty(controls, key, {
+      enumerable: true,
+      get: function() { return queue.length > 0 ? queue.shift() !== 0 : false; },
+      set: function() {}
+    });
+  });
+  return controls;
+} // flightControls
 
 /**
  * The controls as a pass reads them: what is held, and what was pressed
@@ -279,6 +330,8 @@ function frame(shown) {
     pockets: [memory[POCKETS], memory[POCKETS+1]],
     colourOff: memory[COLOUR_OFF] !== 0,
     solved: memory[SOLVED],
+    // the passes of the test flight played so far, or null
+    flight: state.flight ? state.flight.at : null,
     screen: shown.screen,
     wally: shown.wally,
     // ★ M6: the writes of port `$FE` the frame's sounds are, `[t, byte, …]`
@@ -310,6 +363,13 @@ function post() {
   // ★ the sound holds the loop: ? a picture stays its tick, or as long as
   // its sound when that is longer
   state.shownMs = Math.max(shown.ms, shown.beeperT/T_PER_MS);
+  if (state.flight && state.flight.speed > 1 && !shown.ending) {
+    // a test flight that goes faster is silent: the sound is placed by the
+    // game's clock, and that keeps the real time
+    shown.beeper = [];
+    shown.beeperT = 0;
+    state.shownMs = shown.ms/state.flight.speed;
+  }
   state.ending = shown.ending;
   if (shown.ending) {
     state.endTime = Date.now();
@@ -367,6 +427,12 @@ function pass() {
   // ? the original's key 5, pressed for the player when the tune is not as
   // it is wanted (★ `$B97C` takes a new press: the next pass lets it go)
   keys.music = ((state.memory[MUSIC] & 0x80) === 0) !== state.music;
+  var flight = state.flight;
+  if (flight && flight.at < flight.passes.length) {
+    // ★ the test flight: what the original read in this pass of the
+    // recording, the keys the remake does not have among them
+    keys = flightControls(flight.table[flight.passes[flight.at++]]);
+  }
   logic.controls = keys;
   logic.passBBBA();
   if (logic.ended) {
@@ -448,11 +514,13 @@ function newGame(initData) {
   if (!initData.font || initData.font.length !== 768) {
     throw new Error('the font of the ROM is missing');
   }
-  var room = initData.room === undefined || initData.room === null ? false : initData.room;
+  // the test flight (testFlightPage.php), or null
+  var flight = initData.flight || null;
+  var room = flight || initData.room === undefined || initData.room === null ? false : initData.room;
   if (room !== false && !(Number.isInteger(room) && room >= 0 && room < ROOMS)) {
     throw new Error('the room has to be 0 to '+(ROOMS-1));
   }
-  var pokes = initData.pokes || [];
+  var pokes = flight ? [] : initData.pokes || [];
   state.music = initData.music !== false;
   var memory = new Uint8Array(0x10000);
   var logic = new GameRules(memory);
@@ -463,6 +531,16 @@ function newGame(initData) {
   DATA_FILES.forEach(function(name) { logic.loadFile(data[name]); });
   state.memory = memory;
   state.logic = logic;
+  if (flight) {
+    // ★ the test flight starts as its recording did: the state the
+    // recording comes into the game with (the controls chosen, what the
+    // loading left behind the tape's block) — before the start, as in the
+    // original
+    state.flight = decodeFlight(flight);
+    for (var e = 0; e < flight.entry.length; e += 2) {
+      memory[flight.entry[e] & 0xFFFF] = flight.entry[e+1] & 0xFF;
+    }
+  }
   // ★ `$BCCF`: the screen cleared, the start, Wally at `$58B8`, the panel
   // and the first room. The panel under an empty area is the first frame;
   // the four steps of the wipe follow, a tick each
@@ -471,7 +549,8 @@ function newGame(initData) {
   logic.onWipeStep = shown;
   // ? the register R of the original's chance: the game's own generator.
   // A tool's game has the bytes the original drew first (`test.random`)
-  var fed = ((initData.test || {}).random || []).slice();
+  // — and a test flight those of its recording
+  var fed = (flight ? flight.random : (initData.test || {}).random || []).slice();
   logic.onRandom = function() {
     return fed.length > 0 ? fed.shift() & 0xFF : randomByte();
   };
@@ -489,7 +568,7 @@ function newGame(initData) {
     }
     // ? `?devPoke=`: bytes of the original's data
     pokes.forEach(function(pair) { memory[pair[0] & 0xFFFF] = pair[1] & 0xFF; });
-    if (initData.immortal) {
+    if (initData.immortal && !flight) {
       // ? `?devImmortal=1`: ★ the original's hidden option (`$BC0D`: D, P and
       // SYMBOL SHIFT while a life is being lost) — the lives are not taken
       memory[IMMORTAL] = 0x01;
