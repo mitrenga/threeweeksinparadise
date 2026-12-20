@@ -143,6 +143,18 @@ zvukových rutin vybraných generátorem se semínkem):
 | `matchsound` | `gameLogic.js` | 57 ze 60 | tři: maska bitu, který následující posun zahodí; `B` = 0 v čekání tónu `$A886` (v datech nenastává); maska bez účinku na data |
 | `matchsound` | `titleSound.js` | 60 ze 60 | – |
 
+Úvodní hudba varianty ZX 128K (2026-12-20; operátor: hraje při `COLOURS:
+TRUE`, hudba 48K při `COLOURS: ORIGINAL`):
+
+| nástroj | co dělá |
+|---|---|
+| `tw128lib.py` | **kazeta varianty 128K** – jediné místo, které říká, co na ní je: BASIC, zavaděč `WAIT!` `$830B` a šest turbo bloků, kam jdou (z operandů zavaděče), součet každého bloku (★ druhý jde přes konec paměti a počítá i ROM 1 stroje 128K – `128-1.rom` SkoolKitu), stránky RAM a obraz paměti; spuštěná sama vypíše bloky a ověří součty |
+| `tracetune128.py` | hudba originálu `$C0E8` v simulátoru (kód bez záplat, stránka 0): tři kola bez klávesy – každý zápis do AY s časem v T-stavech, délka, paměť přehrávače po každém kroku – a klávesa po 1, 100 a 512 krocích → `build/tune128/tune.json` (kolo 513 kroků, 899 zápisů, 74 302 945 T = 20,949 s; pokrytí kódu `$C0E8`–`$C2AA` 215 z 215 instrukcí; ≈ 20 s) |
+| `dumptune128.py` | `data/zx/tune128.json` – paměť přehrávače, periody not a tři hlasy (3 úseky, 421 B) |
+| `matchtune128.mjs` | `app/zx/titleTune128.js` proti originálu zápis po zápisu: tři kola, klávesa, skript čipu po setinách sekundy – 12 756 kontrol / 0; zkouška záměrnou chybou `TWIP_TUNE128` (kopie souboru v adresáři s `package.json` typu `module`) 156 ze 156 |
+
+`runapp.mjs` od té doby drží i volbu hudby podle `COLOURS` (173 kontrol / 0) včetně návratu k hudbě 48K bez AudioWorkletu.
+
 ## Verze Amstrad CPC – `tools/cpc/`
 
 CPC-M0 až CPC-M6 (2026-12-18). Stroj je `app/svision/tools/retro/cpc/cpcemu.py`

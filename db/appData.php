@@ -25,6 +25,8 @@ class DataCommand {
   //                  texty, hudba, sprity (tools/dumpgame.py)
   // - `zx/sound`   – zvuk: tabulka efektů, 256 bajtů ROM pro šum a úvodní
   //                  hudba (tools/dumpsound.py)
+  // - `zx/tune128` – úvodní hudba varianty 128K (AY), hraje při COLOURS: TRUE
+  //                  (tools/dumptune128.py)
   // - `cpc/screen`  – úvodní obrazovka originálu CPC: proudy tiskové rutiny,
   //                   tabulky, znakové sady, obraz (tools/cpc/dumpscreen.py)
   // - `cpc/tape`    – kazeta CPC: čísla zavaděče, tvar bloků, obrazovky
@@ -46,7 +48,7 @@ class DataCommand {
   // stahuje zvlášť (`dataFiles.data`).
   var $files = ['global'];
   var $platformFiles = [
-    'zx' => ['zx/screen', 'zx/tape', 'zx/loading', 'zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game', 'zx/sound'],
+    'zx' => ['zx/screen', 'zx/tape', 'zx/loading', 'zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game', 'zx/sound', 'zx/tune128'],
     'cpc' => ['cpc/screen', 'cpc/tape', 'cpc/loading', 'cpc/rooms', 'cpc/sprites', 'cpc/panel', 'cpc/game', 'cpc/sound'],
   ];
 

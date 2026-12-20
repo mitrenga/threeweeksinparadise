@@ -9,6 +9,7 @@ const { Tool } = await import('../svision/js/tool.js?ver='+window.srcVersion);
 const { ZXMachineSounds } = await import('../svision/js/platform/canvas2D/zx/zxMachineSounds.js?ver='+window.srcVersion);
 const { TapeSounds } = await import('./tapeSounds.js?ver='+window.srcVersion);
 const { TitleSound } = await import('./titleSound.js?ver='+window.srcVersion);
+const { TitleTune128 } = await import('./titleTune128.js?ver='+window.srcVersion);
 // begin code
 
 /**
@@ -36,6 +37,18 @@ const { TitleSound } = await import('./titleSound.js?ver='+window.srcVersion);
  * the part of its time the speaker was on, three levels as from the
  * machine's speaker (TitleSound.pcm) — and svision's sample handler plays
  * them (`AudioSampleHandler`), the round of the tune over and over.
+ *
+ * **`tune128`** is the title's tune of the **128K variant** of the
+ * original (titleTune128.js) — ? the remake is the 48K version and plays
+ * this tune over the intro's last picture in place of the beeper's one
+ * when SETTINGS > DISPLAY says COLOURS: TRUE (the operator, 2026-12-20).
+ * ★ The 128K variant writes it into the machine's AY-3-8912: the bus is
+ * the chip itself (svision `audio/chip/ay.js` at the clock of the
+ * Spectrum 128) in an AudioWorklet, fed with a script of the original's
+ * register writes of one round (20.949 s), each at its T state
+ * (tools/matchtune128.mjs), played over and over. ? A frame of the script
+ * is a hundredth of a second, so a round is played 1.3 ms longer than the
+ * original's.
  *
  * **`sounds`** is svision's pulse handlers: prepared lists of pulses. It
  * plays the tape (LOAD TAPE), the ROM's key click and the sample of the
@@ -70,6 +83,19 @@ export class AudioManager extends AbstractAudioManager {
             rate: 1000, lines: TitleSound.CLOCK/1000, latency: 0.07, maxLead: 0.5, gain: 1};
   } // GAME_OPTIONS
 
+  /**
+   * ★ The bus of the 128K variant's tune: the AY at the clock of the
+   * Spectrum 128 (a half of its Z80's), a frame of the stream a hundredth
+   * of a second and the unit a write is placed by a T state. The writes
+   * are placed 60 ms ahead of the audio thread. `gain` 3 brings the chip's
+   * own scale up to the loudness of the beeper's tune at the same slider
+   * (as the CPC version's).
+   */
+  static get TUNE128_OPTIONS() {
+    return {chip: 'AY', chipSource: 'audio/chip/ay.js', clock: TitleTune128.CLOCK/2,
+            rate: 100, lines: AudioManager.TUNE128_FRAME_T, latency: 0.06, maxLead: 0.25, gain: 3};
+  } // TUNE128_OPTIONS
+
   constructor(app) {
     super(app);
     this.id = 'AudioManager';
@@ -86,6 +112,12 @@ export class AudioManager extends AbstractAudioManager {
     // data/zx/sound.json is there, and its samples by name for a sample rate
     this.titleSound = null;
     this.titleSamples = {rate: 0};
+    // the tune of the 128K variant (titleTune128.js), built when
+    // data/zx/tune128.json is there, and a round of it as a script
+    this.titleTune128 = null;
+    this.tune128 = null;
+    // a chip's bus has failed: this browser has no AudioWorklet
+    this.chipless = false;
     // until when, on the game's clock in ms, the sound handed over so far runs
     this.busy = 0;
   } // constructor
@@ -171,6 +203,37 @@ export class AudioManager extends AbstractAudioManager {
     var sample = this.titleSample(sound);
     return sample ? sample.samples.length*1000/sample.sampleRate : 0;
   } // titleMs
+
+  /**
+   * ★ A round of the 128K variant's tune (`$C0E8`) as a script of the
+   * chip, made once.
+   * @returns {Object|boolean} `{script, ms}`, or false without the data.
+   */
+  tune128Script() {
+    if (this.tune128 === null) {
+      // not kept while there is none: the next model may have the data
+      // from the server (R-062)
+      var data = this.loadDataFile('zx/tune128');
+      if (!data || !data.segments) {
+        return false;
+      }
+      // ★ every round writes the same: the counters of the fading the
+      // rounds could differ by are set again by each voice's first note
+      this.titleTune128 = new TitleTune128(data);
+      var frames = TitleTune128.script(this.titleTune128.round(), AudioManager.TUNE128_FRAME_T);
+      this.tune128 = {script: frames, ms: frames.length*AudioManager.TUNE128_FRAME_T*1000/TitleTune128.CLOCK};
+    }
+    return this.tune128;
+  } // tune128Script
+
+  /**
+   * How long a round of the 128K variant's tune plays.
+   * @returns {number} Milliseconds, 0 without the data.
+   */
+  tune128Ms() {
+    var script = this.tune128Script();
+    return script ? script.ms : 0;
+  } // tune128Ms
 
   /**
    * Reads a data file delivered with appData; see {@link Tool.loadDataFile}.
@@ -280,17 +343,20 @@ export class AudioManager extends AbstractAudioManager {
       return sampleHandler;
     }
 
-    if (bus == 'game') {
-      // the beeper in a worklet: no fallback, a browser without
-      // AudioWorklet plays the game silent (the pulse handlers of the other
-      // bus fall back to the ScriptProcessor on their own)
+    if (bus == 'game' || bus == 'tune128') {
+      // a chip in a worklet: no fallback, a browser without AudioWorklet
+      // plays the game silent (the pulse handlers of the other bus fall
+      // back to the ScriptProcessor on their own). ? The intro then plays
+      // the 48K tune instead of the 128K variant's (`chipless`, mainModel.js)
       if (this.unsupportedAudioBus !== false) {
+        // (with no AudioContext at all nothing plays, whichever tune)
+        this.chipless = this.chipless || this.ctx != null;
         if (this.unsupportedAudioBus == 'AudioChipHandler') {
           this.unsupportedAudioBus = 'AudioWorkletHandler';
         }
         return new AudioSilentHandler(this.app);
       }
-      Object.assign(options, AudioManager.GAME_OPTIONS);
+      Object.assign(options, bus == 'game' ? AudioManager.GAME_OPTIONS : AudioManager.TUNE128_OPTIONS);
       var chipHandler = new AudioChipHandler(this.app);
       chipHandler.setBusVolume(volume);
       return chipHandler;
@@ -325,6 +391,9 @@ export class AudioManager extends AbstractAudioManager {
 
     if (bus == 'title') {
       return this.titleSample(sound);
+    }
+    if (bus == 'tune128') {
+      return sound == 'titleTune128' ? this.tune128Script() : false;
     }
 
     var sampleRate = this.getSampleRate();
@@ -366,5 +435,7 @@ export class AudioManager extends AbstractAudioManager {
 
 /** the block of the tape that carries the loading picture */
 AudioManager.SCREEN_BLOCK = 3;
+/** a frame of the script of the 128K variant's tune, in T states: a hundredth of a second */
+AudioManager.TUNE128_FRAME_T = 35469;
 /** ★ the effect after each picture of the intro (`$F7D6`, `$F7ED`: LD A,$07 / CALL $A741) */
 AudioManager.INTRO_EFFECT = 7;

@@ -40,6 +40,14 @@ const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion
  * 140 ms and then the notes round and round until a key comes. ? At the
  * end of LOAD TAPE the tune plays one round and the menu comes back (with
  * the sound off, after TAPE_END_MS).
+ *
+ * ? **The tune goes by COLOURS** of SETTINGS > DISPLAY (the operator,
+ * 2026-12-20): with COLOURS: ORIGINAL it is the beeper's tune of the 48K,
+ * as above; with COLOURS: TRUE (the default) it is the tune the **128K
+ * variant** of the original plays before its menu — three voices of the
+ * AY (`$C0E8`; the bus `tune128`, titleTune128.js), from its first note,
+ * round and round. The pictures and the clicks are the same either way.
+ * Without the tune's data it is the 48K's.
  */
 export class MainModel extends AbstractModel {
 
@@ -59,6 +67,8 @@ export class MainModel extends AbstractModel {
     // ★ the round of the intro, 1-18, and the phase shown, 0 or 1
     this.round = 0;
     this.phase = 1;
+    // ? the tune is the 128K variant's (COLOURS: TRUE and its data there)
+    this.tune128 = false;
   } // constructor
 
   newBorderEntity() {
@@ -78,7 +88,7 @@ export class MainModel extends AbstractModel {
 
     // the streams the intro prints: at once from localStorage, or from the
     // server when they are missing there (R-062)
-    this.loadDataFiles(['zx/screen', 'zx/sound'], (files, error) => this.initData(files, error));
+    this.loadDataFiles(['zx/screen', 'zx/sound', 'zx/tune128'], (files, error) => this.initData(files, error));
   } // init
 
   /**
@@ -105,6 +115,15 @@ export class MainModel extends AbstractModel {
     // ★ the clicks and the tune (the menu has already had the gesture the
     // browser wants for audio); without the sound's data the intro is silent
     this.sendEvent(0, {id: 'openAudioBus', bus: 'title', options: {muted: this.app.muted.sounds}});
+    // ? COLOURS: TRUE — the tune is the 128K variant's, on the chip's bus,
+    // opened now so that it is ready when the pictures are over — and so
+    // that a browser without AudioWorklet says so in time: the chip's bus
+    // fails (`unsupportedAudioBus`) and the tune is the 48K one (operator
+    // 2026-12-20)
+    this.tune128 = this.app.displayOptions.colours != 'original' && !this.app.audioManager.chipless && this.app.audioManager.tune128Ms() > 0;
+    if (this.tune128) {
+      this.sendEvent(0, {id: 'openAudioBus', bus: 'tune128', options: {muted: this.app.muted.sounds}});
+    }
 
     // ★ `$F7AF`: the first phase comes after the heading is printed
     this.sendEvent(ScreenLayout.TITLE_FIRST_MS, {id: 'titlePhase'});
@@ -137,18 +156,33 @@ export class MainModel extends AbstractModel {
    */
   playTune(part) {
     var audio = this.app.audioManager;
+    if (this.tune128) {
+      // ? COLOURS: TRUE — the tune of the 128K variant (`$C0E8`), which
+      // has no rest before it
+      this.sendEvent(0, {id: 'playSound', bus: 'tune128', sound: 'titleTune128', options: {repeat: true}});
+      this.tapeEnd(audio.tune128Ms());
+      return;
+    }
     if (part == 0) {
       this.sendEvent(0, {id: 'playSound', bus: 'title', sound: 'titleRest', options: false});
       this.sendEvent(audio.titleMs('titleRest'), {id: 'titleTune', part: 1});
       return;
     }
     this.sendEvent(0, {id: 'playSound', bus: 'title', sound: 'titleTune', options: {repeat: true}});
+    this.tapeEnd(audio.titleMs('titleTune'));
+  } // playTune
+
+  /**
+   * ? The end of LOAD TAPE: the menu comes back after one round of the tune.
+   * @param {number} round - The round of the tune, in ms.
+   */
+  tapeEnd(round) {
     if (this.tape) {
+      var audio = this.app.audioManager;
       var heard = !this.app.muted.sounds && audio.volume.sounds > 0;
-      var round = audio.titleMs('titleTune');
       this.sendEvent(heard && round > 0 ? round : MainModel.TAPE_END_MS, {id: 'titleEnd'});
     }
-  } // playTune
+  } // tapeEnd
 
   shutdown() {
     super.shutdown();
@@ -156,6 +190,12 @@ export class MainModel extends AbstractModel {
   } // shutdown
 
   handleEvent(event) {
+    if (event.id == 'unsupportedAudioBus' && event.bus == 'tune128' && this.app.audioManager.ctx != null) {
+      // ? no AudioWorklet: the 48K tune, which plays from samples anywhere
+      // (with no AudioContext at all nothing plays, whichever tune)
+      this.tune128 = false;
+      this.app.audioManager.chipless = true;
+    }
     if (super.handleEvent(event)) {
       return true;
     }

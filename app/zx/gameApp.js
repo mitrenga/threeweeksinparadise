@@ -189,7 +189,9 @@ export class GameApp extends AbstractApp {
       // ? SETTINGS > DISPLAY, COLOURS: TRUE shows Wally as a layer of his
       // own over the scenery — the default; ORIGINAL shows the video memory
       // as the original has it, the cells Wally is in yellow (a proposal as
-      // Pyjamarama's; ZADANI chap. 10, gameAreaEntity.js)
+      // Pyjamarama's; ZADANI chap. 10, gameAreaEntity.js). ? The row
+      // chooses the intro's tune too: TRUE the AY tune of the 128K
+      // variant, ORIGINAL the beeper's of the 48K (mainModel.js)
       display: {
         rows: [
           {id: 'colours', label: 'COLOURS', values: ['true', 'original']},

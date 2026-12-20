@@ -24,6 +24,7 @@ podklad, ale ruční práce.
 | `cpc/panel.json` | **panel verze CPC**: proudy rámu a textů `$07F1` / `$07F8`, hladina `$3905`, mazání jmen, `NOTHING` `$4AAE`, jména 20 předmětů `$5987`, tabulka slov `$48DB` – 30 úseků, 1 334 B | `tools/cpc/dumppanel.py` (po `tracepanel.py`) |
 
 | `cpc/sound.json` | **zvuk verze CPC** (CPC-M6): paměť přehrávače hudby `$01AC`–`$01BB` (ukazatele hlasů, kroky, ★ počitadla doznívání a hlasitosti, která start přehrávače nenuluje), periody not `$0332` (49 slov), znělka vyřešené části `$0394` (7 not) a tři hlasy hudby titulky `$03A3`, `$040C`, `$0479`; `tune` = adresy hlasů z operandů – 4 úseky, 436 B. Zvuky hry `$30D7` a šum `$61AB` data nemají (zápisy z kódu) | `tools/cpc/dumpsound.py` |
+| `zx/tune128.json` | **úvodní hudba varianty ZX 128K** (operátor 2026-12-20: hraje v úvodu při `COLOURS: TRUE`, hudba 48K při `COLOURS: ORIGINAL`): paměť přehrávače `$C135` / `$C16D` ze stránky 0 kazety 128K – stav `$C125`–`$C134` (★ počitadla doznívání a hlasitosti start nenuluje), periody 49 not `$C2AB` a tři hlasy `$C30D`–`$C43F`; `tune` = začátky hlasů a otáčky zpoždění z operandů, hodiny stroje – 3 úseky, 421 B. Čte hlavní vlákno (`app/zx/titleTune128.js`), do paměti workeru nejde | `tools/dumptune128.py` |
 
 Pět souborů hry verze CPC (`cpc/rooms`, `cpc/sprites`, `cpc/panel`, `cpc/game`, `cpc/sound`) je paměť workeru CPC (`app/cpc/roomRenderer.js`, `gameLogic.js`); `cpc/sound` čte i hlavní vlákno (`app/cpc/titleTune.js` – hudba titulky a ukázka SOUNDS).
 

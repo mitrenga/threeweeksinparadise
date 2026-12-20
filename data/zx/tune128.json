@@ -1,0 +1,32 @@
+{
+ "note": "uvodni hudba varianty ZX 128K: pamet prehravace $C135 / $C16D, periody not a tri hlasy (tools/dumptune128.py)",
+ "tune": {
+  "voices": [
+   49933,
+   50147,
+   50038
+  ],
+  "turns": 6000,
+  "clock": 3546900
+ },
+ "segments": [
+  {
+   "address": 49445,
+   "length": 16,
+   "what": "paměť přehrávače, jak je na kazetě",
+   "bytes": "AAAAAAAAAAAAAAIEBg8PDw=="
+  },
+  {
+   "address": 49835,
+   "length": 98,
+   "what": "periody 49 not od $17",
+   "bytes": "AAC8A4YDUwMkA/YCzAKkAn4CWgI4AhgC+gHeAcMBqgGSAXsBZgFSAT8BLQEcAQwB/QDvAOEA1QDJAL4AswCpAJ8AlgCOAIYAfwB3AHEAagBkAF8AWQBUAFAASwBHAEMAPwA="
+  },
+  {
+   "address": 49933,
+   "length": 307,
+   "what": "tři hlasy: (délka v krocích, nota), $FF konec",
+   "bytes": "BDYENxA5CEIgPgQ0BDYQNwhAID0ENAQ2EDcIQCA9BDYENxA5CEIgPgw7BDwEOwQ6BDsEPAg7CEIIPwg7DDsEPAQ7BDoEOwQ8CDsIQwhACDsMOQQ7BDkEOAQ5BDsIOQhACD0IOSA+IBf/BDIENBA2CDkgNgQxBDIQNAg9IDkEMQQyEDQIPSA5BDIENBA2CDkgNgwzBDMEMwQzBDMEMwgzCDMIMwgzDDQENAQ0BDQENAQ0CDQINAg0CDQMMQQxBDEEMQQxBDEIMQgxCDEIMRA2EDcQOBA5/wgmCCEIJgghCCYIIQgmCCEIKAghCCgIIQgoCCEIKAghCCgIIQgoCCEIKAghCCgIIQgmCCEIJgghCCYIIQgmCCEgIyAjICggKCAhICEIKggmCCsIKAgsCCkILQgq/w=="
+  }
+ ]
+}
