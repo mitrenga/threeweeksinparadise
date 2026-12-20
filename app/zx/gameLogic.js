@@ -103,6 +103,10 @@ class GameLogic extends RoomRenderer {
     this.tinted = new Map();
     // ? all the cells Wally made yellow, the ones taken from him as well
     this.wallyCells = new Set();
+    // ? the cells a room's routine printed scenery into in this picture:
+    // the address in the working attributes -> how many sprites had been
+    // drawn by then — those are behind that scenery
+    this.printed = new Map();
     // ? a room is being built (`$D53F`): its pictures have no layers
     this.building = false;
   } // constructor
@@ -250,7 +254,17 @@ class GameLogic extends RoomRenderer {
         data[line*width+i] = memory[(from+line*step+skip+i) & 0xFFFF];
       }
     }
-    this.layers.push({x: memory[place], y: memory[place+1], width: width, lines: lines, data: data,
+    // ? a mask is the first `width` bytes of a line: kept for the holes
+    var mask = null;
+    if (skip > 0) {
+      mask = new Uint8Array(width*lines);
+      for (line = 0; line < lines; line++) {
+        for (i = 0; i < width; i++) {
+          mask[line*width+i] = memory[(from+line*step+i) & 0xFFFF];
+        }
+      }
+    }
+    this.layers.push({x: memory[place], y: memory[place+1], width: width, lines: lines, data: data, mask: mask,
                       set: this.word(RoomRenderer.SPRITES), number: number});
   } // layer
 
@@ -307,6 +321,7 @@ class GameLogic extends RoomRenderer {
     } finally {
       this.building = false;
       this.layers = [];
+      this.printed.clear();
     }
   } // roomD53F
 
@@ -371,7 +386,24 @@ class GameLogic extends RoomRenderer {
    * are to be painted: {pen, points}, `points` pairs of an offset into
    * the bitmap and the bits. `over` begins with Wally's points in the cells
    * an object in front of him took from him.
-   * @returns {Object|null} {cells, under, over}, or null when there is none.
+   *
+   * ? **The masks** (the operator, 2026-12-19): ★ a sprite with a mask —
+   * Wally, the objects, the bats — rubs out the points around it, which is
+   * a black edge on black paper and nothing at all where the paper has a
+   * colour (the red trunk of room 0). `holes` — pairs of an offset into
+   * the bitmap and the bits — are those points in the cells with a paper
+   * of a colour: the display shows them black, as everywhere else.
+   *
+   * ? **Scenery in front** (the operator, 2026-12-19): ★ what a room's
+   * routine prints after the sprites (the signpost of room 0) is whole
+   * characters, copied as they are — the empty points of their cells rub
+   * the sprites behind them out as well. `behind` — layers {pen, points}
+   * — is what of those sprites is seen past the scenery: their points
+   * where the printed cells are empty right to their edge
+   * ({@link GameLogic#gapsShown}). They are not in the bitmap; the display
+   * lights them.
+   * @returns {Object|null} {cells, under, over, holes, behind}, or null
+   *          when there is none.
    */
   spritesShown() {
     if (this.building) {
@@ -400,11 +432,50 @@ class GameLogic extends RoomRenderer {
       return given[cell] !== undefined ? given[cell] : restored(cell);
     };
     var under = [], over = [];
+    // ? where the masks of the sprites rub out a cell's coloured paper:
+    // pairs of an offset into the bitmap and the bits, to be shown black
+    var holes = [];
+    var logic = this;
+    var rubbed = function(found, index) {
+      for (var n = 0; n < found.length; n += 3) {
+        if ((shown(found[n+2]) & 0x38) !== 0 && !(logic.printed.get(found[n+2]) > index)) {
+          holes.push(found[n], found[n+1]);
+        }
+      }
+    };
+    // ? what of the sprites is seen past the scenery printed over them
+    var behind = [];
+    var gaps = null;
+    var seen = GameLogic.COVERED_ROOMS.indexOf(memory[0xF6CD]) < 0;
+    var past = function(found, index, pen) {
+      var points = [];
+      if (!seen) {
+        return;
+      }
+      for (var n = 0; n < found.length; n += 4) {
+        if (found[n+1] !== 0 && logic.printed.get(found[n+2]) > index) {
+          gaps = gaps || logic.gapsShown();
+          var bits = found[n+1] & (gaps[found[n]] || 0);
+          if (bits !== 0) {
+            points.push(found[n], bits);
+          }
+        }
+      }
+      if (points.length > 0) {
+        behind.push({pen: pen, points: points});
+      }
+    };
     var target = under;
     for (var k = 0; k < this.layers.length; k++) {
       var layer = this.layers[k];
       if (layer.wally) {
         target = over;
+        if (this.drawn) {
+          rubbed(this.holeBytes(this.drawn.x, this.drawn.y, 3, 0x20, this.drawn.data, 6, 0, this.drawn.data, 6, 3), k);
+        }
+        if (this.drawn && this.printed.size > 0 && this.wallyCells.size > 0) {
+          past(this.layerBytes(this.drawn.x, this.drawn.y, 3, 0x20, this.drawn.data, 3, true), k, 0x46);
+        }
         var lost = this.wallyLost(given);
         if (lost.length > 0) {
           over.push({pen: 0x46, points: lost});
@@ -413,6 +484,21 @@ class GameLogic extends RoomRenderer {
       }
       // the bytes of the sprite that are in the picture: [offset, bits, cell]
       var bytes = this.layerBytes(layer.x, layer.y, layer.width, layer.lines, layer.data, 0);
+      if (layer.mask) {
+        rubbed(this.holeBytes(layer.x, layer.y, layer.width, layer.lines, layer.mask, layer.width, 0,
+                              layer.data, layer.width, 0), k);
+      }
+      // what scenery was printed over since is not the sprite's
+      var printed = this.printed;
+      if (printed.size > 0) {
+        var kept = [];
+        for (var n = 0; n < bytes.length; n += 3) {
+          if (!(printed.get(bytes[n+2]) > k)) {
+            kept.push(bytes[n], bytes[n+1], bytes[n+2]);
+          }
+        }
+        bytes = kept;
+      }
       var i, pen;
       if (layer.pens) {
         // the sprite's own colours, cell by cell
@@ -448,20 +534,26 @@ class GameLogic extends RoomRenderer {
       if (points.length > 0) {
         target.push({pen: own !== undefined ? own : best, points: points});
       }
+      if (this.printed.size > 0) {
+        past(this.layerBytes(layer.x, layer.y, layer.width, layer.lines, layer.data, 0, true), k,
+             own !== undefined ? own : best);
+      }
     }
-    if (cells.length === 0 && under.length === 0 && over.length === 0) {
+    if (cells.length === 0 && under.length === 0 && over.length === 0 && holes.length === 0 && behind.length === 0) {
       return null;
     }
-    return {cells: cells, under: under, over: over};
+    return {cells: cells, under: under, over: over, holes: holes, behind: behind};
   } // spritesShown
 
   /**
    * The bytes of a sprite that are in the picture on the screen.
    * @param {number} skip - Where in a line of `data` the picture starts.
+   * @param {boolean} [whole] - All the bytes of the sprite, whatever the
+   *        picture on the screen has there, in fours.
    * @returns {number[]} Threes: the offset into the bitmap, the bits, the
    *          cell's address in the working attributes.
    */
-  layerBytes(x, y, width, lines, data, skip) {
+  layerBytes(x, y, width, lines, data, skip, whole) {
     var memory = this.memory;
     var result = [];
     var shift = x & 0x07, column = x >> 3;
@@ -478,7 +570,12 @@ class GameLogic extends RoomRenderer {
       bits >>>= shift;
       var base = this.word(RoomRenderer.ROWS+row*2)-0x4000;
       for (var i = 0; i <= width && column+i < 0x20; i++) {
-        var byte = (bits >>> (24-8*i)) & 0xFF & memory[0x4000+base+column+i];
+        var byte = (bits >>> (24-8*i)) & 0xFF;
+        if (whole) {
+          result.push(base+column+i, byte, 0xF900+(row >> 3)*0x20+column+i, 0);
+          continue;
+        }
+        byte &= memory[0x4000+base+column+i];
         if (byte !== 0) {
           result.push(base+column+i, byte, 0xF900+(row >> 3)*0x20+column+i);
         }
@@ -486,6 +583,112 @@ class GameLogic extends RoomRenderer {
     }
     return result;
   } // layerBytes
+
+  /**
+   * ? The gaps of the scenery a room's routine printed in this picture:
+   * the empty points of its cells from which the edge of the printed
+   * cells is reached over empty points (up, down, left, right). What is
+   * enclosed by the scenery's own points is the scenery's inside.
+   * @returns {Object} The offset into the bitmap -> the bits.
+   */
+  gapsShown() {
+    var memory = this.memory;
+    var printed = this.printed;
+    // 0 not of a printed cell or lit, 1 an empty point, 2 a gap
+    var state = new Uint8Array(0x100*0x80);
+    var bases = [];
+    var row, x;
+    for (row = 0; row < 0x80; row++) {
+      bases.push(this.word(RoomRenderer.ROWS+row*2));
+    }
+    printed.forEach(function(count, cell) {
+      var top = ((cell-0xF900) >> 5) << 3, column = (cell-0xF900) & 0x1F;
+      if (cell < 0xF900 || cell >= 0xFB00) {
+        return;
+      }
+      for (var line = 0; line < 8; line++) {
+        var byte = memory[bases[top+line]+column];
+        for (var bit = 0; bit < 8; bit++) {
+          if ((byte & (0x80 >> bit)) === 0) {
+            state[(top+line)*0x100+column*8+bit] = 1;
+          }
+        }
+      }
+    });
+    var inside = function(px, py) {
+      return px >= 0 && px < 0x100 && py >= 0 && py < 0x80 && printed.has(0xF900+(py >> 3)*0x20+(px >> 3));
+    };
+    var queue = [];
+    var at;
+    for (at = 0; at < state.length; at++) {
+      if (state[at] === 1) {
+        x = at & 0xFF;
+        row = at >> 8;
+        if (!inside(x-1, row) || !inside(x+1, row) || !inside(x, row-1) || !inside(x, row+1)) {
+          state[at] = 2;
+          queue.push(at);
+        }
+      }
+    }
+    var steps = [-1, 1, -0x100, 0x100];
+    while (queue.length > 0) {
+      at = queue.pop();
+      for (var i = 0; i < 4; i++) {
+        var next = at+steps[i];
+        // a step left or right stays in the line
+        if (next >= 0 && next < state.length && state[next] === 1 && (i > 1 || (next >> 8) === (at >> 8))) {
+          state[next] = 2;
+          queue.push(next);
+        }
+      }
+    }
+    var gaps = {};
+    for (at = 0; at < state.length; at++) {
+      if (state[at] === 2) {
+        var offset = bases[at >> 8]-0x4000+((at & 0xFF) >> 3);
+        gaps[offset] = (gaps[offset] || 0) | (0x80 >> (at & 0x07));
+      }
+    }
+    return gaps;
+  } // gapsShown
+
+  /**
+   * The points a sprite's mask rubbed out that are still out in the
+   * picture on the screen: outside its picture, inside its mask.
+   * @param {Uint8Array} mask - `width` bytes of the mask a line, at
+   *        `maskAt` of every `maskStep` bytes.
+   * @param {Uint8Array} picture - Likewise the picture.
+   * @returns {number[]} Threes: the offset into the bitmap, the bits, the
+   *          cell's address in the working attributes.
+   */
+  holeBytes(x, y, width, lines, mask, maskStep, maskAt, picture, pictureStep, pictureAt) {
+    var memory = this.memory;
+    var result = [];
+    var shift = x & 0x07, column = x >> 3;
+    for (var line = 0; line < lines; line++) {
+      var row = y+line;
+      if (row >= 0x80) {
+        continue;
+      }
+      // the mask is shifted in with ones and ones follow it
+      var kept = 0xFFFFFFFF, bits = 0;
+      for (var n = 0; n < width; n++) {
+        kept = (kept & ~(0xFF << (24-8*n))) | (mask[line*maskStep+maskAt+n] << (24-8*n));
+        bits |= picture[line*pictureStep+pictureAt+n] << (24-8*n);
+      }
+      kept = ((kept >>> shift) | (shift ? 0xFFFFFFFF << (32-shift) : 0)) >>> 0;
+      bits >>>= shift;
+      var out = ~kept & ~bits;
+      var base = this.word(RoomRenderer.ROWS+row*2)-0x4000;
+      for (var i = 0; i <= width && column+i < 0x20; i++) {
+        var byte = (out >>> (24-8*i)) & 0xFF & ~memory[0x4000+base+column+i];
+        if (byte !== 0) {
+          result.push(base+column+i, byte, 0xF900+(row >> 3)*0x20+column+i);
+        }
+      }
+    }
+    return result;
+  } // holeBytes
 
   /**
    * Wally's points in the cells that were his and are shown without any
@@ -578,7 +781,18 @@ class GameLogic extends RoomRenderer {
     this.layers = [];
     this.tinted.clear();
     this.wallyCells.clear();
+    this.printed.clear();
   } // attributesD52F
+
+  /**
+   * ★ `$E13A`. ? Scenery a room's routine prints into the buffer covers
+   * the sprites drawn before it (the trunk and the signpost of room 0 over
+   * the bats, as over Wally): their points in that cell are the scenery's.
+   */
+  charE13A(a, d, e, c) {
+    super.charE13A(a, d, e, c);
+    this.printed.set(((d << 5)+(0xF900 | e)) & 0xFFFF, this.layers.length);
+  } // charE13A
 
   /**
    * ★ `$C224`. ? The cells and what they had before are kept for the
@@ -2034,6 +2248,14 @@ GameLogic.ownColour = function(room, set, number) {
   }
   return undefined;
 };
+/**
+ * ? The rooms in which the scenery printed over the sprites covers them
+ * whole, as in the original ({@link GameLogic#spritesShown}, `behind`): in
+ * decimal, as the readout in the border shows them. Everywhere else the
+ * sprites are seen past it (the operator, 2026-12-20) — ★ room 0: the
+ * signpost; room 29: the signpost and the grass Wally wades through.
+ */
+GameLogic.COVERED_ROOMS = [];
 /** the count of the bits of a byte */
 GameLogic.BITS = (function() {
   var bits = new Uint8Array(256);

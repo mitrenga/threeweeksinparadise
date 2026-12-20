@@ -156,6 +156,13 @@ function spriteLayers(counter, logic, plain, what) {
                     () => what+', vrstvy spritů: body '+hex(item.points[i+1])+' na '+hex(0x4000+item.points[i], 4)+' v obraze nejsou');
     }
   }
+  // díry masek: body v obraze zhasnuté, v buňce s barevným papírem
+  for (let i = 0; i < shown.holes.length; i += 2) {
+    const at = shown.holes[i];
+    const cell = 0x1800+((at >> 11) << 8)+(((at >> 5) & 0x07) << 5)+(at & 0x1F);
+    counter.check(at < 6144 && (screen[at] & shown.holes[i+1]) === 0 && (screen[cell] & 0x38) !== 0,
+                  () => what+', díry masek: body '+hex(shown.holes[i+1])+' na '+hex(0x4000+at, 4)+' v obraze svítí nebo je papír černý');
+  }
   return shown.under.length+shown.over.length;
 }
 

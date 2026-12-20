@@ -80,6 +80,20 @@ bodů s barvou: věc v barvách svých buněk, tulák žlutě, zvíře **celé s
 vlastní pevnou barvou** z tabulky remaku `GameLogic.SPRITE_COLOURS`. Obrazy stavby
 místnosti (stírání) vrstvy nemají.
 
+? **Masky jsou černé všude** (`frame.sprites.holes`, operátor 2026-12-19):
+★ maska spritu body kolem něj maže – na černém papíru je to černý okraj,
+na barevném (červený kmen místnosti 0) není vidět nic. Snímek nese body,
+které masky vymazaly v buňkách s barevným papírem; `COLOURS: TRUE` je
+rozsvítí černým inkoustem. ★ Co rutina místnosti natiskne přes sprite až
+po něm (sloup s cedulí místnosti 0), zůstává celé kulisou.
+
+? **Kulisa v popředí nemaže** (`frame.sprites.behind`, operátor 2026-12-19):
+★ sloup s cedulí místnosti 0 se tiskne přes netopýry a Wallyho celými
+znaky, takže je mažou i prázdné body jeho buněk. Ve všech místnostech
+kromě `GameLogic.COVERED_ROOMS` (zatím žádná) snímek nese body spritů, které
+jsou vidět kolem tvaru kulisy – tam, kde jsou natištěné buňky prázdné až ke
+svému okraji; `COLOURS: TRUE` je rozsvítí barvou spritu.
+
 ★ **Konec hry** je obrazovka originálu. Po posledním životě přijde za
 posledním obrazem ztráty života snímek s `ending: 'gameOver'`
 (`DEAD-E-POOS!`). Závěr `$BC6E` je blokující sekvence 307 obrazů – 200×
@@ -153,7 +167,7 @@ relace (`GameApp.workerSession`).
 | `colourOff` | ★ `($F6CF)` ≠ 0: Wally bez vlastní barvy |
 | `solved` | ★ `($F6A6)`: kolik částí hry je vyřešeno |
 | `wally` | vrstva Wallyho, nebo `null`: `cells` = dvojice (offset atributu ve videopaměti, atribut před obarvením), `points` = dvojice (offset v bitmapě, jeho bity) |
-| `sprites` | vrstvy ostatních spritů, nebo `null`: `cells` jako u `wally` (dávají se po jeho), `under` a `over` = vrstvy pod a nad body Wallyho v pořadí kreslení, každá `{pen, points}` – atribut pera (inkoust a BRIGHT) a dvojice (offset v bitmapě, bity) |
+| `sprites` | vrstvy ostatních spritů, nebo `null`: `cells` jako u `wally` (dávají se po jeho), `under` a `over` = vrstvy pod a nad body Wallyho v pořadí kreslení, každá `{pen, points}` – atribut pera (inkoust a BRIGHT) a dvojice (offset v bitmapě, bity); `holes` = dvojice (offset v bitmapě, bity) děr masek k rozsvícení černě |
 | `controls` | stav ovládání, jak ho worker drží |
 | `seed`, `random` | semínko a poslední bajt generátoru |
 | `beeper` | ★ M6: zápisy na port `$FE` od minulého obrazu – `[t, bajt, …]`, `t` v T-stavech od začátku zvuku snímku (zvuky jdou za sebou) |

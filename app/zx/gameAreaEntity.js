@@ -36,6 +36,18 @@ const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion
  * colours. ★ An animal has no colour in the original — its points take the
  * ink of the cells it crosses, cell by cell: here it has a colour of its
  * own, always the same (GameLogic.SPRITE_COLOURS).
+ *
+ * ? **The masks are black everywhere** (the operator, 2026-12-19). ★ The
+ * mask of a sprite rubs out the points around it: a black edge on black
+ * paper, nothing to be seen where the paper has a colour (the red trunk of
+ * room 0). With COLOURS: TRUE those points are lit in black ink
+ * (`frame.sprites.holes`); COLOURS: ORIGINAL is the original's picture.
+ *
+ * ? **Scenery in front does not rub out** (the operator, 2026-12-19).
+ * ★ The signpost of room 0 is printed over the bats and Wally as whole
+ * characters: the empty points of its cells rub them out too. With
+ * COLOURS: TRUE what of them is past the signpost's shape is lit again
+ * (`frame.sprites.behind`).
  */
 export class GameAreaEntity extends ZXVideoRAMEntity {
 
@@ -62,6 +74,10 @@ export class GameAreaEntity extends ZXVideoRAMEntity {
     var points = data.wally ? GameAreaEntity.trueColours(data.screen, data.wally) : [];
     var sprites = data.sprites ? GameAreaEntity.trueSprites(data.screen, data.sprites) : {under: [], over: []};
     this.restore(data.screen);
+    // ? what the masks rubbed out of a coloured paper: black, as on black
+    this.paint([{pen: 0x00, points: sprites.holes || []}]);
+    // ? what of the sprites is seen past the scenery printed over them
+    this.paint(sprites.behind || []);
     // in the original's order: what is behind Wally, he, what is in front
     this.paint(sprites.under);
     this.paint([{pen: ScreenLayout.WALLY_ATTRIBUTE, points: points}]);
@@ -71,8 +87,8 @@ export class GameAreaEntity extends ZXVideoRAMEntity {
   } // setFrame
 
   /**
-   * Layers into the ink plane: the points are in the bitmap already, here
-   * they get their own colour.
+   * Layers into the ink plane: the points are in the bitmap already (the
+   * holes of the masks are lit here), here they get their own colour.
    * @param {Object[]} layers - {pen, points}: pairs of an offset into the
    *        bitmap and the bits.
    */
