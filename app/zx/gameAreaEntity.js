@@ -22,7 +22,7 @@ const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion
  * his own in the picture: every pass it makes the ink of the cells he is
  * in bright yellow (`$C217`), and the scenery in those cells goes yellow
  * with him; its key 3 turns that off and he takes the colours of the room.
- * With COLOURS: TRUE (SETTINGS > DISPLAY, the default) the display gives
+ * With COLOURS: NO CLASH (SETTINGS > DISPLAY, the default) the display gives
  * his cells back the attributes they had (`frame.wally.cells`) — which is
  * the original's picture with key 3 — and lays his own points over it in
  * his yellow through svision's ink plane (R-036, `frame.wally.points`).
@@ -31,7 +31,7 @@ const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion
  *
  * ? **The objects, the animals and the devices likewise** (the operator,
  * 2026-12-19; `frame.sprites`, GameLogic.spritesShown). ★ An object
- * colours its four cells, scenery and all (`$A451`): with COLOURS: TRUE
+ * colours its four cells, scenery and all (`$A451`): with COLOURS: NO CLASH
  * the cells get back what they had and only the object's points have its
  * colours. ★ An animal has no colour in the original — its points take the
  * ink of the cells it crosses, cell by cell: here it has a colour of its
@@ -40,13 +40,13 @@ const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion
  * ? **The masks are black everywhere** (the operator, 2026-12-19). ★ The
  * mask of a sprite rubs out the points around it: a black edge on black
  * paper, nothing to be seen where the paper has a colour (the red trunk of
- * room 0). With COLOURS: TRUE those points are lit in black ink
+ * room 0). With COLOURS: NO CLASH those points are lit in black ink
  * (`frame.sprites.holes`); COLOURS: ORIGINAL is the original's picture.
  *
  * ? **Scenery in front does not rub out** (the operator, 2026-12-19).
  * ★ The signpost of room 0 is printed over the bats and Wally as whole
  * characters: the empty points of its cells rub them out too. With
- * COLOURS: TRUE what of them is past the signpost's shape is lit again
+ * COLOURS: NO CLASH what of them is past the signpost's shape is lit again
  * (`frame.sprites.behind`).
  */
 export class GameAreaEntity extends ZXVideoRAMEntity {
@@ -66,16 +66,30 @@ export class GameAreaEntity extends ZXVideoRAMEntity {
     if (!data.screen) {
       return;
     }
-    var colours = this.app.displayOptions ? this.app.displayOptions.colours : 'true';
-    if (colours == 'original' || (!data.wally && !data.sprites)) {
+    var colours = this.app.displayOptions ? this.app.displayOptions.colours : 'no clash';
+    if (colours == 'original' || (!data.wally && !data.sprites && !data.scenery)) {
       this.restore(data.screen);
       return;
     }
     var points = data.wally ? GameAreaEntity.trueColours(data.screen, data.wally) : [];
     var sprites = data.sprites ? GameAreaEntity.trueSprites(data.screen, data.sprites) : {under: [], over: []};
+    // ? the scenery without the clash: its cells' attributes last
+    var scenery = data.scenery || {cells: [], layers: []};
+    for (var n = 0; n < scenery.cells.length; n += 2) {
+      data.screen[scenery.cells[n]] = scenery.cells[n+1];
+    }
     this.restore(data.screen);
+    this.paint(scenery.layers);
     // ? what the masks rubbed out of a coloured paper: black, as on black
     this.paint([{pen: 0x00, points: sprites.holes || []}]);
+    // ? the silhouettes of the sprites that have no mask: black as well
+    this.paint([{pen: 0x00, points: sprites.silhouettes || []}]);
+    // ? and those of the paper's colour (the fish in the water): put out
+    var cleared = sprites.cleared || [];
+    this.videoRAM.setPen(null);
+    for (var i = 0; i < cleared.length; i += 2) {
+      this.videoRAM.pokeOffset(cleared[i], ~cleared[i+1] & 0xFF, 'and');
+    }
     // ? what of the sprites is seen past the scenery printed over them
     this.paint(sprites.behind || []);
     // in the original's order: what is behind Wally, he, what is in front

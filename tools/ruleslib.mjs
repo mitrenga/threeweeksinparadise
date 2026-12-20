@@ -129,7 +129,7 @@ function layer(counter, logic, twin, bare, what) {
 
 /**
  * Vrstvy věcí, zvířat a zařízení (`GameLogic.spritesShown()` →
- * `GameAreaEntity.trueSprites()`): obraz, jak ho ukáže `COLOURS: TRUE`,
+ * `GameAreaEntity.trueSprites()`): obraz, jak ho ukáže `COLOURS: NO CLASH`,
  * musí být obraz, který ve stejném stavu nakreslí průchod, ve kterém
  * buňky neobarví nic – Wally, věci ani tulák (dvojče `plain`); a každý bod
  * vrstev v obraze je.

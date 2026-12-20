@@ -96,7 +96,7 @@ store['tw.zx/loading'] = JSON.stringify(LOADING);
 // zvuk (M6) potřebuje úvod i hra
 const SOUND = json('data/zx/sound.json');
 store['tw.zx/sound'] = JSON.stringify(SOUND);
-// úvodní hudba varianty 128K (COLOURS: TRUE)
+// úvodní hudba varianty 128K (COLOURS: NO CLASH)
 const TUNE128 = json('data/zx/tune128.json');
 store['tw.zx/tune128'] = JSON.stringify(TUNE128);
 const GAME_FILES = ['zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game'];
@@ -235,9 +235,9 @@ check(app.model === main, 'úvod po animaci čeká na klávesu');
 }
 main.handleEvent({id: 'keyPress', key: 'Escape'});
 check(app.model.id == 'MenuModel', 'úvod: Escape zpět do menu');
-app.displayOptions.colours = 'true';
+app.displayOptions.colours = 'no clash';
 {
-  // ? COLOURS: TRUE: po poslední fázi hudba varianty 128K – AY, bez pomlky, dokola
+  // ? COLOURS: NO CLASH: po poslední fázi hudba varianty 128K – AY, bez pomlky, dokola
   app.model.handleEvent({id: 'startGame'});
   const model = app.model, from = app.now, heard = [], opened = [];
   const send = model.sendEvent.bind(model);
@@ -249,10 +249,10 @@ app.displayOptions.colours = 'true';
   for (let t = 0; t < 30000; t += 1) { app.now += 1; model.loopModel(app.now); }
   const am = app.audioManager;
   const clicks = heard.filter((item) => item[2] == 'introClick'), tune = heard.find((item) => item[2] == 'titleTune128');
-  check(clicks.length == 36 && clicks.every((item) => item[1] == 'title'), 'COLOURS: TRUE – 36 cvaknutí sběrnicí title, je jich '+clicks.length);
+  check(clicks.length == 36 && clicks.every((item) => item[1] == 'title'), 'COLOURS: NO CLASH – 36 cvaknutí sběrnicí title, je jich '+clicks.length);
   check(tune && tune[1] == 'tune128' && tune[3] === true && Math.abs(tune[0]-from-16550-ScreenLayout.TITLE_LAST_MS) < 60,
-        'COLOURS: TRUE – po poslední fázi hudba 128K dokola sběrnicí tune128');
-  check(heard.length == 37 && opened.includes('tune128'), 'COLOURS: TRUE – 36 cvaknutí a hudba 128K, nic dalšího: '+heard.length);
+        'COLOURS: NO CLASH – po poslední fázi hudba 128K dokola sběrnicí tune128');
+  check(heard.length == 37 && opened.includes('tune128'), 'COLOURS: NO CLASH – 36 cvaknutí a hudba 128K, nic dalšího: '+heard.length);
   const script = am.audioData('tune128', 'titleTune128', false);
   check(script && script.script.length == 2095 && Math.abs(am.tune128Ms()-20950) < 0.001 && script === am.audioData('tune128', 'titleTune128', false),
         'kolo hudby 128K jako skript čipu: 2095 snímků, 20,95 s, vyrobené jednou');
@@ -264,7 +264,7 @@ app.displayOptions.colours = 'true';
   model.handleEvent({id: 'keyPress', key: 'Escape'});
 }
 {
-  // ? COLOURS: TRUE bez AudioWorkletu: sběrnice čipu selže a hraje hudba 48K
+  // ? COLOURS: NO CLASH bez AudioWorkletu: sběrnice čipu selže a hraje hudba 48K
   app.model.handleEvent({id: 'startGame'});
   const model = app.model, heard = [];
   const send = model.sendEvent.bind(model);
@@ -273,7 +273,7 @@ app.displayOptions.colours = 'true';
     return send(delay, event);
   };
   for (let t = 0; t < 500; t += 1) { app.now += 1; model.loopModel(app.now); }
-  check(model.tune128 === true, 'COLOURS: TRUE – úvod počítá s hudbou 128K');
+  check(model.tune128 === true, 'COLOURS: NO CLASH – úvod počítá s hudbou 128K');
   // (nástroj nemá AudioContext vůbec; tady ho na okamžik má a čip selže)
   const ctx = app.audioManager.ctx;
   app.audioManager.ctx = {};
@@ -343,20 +343,20 @@ check(drawn == 1 && game.needDraw === false, 'snímek kreslí a shodí needDraw 
 check(same(game.gameAreaEntity.videoRAM.bytes, screen), 'videopaměť snímku v GameAreaEntity');
 check(game.borderEntity.bkColor === ZXColor.color(5) && ZXColor.color(5) !== ZXColor.color(0) && game.borderEntity.bkColor == game.desktopEntity.bkColor, 'rámeček ze snímku (5): '+game.borderEntity.bkColor);
 {
-  // vrstva Wallyho (COLOURS: TRUE): jeho buňky dostanou atribut kulis, jeho body jdou barevnou rovinou
+  // vrstva Wallyho (COLOURS: NO CLASH): jeho buňky dostanou atribut kulis, jeho body jdou barevnou rovinou
   const wally = {cells: [5, 0x44], points: [40, 0x18]};
   const picture = new Uint8Array(6912);
   picture[40] = 0x3C; picture[0x1800+5] = 0x46;
   const ram = game.gameAreaEntity.videoRAM;
-  check(app.displayOptions.colours == 'true', 'výchozí COLOURS: TRUE');
+  check(app.displayOptions.colours == 'no clash', 'výchozí COLOURS: NO CLASH');
   app.worker.onmessage({data: {id: 'frame', session: app.workerSession, pass: 1, screen: picture.slice(), border: 5, room: 0, wally: {cells: [0x1800+5, 0x44], points: wally.points}}});
-  check(ram.bytes[0x1800+5] === 0x44 && ram.bytes[40] === 0x3C, 'COLOURS: TRUE – buňka Wallyho má atribut kulis');
-  check(ram.inkPlane && ram.inkPlane.some((value) => value !== 0 && value !== undefined && value !== null), 'COLOURS: TRUE – body Wallyho v barevné rovině');
+  check(ram.bytes[0x1800+5] === 0x44 && ram.bytes[40] === 0x3C, 'COLOURS: NO CLASH – buňka Wallyho má atribut kulis');
+  check(ram.inkPlane && ram.inkPlane.some((value) => value !== 0 && value !== undefined && value !== null), 'COLOURS: NO CLASH – body Wallyho v barevné rovině');
   app.displayOptions.colours = 'original';
   app.worker.onmessage({data: {id: 'frame', session: app.workerSession, pass: 2, screen: picture.slice(), border: 5, room: 0, wally: {cells: [0x1800+5, 0x44], points: wally.points}}});
   check(same(ram.bytes, picture), 'COLOURS: ORIGINAL – videopaměť snímku beze změny');
-  app.displayOptions.colours = 'true';
-  check(JSON.stringify(app.controlsOptions.display.rows) == JSON.stringify([{id: 'colours', label: 'COLOURS', values: ['true', 'original']}, {id: 'music', label: 'MUSIC', values: ['on', 'off']}]), 'SETTINGS > DISPLAY má řádky COLOURS a MUSIC');
+  app.displayOptions.colours = 'no clash';
+  check(JSON.stringify(app.controlsOptions.display.rows) == JSON.stringify([{id: 'colours', label: 'COLOURS', values: ['no clash', 'original']}]), 'SETTINGS > DISPLAY má jen řádek COLOURS');
 }
 {
   // ★ M6: zvuk snímku jde do čipu Beeper – zápisy v T-stavech od místa snímku na hodinách hry
@@ -531,7 +531,7 @@ const tapeTitle = app.model, tapeStart = app.now;
 while (app.model === tapeTitle && app.now-tapeStart < 40000) { pump(10); }
 check(app.model.id == 'MenuModel', 'úvod po kazetě sám do menu');
 {
-  // ? po kazetě jedno kolo hudby, pak menu: s COLOURS: TRUE hudby 128K (20,95 s)
+  // ? po kazetě jedno kolo hudby, pak menu: s COLOURS: NO CLASH hudby 128K (20,95 s)
   const am = app.audioManager;
   const tuned = 16550+ScreenLayout.TITLE_LAST_MS+am.tune128Ms();
   check(MainModel.TAPE_END_MS == 4000 && Math.abs(app.now-tapeStart-tuned) < 100, 'úvod po kazetě trvá animaci a jedno kolo hudby 128K: '+(app.now-tapeStart)+', má '+Math.round(tuned));
@@ -540,7 +540,7 @@ check(app.model.id == 'MenuModel', 'úvod po kazetě sám do menu');
   app.setModel('TapeTitleModel');
   const original = app.model, since = app.now;
   while (app.model === original && app.now-since < 40000) { pump(10); }
-  app.displayOptions.colours = 'true';
+  app.displayOptions.colours = 'no clash';
   const tuned48 = 16550+ScreenLayout.TITLE_LAST_MS+am.titleMs('titleRest')+am.titleMs('titleTune');
   check(app.model.id == 'MenuModel' && Math.abs(app.now-since-tuned48) < 100, 'úvod po kazetě s COLOURS: ORIGINAL trvá animaci a jedno kolo hudby 48K: '+(app.now-since)+', má '+Math.round(tuned48));
   // se zvukem na nule po animaci jen 4 s

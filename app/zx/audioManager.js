@@ -41,7 +41,7 @@ const { TitleTune128 } = await import('./titleTune128.js?ver='+window.srcVersion
  * **`tune128`** is the title's tune of the **128K variant** of the
  * original (titleTune128.js) — ? the remake is the 48K version and plays
  * this tune over the intro's last picture in place of the beeper's one
- * when SETTINGS > DISPLAY says COLOURS: TRUE (the operator, 2026-12-20).
+ * when SETTINGS > DISPLAY says COLOURS: NO CLASH (the operator, 2026-12-20).
  * ★ The 128K variant writes it into the machine's AY-3-8912: the bus is
  * the chip itself (svision `audio/chip/ay.js` at the clock of the
  * Spectrum 128) in an AudioWorklet, fed with a script of the original's

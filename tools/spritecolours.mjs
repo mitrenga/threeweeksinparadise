@@ -1,5 +1,5 @@
 /**
- * Vlastní barvy spritů pro `COLOURS: TRUE` (`GameLogic.SPRITE_COLOURS`
+ * Vlastní barvy spritů pro `COLOURS: NO CLASH` (`GameLogic.SPRITE_COLOURS`
  * v `app/zx/gameLogic.js`): originál zvířatům a zařízením barvu nedává,
  * berou inkoust buněk, přes které jdou. Nástroj přehraje záznamy
  * `build/rules` a `build/entities` nad převodem a každému spritu (sada

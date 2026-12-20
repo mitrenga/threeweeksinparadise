@@ -83,16 +83,38 @@ místnosti (stírání) vrstvy nemají.
 ? **Masky jsou černé všude** (`frame.sprites.holes`, operátor 2026-12-19):
 ★ maska spritu body kolem něj maže – na černém papíru je to černý okraj,
 na barevném (červený kmen místnosti 0) není vidět nic. Snímek nese body,
-které masky vymazaly v buňkách s barevným papírem; `COLOURS: TRUE` je
+které masky vymazaly v buňkách s barevným papírem; `COLOURS: NO CLASH` je
 rozsvítí černým inkoustem. ★ Co rutina místnosti natiskne přes sprite až
 po něm (sloup s cedulí místnosti 0), zůstává celé kulisou.
 
 ? **Kulisa v popředí nemaže** (`frame.sprites.behind`, operátor 2026-12-19):
 ★ sloup s cedulí místnosti 0 se tiskne přes netopýry a Wallyho celými
 znaky, takže je mažou i prázdné body jeho buněk. Ve všech místnostech
-kromě `GameLogic.COVERED_ROOMS` (zatím žádná) snímek nese body spritů, které
+kromě `GameLogic.COVERED_ROOMS` (zatím žádná) a buněk
+`GameLogic.COVERED_CELLS` (patky sloupů místnosti 5, truhla místností 6 a 13,
+tabule se sloupem místnosti 25, sloupek cedule místnosti 29) snímek nese body spritů, které
 jsou vidět kolem tvaru kulisy – tam, kde jsou natištěné buňky prázdné až ke
-svému okraji; `COLOURS: TRUE` je rozsvítí barvou spritu.
+svému okraji; `COLOURS: NO CLASH` je rozsvítí barvou spritu.
+
+? **Siluety** (`frame.sprites.silhouettes`, operátor 2026-12-20): ★ většina
+zvířat masku nemá (`$E1D3`, `$E34E` body jen přičtou ke kulise). Sprity
+z `GameLogic.SILHOUETTES` (hmyz místnosti 3, slimák místností 13 a 28,
+padající kameny místnosti 24) dostanou masku spočítanou
+z tvaru: tvar o bod širší dokola a vyplněné, co uzavírá. Dvojice offset
+a bity mimo vlastní body spritů; `COLOURS: NO CLASH` je ukáže černě.
+`frame.sprites.cleared` jsou siluety v barvě papíru (ryby ve vodě místností
+18 a 23): tytéž dvojice, zobrazení ty body zhasne. V místnostech
+`GameLogic.PAPER_MASK_ROOMS` (18, 23) nejsou ani černé díry masek (`holes`) –
+Wally ve vodě má lem v barvě vody.
+
+? **Kulisa bez atributového efektu** (`frame.scenery`, operátor 2026-12-20):
+★ buňka, která se od sousedů liší papírem nebo jasem, je vidět jako čtverec
+(pravé boky kopečků ve vodě místností 18 a 23). `GameLogic.RECOLOURED` říká,
+které buňky se ukážou s jiným atributem: `cells` = dvojice offset do
+videopaměti a atribut, `layers` = {pen, points} – jejich body si nechají
+původní inkoust a prázdné body uvnitř tvaru (v řádku mezi jeho prvním
+a posledním bodem) inkoust `fill` – kopeček má uvnitř dál tmavší modrou,
+jen ne jako čtverec. Jen `COLOURS: NO CLASH`; `null`, když místnost nic takového nemá.
 
 ★ **Konec hry** je obrazovka originálu. Po posledním životě přijde za
 posledním obrazem ztráty života snímek s `ending: 'gameOver'`

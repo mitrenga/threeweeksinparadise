@@ -6,7 +6,7 @@
  * of the Spectrum 128.
  *
  * ? The remake is the 48K version; of the 128K variant it has this tune
- * only: with COLOURS: TRUE (SETTINGS > DISPLAY) the intro plays it in
+ * only: with COLOURS: NO CLASH (SETTINGS > DISPLAY) the intro plays it in
  * place of the beeper's tune of the 48K, which stays with COLOURS:
  * ORIGINAL (the operator, 2026-12-20; mainModel.js).
  *

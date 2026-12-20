@@ -18,7 +18,7 @@
  * - **konec**: konec hry (`$BB90`) a návrat do menu (`$BBA5`) ve stejném
  *   průchodu
  * - **vrstva Wallyho** (`ZADANI.md` §10): obraz, který zobrazení ukáže
- *   s `COLOURS: TRUE` – atributy pod Wallym bez jeho žluté – proti obrazu,
+ *   s `COLOURS: NO CLASH` – atributy pod Wallym bez jeho žluté – proti obrazu,
  *   který originál ve stejném stavu nakreslí s vypnutou barvou (`$F6CF`,
  *   klávesa `3`); body vrstvy jsou jen body Wallyho, které jsou v obraze
  *
@@ -66,7 +66,7 @@ function controls(logic, keys) {
 }
 
 /**
- * Vrstva Wallyho: obraz snímku, jak ho ukáže `COLOURS: TRUE`
+ * Vrstva Wallyho: obraz snímku, jak ho ukáže `COLOURS: NO CLASH`
  * (`GameLogic.wallyShown()` → `GameAreaEntity.trueColours()`), musí být
  * obraz, který ve stejném stavu nakreslí průchod s vypnutou barvou Wallyho
  * – dvojče: kopie paměti před průchodem s `($F6CF)` = 1 a tentýž průchod.

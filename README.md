@@ -32,9 +32,9 @@ hall of fame takes the percentage.
 - **ZX Spectrum 48K** — the sound is the beeper, write by write to the port
   in T states of the Z80: the effects, the noise read from the ROM, the
   tune in the game and the two-voice tune of the intro. Wally is drawn as a
-  layer of his own colour, without the attribute clash (`COLOURS: TRUE /
-  ORIGINAL` in SETTINGS > DISPLAY); `MUSIC: ON / OFF` stands for the
-  original's key `5`.
+  layer of his own colour, without the attribute clash (`COLOURS: NO CLASH /
+  ORIGINAL` in SETTINGS > DISPLAY); the tune in the game is always on (the
+  original's key `5` is not there).
 - **Amstrad CPC** (CPC 464, mode 0) — the original does not call the
   firmware; it writes straight to the AY chip, and so does the remake, with
   the times in microseconds. The title plays the original's three-voice
@@ -67,8 +67,8 @@ every pass of the main loop, byte for byte. The ZX Spectrum version
 | `matchsprites.mjs` | the sprite and erasing routines called alone — 3 959 cases | 44 587 992 | 0 |
 | `matchpanel.mjs` | the panel, the window, the water, the pockets with every object | 3 196 336 | 0 |
 | `matchphysics.mjs` | the game without the animals: 75 075 passes of 323 records, the whole memory after every pass | 4 622 144 677 | 0 |
-| `matchrules.mjs` | whole games with the original's code untouched: a recording of a player solving the game to 100 % and 155 scripted games, 106 043 passes | 7 343 358 345 | 0 |
-| `matchentities.mjs` | the 27 kinds of animals and devices, each from records of its own: 173 380 passes of 537 records | 12 009 989 931 | 0 |
+| `matchrules.mjs` | whole games with the original's code untouched: a recording of a player solving the game to 100 % and 155 scripted games, 106 043 passes | 7 343 047 657 | 0 |
+| `matchentities.mjs` | the 27 kinds of animals and devices, each from records of its own: 173 380 passes of 537 records | 12 009 131 262 | 0 |
 | `matchsound.mjs` | the sound: every write to the speaker's port and its time in T states — the routines alone, the intro's tune, 156 games | 14 269 999 | 0 |
 | `runworker.mjs` | the worker: the original's games given to it through its protocol alone, frame by frame | 1 582 237 234 | 0 |
 | `runapp.mjs` | the application without a browser: models, menu, dialogs, intro, game, LOAD TAPE | 160 | 0 |

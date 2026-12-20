@@ -186,29 +186,26 @@ export class GameApp extends AbstractApp {
           }
         }
       },
-      // ? SETTINGS > DISPLAY, COLOURS: TRUE shows Wally as a layer of his
+      // ? SETTINGS > DISPLAY, COLOURS: NO CLASH shows Wally as a layer of his
       // own over the scenery — the default; ORIGINAL shows the video memory
       // as the original has it, the cells Wally is in yellow (a proposal as
       // Pyjamarama's; ZADANI chap. 10, gameAreaEntity.js). ? The row
-      // chooses the intro's tune too: TRUE the AY tune of the 128K
+      // chooses the intro's tune too: NO CLASH the AY tune of the 128K
       // variant, ORIGINAL the beeper's of the 48K (mainModel.js)
       display: {
         rows: [
-          {id: 'colours', label: 'COLOURS', values: ['true', 'original']},
-          // ? MUSIC: the tune of the game — ★ the original's key 5 turns
-          // it off and on, and with it off Wally's steps are heard. It is
-          // here because these rows are the settings a game can add to
-          // (svision DisplayOptionsEntity); the SOUNDS dialog has only its
-          // slider (a proposal, ZADANI chap. 10)
-          {id: 'music', label: 'MUSIC', values: ['on', 'off']}
+          {id: 'colours', label: 'COLOURS', values: ['no clash', 'original']}
         ]
       }
     };
 
     // the player's display options: kept in cookies (R-062), changed in SETTINGS > DISPLAY
     this.displayOptions = {
-      colours: Tool.readCookie('colours', 'true') == 'original' ? 'original' : 'true',
-      music: Tool.readCookie('music', 'on') == 'off' ? 'off' : 'on'
+      colours: Tool.readCookie('colours', 'no clash') == 'original' ? 'original' : 'no clash',
+      // ? the tune of the game (the original's key 5): always on — it is
+      // not a setting of the display (the operator, 2026-12-20); the worker
+      // still takes it (`initData.music`, the message `music`)
+      music: 'on'
     };
 
     this.controls = {

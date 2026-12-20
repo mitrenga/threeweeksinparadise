@@ -43,7 +43,7 @@ const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion
  *
  * ? **The tune goes by COLOURS** of SETTINGS > DISPLAY (the operator,
  * 2026-12-20): with COLOURS: ORIGINAL it is the beeper's tune of the 48K,
- * as above; with COLOURS: TRUE (the default) it is the tune the **128K
+ * as above; with COLOURS: NO CLASH (the default) it is the tune the **128K
  * variant** of the original plays before its menu — three voices of the
  * AY (`$C0E8`; the bus `tune128`, titleTune128.js), from its first note,
  * round and round. The pictures and the clicks are the same either way.
@@ -67,7 +67,7 @@ export class MainModel extends AbstractModel {
     // ★ the round of the intro, 1-18, and the phase shown, 0 or 1
     this.round = 0;
     this.phase = 1;
-    // ? the tune is the 128K variant's (COLOURS: TRUE and its data there)
+    // ? the tune is the 128K variant's (COLOURS: NO CLASH and its data there)
     this.tune128 = false;
   } // constructor
 
@@ -115,7 +115,7 @@ export class MainModel extends AbstractModel {
     // ★ the clicks and the tune (the menu has already had the gesture the
     // browser wants for audio); without the sound's data the intro is silent
     this.sendEvent(0, {id: 'openAudioBus', bus: 'title', options: {muted: this.app.muted.sounds}});
-    // ? COLOURS: TRUE — the tune is the 128K variant's, on the chip's bus,
+    // ? COLOURS: NO CLASH — the tune is the 128K variant's, on the chip's bus,
     // opened now so that it is ready when the pictures are over — and so
     // that a browser without AudioWorklet says so in time: the chip's bus
     // fails (`unsupportedAudioBus`) and the tune is the 48K one (operator
@@ -157,7 +157,7 @@ export class MainModel extends AbstractModel {
   playTune(part) {
     var audio = this.app.audioManager;
     if (this.tune128) {
-      // ? COLOURS: TRUE — the tune of the 128K variant (`$C0E8`), which
+      // ? COLOURS: NO CLASH — the tune of the 128K variant (`$C0E8`), which
       // has no rest before it
       this.sendEvent(0, {id: 'playSound', bus: 'tune128', sound: 'titleTune128', options: {repeat: true}});
       this.tapeEnd(audio.tune128Ms());

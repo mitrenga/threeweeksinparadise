@@ -365,7 +365,7 @@ class GameLogic extends RoomRenderer {
 
   /**
    * ? The sprites of the picture on the screen right now, for the display
-   * that shows them as layers of their own (COLOURS: TRUE, the operator
+   * that shows them as layers of their own (COLOURS: NO CLASH, the operator
    * 2026-12-19) — the objects, the animals and the devices of the rooms,
    * as Wally ({@link GameLogic#wallyShown}):
    *
@@ -402,8 +402,8 @@ class GameLogic extends RoomRenderer {
    * where the printed cells are empty right to their edge
    * ({@link GameLogic#gapsShown}). They are not in the bitmap; the display
    * lights them.
-   * @returns {Object|null} {cells, under, over, holes, behind}, or null
-   *          when there is none.
+   * @returns {Object|null} {cells, under, over, holes, behind,
+   *          silhouettes, cleared}, or null when there is none.
    */
   spritesShown() {
     if (this.building) {
@@ -436,8 +436,10 @@ class GameLogic extends RoomRenderer {
     // pairs of an offset into the bitmap and the bits, to be shown black
     var holes = [];
     var logic = this;
+    // ? not in the rooms where the masks keep the paper's colour
+    var paper = GameLogic.PAPER_MASK_ROOMS.indexOf(memory[0xF6CD]) >= 0;
     var rubbed = function(found, index) {
-      for (var n = 0; n < found.length; n += 3) {
+      for (var n = 0; !paper && n < found.length; n += 3) {
         if ((shown(found[n+2]) & 0x38) !== 0 && !(logic.printed.get(found[n+2]) > index)) {
           holes.push(found[n], found[n+1]);
         }
@@ -512,6 +514,21 @@ class GameLogic extends RoomRenderer {
         for (pen in groups) {
           target.push({pen: Number(pen), points: groups[pen]});
         }
+        // ? seen past the scenery in front as well (the wanderer in the
+        // grass of room 29), in the colours of its cells
+        if (this.printed.size > 0) {
+          var whole = this.layerBytes(layer.x, layer.y, layer.width, layer.lines, layer.data, 0, true);
+          var parts = {};
+          for (i = 0; i < whole.length; i += 4) {
+            pen = layer.pens[whole[i+2]];
+            if (pen !== undefined) {
+              (parts[pen] = parts[pen] || []).push(whole[i], whole[i+1], whole[i+2], 0);
+            }
+          }
+          for (pen in parts) {
+            past(parts[pen], k, Number(pen));
+          }
+        }
         continue;
       }
       // ? one colour, its own (GameLogic.SPRITE_COLOURS); a sprite the
@@ -539,11 +556,122 @@ class GameLogic extends RoomRenderer {
              own !== undefined ? own : best);
       }
     }
-    if (cells.length === 0 && under.length === 0 && over.length === 0 && holes.length === 0 && behind.length === 0) {
+    var silhouettes = this.silhouettesShown('black');
+    var cleared = this.silhouettesShown('paper');
+    if (cells.length === 0 && under.length === 0 && over.length === 0 && holes.length === 0 && behind.length === 0 &&
+        silhouettes.length === 0 && cleared.length === 0) {
       return null;
     }
-    return {cells: cells, under: under, over: over, holes: holes, behind: behind};
+    return {cells: cells, under: under, over: over, holes: holes, behind: behind, silhouettes: silhouettes,
+            cleared: cleared};
   } // spritesShown
+
+  /**
+   * ? **The silhouettes** (the operator, 2026-12-20): ★ most of the animals
+   * have no mask — `$E1D3` and `$E34E` only add their points to the
+   * scenery, which shows through them. The sprites of
+   * GameLogic.SILHOUETTES get a mask here, made of their shape: the shape
+   * a point wider all round, with what it encloses filled. Sprites that
+   * touch (the two halves of an insect of room 3) make one shape.
+   * ★ A silhouette is black, or — the fish in the water of room 18 — of
+   * the paper of its cells: its points are put out.
+   * @param {string} kind - 'black' or 'paper'.
+   * @returns {number[]} Pairs of an offset into the bitmap and the bits:
+   *          the points of the silhouettes outside the sprites' own points,
+   *          to be shown black whatever the picture has there.
+   */
+  silhouettesShown(kind) {
+    var room = this.memory[0xF6CD];
+    var W = 0x100, H = 0x80;
+    var shape = null;
+    var first = 0;
+    var x, y, at, i;
+    for (var k = 0; k < this.layers.length; k++) {
+      var layer = this.layers[k];
+      if (layer.wally || layer.mask || layer.pens || GameLogic.silhouette(room, layer.set, layer.number) !== kind) {
+        continue;
+      }
+      if (!shape) {
+        shape = new Uint8Array(W*H);
+        first = k;
+      }
+      for (var line = 0; line < layer.lines; line++) {
+        y = layer.y+line;
+        if (y >= H) {
+          break;
+        }
+        for (var bit = 0; bit < layer.width*8; bit++) {
+          x = layer.x+bit;
+          if (x < W && (layer.data[line*layer.width+(bit >> 3)] & (0x80 >> (bit & 0x07))) !== 0) {
+            shape[y*W+x] = 1;
+          }
+        }
+      }
+    }
+    if (!shape) {
+      return [];
+    }
+    // 1 the sprites' points, 2 a point beside one, 3 outside
+    var state = new Uint8Array(W*H);
+    for (at = 0; at < W*H; at++) {
+      if (shape[at] === 0) {
+        continue;
+      }
+      state[at] = 1;
+      x = at & 0xFF;
+      y = at >> 8;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          var px = x+dx, py = y+dy;
+          if (px >= 0 && px < W && py >= 0 && py < H && shape[py*W+px] === 0) {
+            state[py*W+px] = 2;
+          }
+        }
+      }
+    }
+    // what is reached from the edge of the picture over empty points is
+    // outside; the rest is enclosed
+    var queue = [];
+    var reach = function(next) {
+      if (state[next] === 0) {
+        state[next] = 3;
+        queue.push(next);
+      }
+    };
+    for (x = 0; x < W; x++) {
+      reach(x);
+      reach((H-1)*W+x);
+    }
+    for (y = 0; y < H; y++) {
+      reach(y*W);
+      reach(y*W+W-1);
+    }
+    while (queue.length > 0) {
+      at = queue.pop();
+      if ((at & 0xFF) > 0) { reach(at-1); }
+      if ((at & 0xFF) < W-1) { reach(at+1); }
+      if (at >= W) { reach(at-W); }
+      if (at < (H-1)*W) { reach(at+W); }
+    }
+    var result = [];
+    for (y = 0; y < H; y++) {
+      var base = this.word(RoomRenderer.ROWS+y*2)-0x4000;
+      for (var column = 0; column < 0x20; column++) {
+        var bits = 0;
+        for (i = 0; i < 8; i++) {
+          var value = state[y*W+column*8+i];
+          if (value === 0 || value === 2) {
+            bits |= 0x80 >> i;
+          }
+        }
+        // what scenery was printed over since is the scenery's
+        if (bits !== 0 && !(this.printed.get(0xF900+(y >> 3)*0x20+column) > first)) {
+          result.push(base+column, bits);
+        }
+      }
+    }
+    return result;
+  } // silhouettesShown
 
   /**
    * The bytes of a sprite that are in the picture on the screen.
@@ -601,10 +729,17 @@ class GameLogic extends RoomRenderer {
     for (row = 0; row < 0x80; row++) {
       bases.push(this.word(RoomRenderer.ROWS+row*2));
     }
+    // ? the cells of this room that cover whole: none of their points is a gap
+    var covered = GameLogic.COVERED_CELLS[memory[0xF6CD]] || [];
     printed.forEach(function(count, cell) {
       var top = ((cell-0xF900) >> 5) << 3, column = (cell-0xF900) & 0x1F;
       if (cell < 0xF900 || cell >= 0xFB00) {
         return;
+      }
+      for (var n = 0; n < covered.length; n++) {
+        if ((top >> 3) === covered[n][0] && column >= covered[n][1] && column <= covered[n][2]) {
+          return;
+        }
       }
       for (var line = 0; line < 8; line++) {
         var byte = memory[bases[top+line]+column];
@@ -691,6 +826,101 @@ class GameLogic extends RoomRenderer {
   } // holeBytes
 
   /**
+   * ? **Scenery without the clash** (the operator, 2026-12-20): ★ a cell
+   * whose attribute differs from its neighbours' in the paper or in BRIGHT
+   * shows as a square (the right sides of the mounds in the water of
+   * room 18: magenta on blue, not bright, in bright blue water). The cells
+   * of GameLogic.RECOLOURED are shown with another attribute and their
+   * points keep the colour they had. With `fill` the empty points inside
+   * the shape — in a line between its first and its last point — are shown
+   * in that ink: the mound keeps its darker blue, without the square.
+   * @returns {Object|null} {cells, layers}: `cells` pairs of an offset
+   *          into the video memory and the attribute to be shown there,
+   *          `layers` {pen, points} — pairs of an offset into the bitmap
+   *          and the bits; null when the room has none.
+   */
+  sceneryShown() {
+    var memory = this.memory;
+    var rules = GameLogic.RECOLOURED[memory[0xF6CD]];
+    if (!rules) {
+      return null;
+    }
+    // the points of the sprites are not the scenery's: offset -> bits
+    var sprites = {};
+    var k, n, found;
+    for (k = 0; k < this.layers.length; k++) {
+      var layer = this.layers[k];
+      if (layer.wally) {
+        found = this.drawn ? this.layerBytes(this.drawn.x, this.drawn.y, 3, 0x20, this.drawn.data, 3, true) : [];
+      } else {
+        found = this.layerBytes(layer.x, layer.y, layer.width, layer.lines, layer.data, 0, true);
+      }
+      for (n = 0; n < found.length; n += 4) {
+        sprites[found[n]] = (sprites[found[n]] || 0) | found[n+1];
+      }
+    }
+    var cells = [], layers = [];
+    for (k = 0; k < rules.length; k++) {
+      var rule = rules[k];
+      var points = [], inside = [];
+      for (var row = rule.rows[0]; row <= rule.rows[1]; row++) {
+        for (var column = 0; column < 0x20; column++) {
+          var index = row*0x20+column;
+          // the attribute the room gave the cell, whatever colours it now
+          if (memory[0xF700+index] !== rule.from) {
+            continue;
+          }
+          cells.push(0x1800+index, rule.to);
+          // the shape the cell is a part of: the cells beside it, left
+          // and right, that are of it as well
+          var first = column, last = column;
+          while (first > 0 && rule.shape.indexOf(memory[0xF700+row*0x20+first-1]) >= 0) {
+            first--;
+          }
+          while (last < 0x1F && rule.shape.indexOf(memory[0xF700+row*0x20+last+1]) >= 0) {
+            last++;
+          }
+          for (var line = 0; line < 8; line++) {
+            var base = this.word(RoomRenderer.ROWS+(row*8+line)*2)-0x4000;
+            var offset = base+column;
+            if (memory[0x4000+offset] !== 0) {
+              points.push(offset, memory[0x4000+offset]);
+            }
+            if (rule.fill === undefined) {
+              continue;
+            }
+            // ? what is inside the shape: between its first and its last
+            // point of the line
+            var left = -1, right = -1;
+            for (var x = first*8; x <= last*8+7; x++) {
+              var at = base+(x >> 3);
+              if ((memory[0x4000+at] & ~(sprites[at] || 0) & (0x80 >> (x & 0x07))) !== 0) {
+                left = left < 0 ? x : left;
+                right = x;
+              }
+            }
+            var bits = 0;
+            for (x = Math.max(left, column*8); left >= 0 && x <= Math.min(right, column*8+7); x++) {
+              bits |= 0x80 >> (x & 0x07);
+            }
+            bits &= ~memory[0x4000+offset];
+            if (bits !== 0) {
+              inside.push(offset, bits);
+            }
+          }
+        }
+      }
+      if (inside.length > 0) {
+        layers.push({pen: rule.fill, points: inside});
+      }
+      if (points.length > 0) {
+        layers.push({pen: rule.pen, points: points});
+      }
+    }
+    return cells.length > 0 ? {cells: cells, layers: layers} : null;
+  } // sceneryShown
+
+  /**
    * Wally's points in the cells that were his and are shown without any
    * sprite's colour now — an object in front of him took them.
    * @param {Object} given - The cells given back: address -> attribute.
@@ -716,7 +946,7 @@ class GameLogic extends RoomRenderer {
 
   /**
    * ? Wally of the picture on the screen right now, for the display that
-   * shows him as a layer of his own (COLOURS: TRUE, ZADANI chap. 10).
+   * shows him as a layer of his own (COLOURS: NO CLASH, ZADANI chap. 10).
    * ★ The original makes his cells bright yellow (`$C217`), scenery in
    * them and all. The layer gives the cells back what they had and makes
    * only his own points yellow:
@@ -2202,7 +2432,7 @@ class GameLogic extends RoomRenderer {
 /** what {@link GameLogic#exit} throws */
 GameLogic.EXIT = {exit: true};
 /**
- * ? The sprites' own colours for COLOURS: TRUE (the operator, 2026-12-19):
+ * ? The sprites' own colours for COLOURS: NO CLASH (the operator, 2026-12-19):
  * the set `($E409)` in hex and the sprite's number -> the attribute, ink
  * and BRIGHT. ★ The original gives the animals and the devices no colour.
  * The table is the remake's: tools/spritecolours.mjs fills it with the
@@ -2256,6 +2486,62 @@ GameLogic.ownColour = function(room, set, number) {
  * signpost; room 29: the signpost and the grass Wally wades through.
  */
 GameLogic.COVERED_ROOMS = [];
+/**
+ * ? The rooms in which the masks of the sprites are not shown black where
+ * the paper has a colour ({@link GameLogic#spritesShown}, `holes`): in
+ * decimal. ★ Rooms 18 and 23: Wally in the water has an edge of the water's blue.
+ */
+GameLogic.PAPER_MASK_ROOMS = [18, 23];
+/**
+ * ? The scenery shown without the clash of its attributes
+ * ({@link GameLogic#sceneryShown}): the room (decimal) -> rules — the
+ * cells of the character rows `rows` (first, last) the room gave the
+ * attribute `from` are shown with `to`, their points in the ink `pen`;
+ * `shape` are the attributes of the cells one shape is made of and `fill`
+ * (optional) the ink of the empty points inside it.
+ * ★ Rooms 18 and 23: the right sides of the mounds, magenta with blue inside, in
+ * the bright blue of the water.
+ */
+GameLogic.RECOLOURED = {
+  18: [{rows: [13, 14], from: 0x0B, to: 0x4B, pen: 0x03, shape: [0x4B, 0x0B], fill: 0x01}],
+  23: [{rows: [13, 14], from: 0x0B, to: 0x4B, pen: 0x03, shape: [0x4B, 0x0B], fill: 0x01}]
+};
+/**
+ * ? The cells of a room's scenery in front that cover the sprites whole
+ * all the same: the room (decimal) -> [row, first column, last column] of
+ * the cells. ★ Room 5: the feet of the two columns; rooms 6 and 13:
+ * the chest; room 25: the board TRADING POST and its post;
+ * room 29: the post of the signpost.
+ */
+GameLogic.COVERED_CELLS = {
+  5: [[14, 5, 10], [14, 21, 26]],
+  6: [[12, 10, 14], [13, 10, 14], [14, 10, 14]],
+  13: [[12, 9, 13], [13, 9, 13], [14, 9, 13]],
+  25: [[5, 7, 12], [6, 7, 12], [7, 7, 12], [8, 7, 12],
+       [10, 9, 10], [11, 9, 10], [12, 9, 10], [13, 9, 10], [14, 9, 10]],
+  29: [[9, 12, 12], [10, 12, 12], [11, 12, 12], [12, 12, 12]]
+};
+/**
+ * ? The sprites without a mask that get a silhouette with COLOURS: NO CLASH
+ * ({@link GameLogic#silhouettesShown}): the keys as those of
+ * GameLogic.SPRITE_COLOURS — 'room:SET:number', 'room:SET', 'SET:number',
+ * 'SET' — and the kind: 'black', or 'paper' (the points are put out, so
+ * they show the paper of their cells). ★ Room 3: the insects; the snail of
+ * rooms 13 and 28; the fish of rooms 18 and 23 in the blue of the water;
+ * the falling stones of room 24.
+ */
+GameLogic.SILHOUETTES = {'3:B1D0': 'black', 'A950': 'black', '18:ABB0': 'paper', '23:ABB0': 'paper',
+                         '23:AE70': 'paper', '24:ABF0': 'black'};
+GameLogic.silhouette = function(room, set, number) {
+  var name = set.toString(16).toUpperCase();
+  var keys = [room+':'+name+':'+number, room+':'+name, name+':'+number, name];
+  for (var i = 0; i < keys.length; i++) {
+    if (GameLogic.SILHOUETTES[keys[i]] !== undefined) {
+      return GameLogic.SILHOUETTES[keys[i]];
+    }
+  }
+  return undefined;
+};
 /** the count of the bits of a byte */
 GameLogic.BITS = (function() {
   var bits = new Uint8Array(256);
