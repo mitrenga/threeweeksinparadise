@@ -56,6 +56,7 @@ export class MenuModel extends AbstractModel {
       {t1: 'PLAYER NAME', event: {id: 'setPlayerName'}, penColor: game, t2: 'playerName'},
       {t1: 'HALL OF FAME', event: {id: 'showHallOfFame'}, penColor: game},
       {t1: 'SOUNDS', event: {id: 'setSounds'}, penColor: choice, t2: 'sounds'},
+      {t1: 'MUSIC', event: {id: 'setMusic'}, penColor: choice, t2: 'music'},
       {t1: 'SETTINGS', event: {id: 'setSettings'}, penColor: choice},
       {t1: 'LOAD TAPE', event: {id: 'startTapeLoading'}, penColor: choice},
       {t1: 'ABOUT GAME', event: {id: 'showAbout'}, penColor: about}
@@ -64,24 +65,27 @@ export class MenuModel extends AbstractModel {
     // only when there is something to choose from
     this.platforms = Array.isArray(window.appPlatforms) ? window.appPlatforms : [];
     if (this.platforms.length > 1) {
-      this.menuItems.splice(5, 0, {t1: 'PLATFORM', event: {id: 'switchPlatform'}, penColor: choice, t2: 'platform'});
+      this.menuItems.splice(6, 0, {t1: 'PLATFORM', event: {id: 'switchPlatform'}, penColor: choice, t2: 'platform'});
     }
     this.menuOptions = {
-      fonts: this.app.fonts.zxFonts8x8,
-      // the items where the original has its own
-      leftMargin: 4,
-      rightMargin: 4,
+      // the menu's own font (GameApp.MENU_FONT); the version line, the
+      // dialogs and the other screens stay in the ROM's
+      fonts: this.app.fonts.zxFonts8x8Menu,
+      // the selection bar from the very left edge to x 199, 1 px short of
+      // the leaves (they begin at x 201)
+      leftMargin: 0,
+      rightMargin: 1,
       topMargin: 0,
-      // seven items of 11 px, or eight of 10 with PLATFORM: rows 16-95 at most
-      itemHeight: this.menuItems.length > 7 ? 10 : 11,
+      // eight items of 15 px, or nine of 13 with PLATFORM: 120 px at most
+      itemHeight: this.menuItems.length > 8 ? 13 : 15,
       // MenuEntity's own pitch is 16: without this the items run over the
       // version line
-      itemPitch: this.menuItems.length > 7 ? 10 : 11,
+      itemPitch: this.menuItems.length > 8 ? 13 : 15,
       t1LeftMargin: 3,
-      t1TopMargin: this.menuItems.length > 7 ? 1 : 2,
+      t1TopMargin: this.menuItems.length > 8 ? 2 : 3,
       t2Width: 96,
       t2RightMargin: 3,
-      t2TopMargin: this.menuItems.length > 7 ? 1 : 2,
+      t2TopMargin: this.menuItems.length > 8 ? 2 : 3,
       textColor: ZXColor.brightGreen,
       // the selected item black on a bright white bar
       selectionTextColor: ZXColor.black,
@@ -229,6 +233,7 @@ export class MenuModel extends AbstractModel {
     this.titleEntity = null;
     this.subtitleEntity = null;
     this.versionEntity = null;
+    this.copyrightEntity = null;
     this.remakeEntity = null;
     this.menuEntity = null;
     this.newVersionAvailable = false;
@@ -277,26 +282,37 @@ export class MenuModel extends AbstractModel {
       this.titleEntity.restore(composer.screen);
       this.desktopEntity.addEntity(this.titleEntity);
     }
-    // ★ the original's items are on rows 2-12; the remake's on pixel rows
-    // 16-95, cells 2-24 — left of the palm tree's leaves, which reach to
-    // column 25 on rows 2 and 3
-    this.menuEntity = new MenuEntity(this.desktopEntity, MenuModel.MENU_X, 16, MenuModel.MENU_WIDTH, 80, this.desktopEntity.bkColor, this.menuOptions, this, this.getMenuData);
+    // ★ the original's items are on rows 2-12; the remake's fill the screen
+    // from its top left corner: 200 px wide — up to the palm tree's leaves,
+    // which begin at x 201 — and 120 high, down to the JUNGLE sign, whose
+    // post begins on line 121
+    this.menuEntity = new MenuEntity(this.desktopEntity, MenuModel.MENU_X, MenuModel.MENU_Y, MenuModel.MENU_WIDTH, MenuModel.MENU_HEIGHT, this.desktopEntity.bkColor, this.menuOptions, this, this.getMenuData);
     this.desktopEntity.addEntity(this.menuEntity);
 
-    // the version, centred under the items in the ZX font on row 12; still
-    // a button, because a newer version on the server turns it into
-    // UPGRADE !
+    // the version in the menu's font, at the left where the items' text
+    // begins, half way between the items and the green plant (its top is
+    // line 160); still a button, because a newer version on the server
+    // turns it into UPGRADE !
     var versionText = 'v'+this.app.version;
-    var versionWidth = MenuModel.MENU_WIDTH;
-    this.versionEntity = new ButtonEntity(this.desktopEntity, this.app.fonts.zxFonts8x8Mono, MenuModel.MENU_X, MenuModel.VERSION_ROW*8, versionWidth, 8, versionText, {id: 'upgradeApp'}, [], ZXColor.white, ZXColor.black, {align: 'center'});
+    this.versionEntity = new ButtonEntity(this.desktopEntity, this.app.fonts.zxFonts8x8Menu, MenuModel.VERSION_X, MenuModel.VERSION_Y, MenuModel.VERSION_WIDTH, 8, versionText, {id: 'upgradeApp'}, [], ZXColor.white, ZXColor.black, {align: 'left'});
     this.desktopEntity.addEntity(this.versionEntity);
     // suppress the hover/click colors resolved in init(), so the button always
     // looks like plain text
     this.versionEntity.hoverColor = false;
     this.versionEntity.clickColor = false;
+    // the copyright line of the original under an open dialog (openDialog),
+    // on row 23 as the about screen and the hall of fame have it
+    this.copyrightEntity = new TextEntity(this.desktopEntity, this.app.fonts.zxFonts8x8Mono, 0, 23*8, this.desktopWidth, 8, '©1986 Mikro-Gen', ZXColor.white, false, {align: 'center', hide: true});
+    this.desktopEntity.addEntity(this.copyrightEntity);
     this.checkServerVersion();
-    // the remake's own line on the row below
-    this.remakeEntity = new TextEntity(this.desktopEntity, this.app.fonts.zxFonts8x8, MenuModel.MENU_X, (MenuModel.VERSION_ROW+1)*8, MenuModel.MENU_WIDTH, 8, this.app.copyright, ZXColor.white, false, {align: 'center'});
+    // the remake's own line: up the screen (turned by 90 degrees, read from
+    // the bottom) in the 5x5 font, white without BRIGHT as the version is
+    // (operator 2026-12-21), in the gap left of the palm
+    // tree's trunk (x 240-255) — columns 234-239 are empty in the scenery
+    // from line 16 (under the leaves) to line 183 (above the jungle); the
+    // text is 164 px long; the entity is 6 px wide, because the comma hangs
+    // one point under the 5 of the font
+    this.remakeEntity = new TextEntity(this.desktopEntity, this.app.fonts.fonts5x5, MenuModel.REMAKE_X, MenuModel.REMAKE_Y, 6, MenuModel.REMAKE_HEIGHT, MenuModel.REMAKE_TEXT, ZXColor.white, false, {align: 'center', rotation: 90});
     this.desktopEntity.addEntity(this.remakeEntity);
 
     // the flash clock of the ZX attributes (app.stack.flashState, 330 ms like
@@ -339,6 +355,8 @@ export class MenuModel extends AbstractModel {
             return self.app.playerName;
           case 'sounds':
             return self.volumeText(self.app.audioManager.volume.sounds);
+          case 'music':
+            return self.volumeText(self.app.audioManager.volume.music);
           case 'platform':
             return MenuModel.platformLabel(window.appPlatformName);
         }
@@ -377,14 +395,11 @@ export class MenuModel extends AbstractModel {
     this.dialogEntity = new ZXDialogEntity(this.desktopEntity, p.x, p.y, p.width, p.height, title, p, contentFactory);
     this.desktopEntity.addModalEntity(this.dialogEntity);
     // while the dialog is open the bottom band shows the copyright line of the
-    // original's screen instead of the version, like the hall of fame and the
-    // about screen do; the version comes back when the dialog closes
-    // (handleEvent, 'destroy' of the window). The version sits on row 12,
-    // which the dialogs cover, so the copyright line goes down to row 23,
-    // as on the about and hall of fame screens, and showVersion() brings
-    // it back
-    this.versionEntity.x = (this.desktopWidth-MenuModel.MENU_WIDTH)/2;
-    this.versionEntity.y = 23*8;
+    // original's screen on row 23, like the hall of fame and the about
+    // screen do, and the version is away; it comes back when the dialog
+    // closes (handleEvent, 'destroy' of the window; showVersion)
+    this.versionEntity.hide = true;
+    this.copyrightEntity.hide = false;
     this.remakeEntity.hide = true;
     // the dialogs would cut the scenery and the items in pieces, so both
     // go away with them: a dialog is on a black screen
@@ -392,8 +407,6 @@ export class MenuModel extends AbstractModel {
       this.titleEntity.hide = true;
     }
     this.menuEntity.hide = true;
-    this.versionEntity.setText('©1986 Mikro-Gen');
-    this.versionEntity.setPenColor(ZXColor.white);
   } // openDialog
 
   /**
@@ -401,8 +414,8 @@ export class MenuModel extends AbstractModel {
    * in red when the server has a newer one.
    */
   showVersion() {
-    this.versionEntity.x = MenuModel.MENU_X;
-    this.versionEntity.y = MenuModel.VERSION_ROW*8;
+    this.versionEntity.hide = false;
+    this.copyrightEntity.hide = true;
     this.remakeEntity.hide = false;
     if (this.titleEntity) {
       this.titleEntity.hide = false;
@@ -469,6 +482,11 @@ export class MenuModel extends AbstractModel {
       case 'setSounds':
         // the sample is AudioManager.volumeSample
         this.openDialog('SOUNDS', (dialog) => new ZXVolumeEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, 'sounds', 'audioBusSoundsLevel', 'volumeSample', this.soundsProperties), this.soundsProperties);
+        return true;
+
+      case 'setMusic':
+        // the sample is the first notes of the title's tune (AudioManager, the bus `music`)
+        this.openDialog('MUSIC', (dialog) => new ZXVolumeEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, 'music', 'audioBusMusicLevel', 'musicSample', this.soundsProperties), this.soundsProperties);
         return true;
 
       case 'setSettings':
@@ -540,11 +558,20 @@ export class MenuModel extends AbstractModel {
 
 } // MenuModel
 
-/** where the items are: cells 2-24, in points */
-MenuModel.MENU_X = 16;
-MenuModel.MENU_WIDTH = 184;
-/** the character row of the version line, under the items */
-MenuModel.VERSION_ROW = 12;
+/** where the items are: from the top left corner to the palm tree's leaves and to the JUNGLE sign */
+MenuModel.MENU_X = 0;
+MenuModel.MENU_Y = 0;
+MenuModel.MENU_WIDTH = 200;
+MenuModel.MENU_HEIGHT = 120;
+/** the version: where the items' text begins (the margin 3), half way between the items and the plant */
+MenuModel.VERSION_X = 3;
+MenuModel.VERSION_Y = 136;
+MenuModel.VERSION_WIDTH = 96;
+/** the remake's line up the screen, left of the palm tree's trunk */
+MenuModel.REMAKE_TEXT = 'REMAKE BY L. MITRENGA, CC BY-NC-SA';
+MenuModel.REMAKE_X = 234;
+MenuModel.REMAKE_Y = 16;
+MenuModel.REMAKE_HEIGHT = 168;
 /** the versions of the game as the menu names them (R-065) */
 MenuModel.PLATFORM_LABELS = {zx: 'ZX SPECTRUM', cpc: 'AMSTRAD CPC'};
 

@@ -54,6 +54,19 @@ const { TitleTune128 } = await import('./titleTune128.js?ver='+window.srcVersion
  * plays the tape (LOAD TAPE), the ROM's key click and the sample of the
  * SOUNDS dialog — ★ the five rising tones of a puzzle solved (`$A91E`).
  *
+ * **Two sliders** (the menu's SOUNDS and MUSIC, as Manic Miner has them):
+ * `volume.sounds` and `volume.music`. The music is what
+ * {@link AudioManager.MUSIC_BUSES} play —
+ *
+ * - **`music`**: the title's 48K tune (`titleRest`, `titleTune`) and the
+ *   sample of the MUSIC dialog (`musicSample`, the first notes of the
+ *   tune) as samples, like `title`, which keeps only the intro's clicks
+ * - **`tune128`**: the title's tune of the 128K variant
+ * - **`gameMusic`**: the tune of the game. ★ The original has one speaker
+ *   and plays a note or an effect, never both; the worker says which of a
+ *   frame's writes are the notes (`beeperTune`) and hearFrame sends those
+ *   to a second beeper, on the same clock as the first
+ *
  * The tape is the three blocks as data/zx/tape.json times them
  * (tools/mktape.py) —
  *
@@ -99,10 +112,11 @@ export class AudioManager extends AbstractAudioManager {
   constructor(app) {
     super(app);
     this.id = 'AudioManager';
-    // the one slider, out of its cookie (the volume dialog writes it); 5 the
-    // first time
+    // the two sliders, out of their cookies (the volume dialogs write
+    // them); 5 the first time
     this.volume = {};
     this.volume.sounds = Math.min(10, Math.max(0, Math.round(Number(Tool.readCookie('audioBusSoundsLevel', 5)))));
+    this.volume.music = Math.min(10, Math.max(0, Math.round(Number(Tool.readCookie('audioBusMusicLevel', 5)))));
     // data/zx/tape.json and the bytes of the picture, handed over by the
     // tape loading (they may have come from the server rather than from
     // localStorage)
@@ -132,6 +146,9 @@ export class AudioManager extends AbstractAudioManager {
    * port `$FE` its sounds are (`beeper`: `t, byte` a write, in T from the
    * frame's start), placed from the frame's place on the game's clock
    * (`clock`, in ms) — or after the sound before, when that still runs.
+   * ? The notes of the game's tune (`beeperTune`: from, to — places in
+   * `beeper`) go to the bus `gameMusic`, the rest to `game`: the same
+   * times on two beepers, so that the music has its own volume.
    * @param {Object} data - The `frame` message.
    */
   hearFrame(data) {
@@ -141,12 +158,21 @@ export class AudioManager extends AbstractAudioManager {
     }
     var perMs = TitleSound.CLOCK/1000;
     var shift = Math.max(0, Math.round((this.busy-data.clock)*perMs));
-    var writes = [];
+    var tune = data.beeperTune || [];
+    var writes = [], music = [], next = 0;
     for (var i = 0; i < beeper.length; i += 2) {
-      writes.push([shift+beeper[i], 0, beeper[i+1]]);
+      while (next < tune.length && i >= tune[next+1]) {
+        next += 2;
+      }
+      (next < tune.length && i >= tune[next] ? music : writes).push([shift+beeper[i], 0, beeper[i+1]]);
     }
     this.busy = data.clock+(shift+data.beeperT)/perMs;
-    this.writeChip('game', {frame: data.clock, writes: writes});
+    if (writes.length > 0) {
+      this.writeChip('game', {frame: data.clock, writes: writes});
+    }
+    if (music.length > 0) {
+      this.writeChip('gameMusic', {frame: data.clock, writes: music});
+    }
   } // hearFrame
 
   /**
@@ -167,7 +193,8 @@ export class AudioManager extends AbstractAudioManager {
   /**
    * A sound of the bus `title` as samples at the context's rate, made once:
    * `introClick` (★ the effect 7 after a picture of the intro), `titleRest`
-   * (★ the first note of the tune, a rest) and `titleTune` (★ a round of
+   * (★ the first note of the tune, a rest), `musicSample` (the first notes
+   * of the round, the sample of the MUSIC dialog) and `titleTune` (★ a round of
    * the tune, which goes on for ever).
    * @param {string} sound - The name.
    * @returns {PCMSample|boolean} The sample, or false without the data.
@@ -188,6 +215,7 @@ export class AudioManager extends AbstractAudioManager {
         case 'introClick': run = title.effect(AudioManager.INTRO_EFFECT); break;
         case 'titleRest': run = title.tuneRest(false); break;
         case 'titleTune': run = title.tuneRound(false, 0x00); break;
+        case 'musicSample': run = title.tune(36, title.loop, 0x00, false, true, title.loop+AudioManager.SAMPLE_NOTES); break;
       }
       samples[sound] = run ? new PCMSample(TitleSound.pcm(run, sampleRate), sampleRate) : false;
     }
@@ -319,7 +347,7 @@ export class AudioManager extends AbstractAudioManager {
 
   createAudioHandler(bus, options) {
     var audioHandler = false;
-    var volume = this.volumeLevel(this.volume.sounds);
+    var volume = this.busVolume(bus);
 
     if (options.audioSilentHandler != 'disable' && volume == 0.0) {
       return new AudioSilentHandler(this.app);
@@ -329,7 +357,7 @@ export class AudioManager extends AbstractAudioManager {
       this.unsupportedAudioBus = Tool.readCookie('unsupportedAudioBus', false);
     }
 
-    if (bus == 'title') {
+    if (bus == 'title' || bus == 'music') {
       // samples through the browser's own buffer sources: no worklet
       // needed. The handler says it is unsupported only without any
       // AudioContext: the intro is silent then, and the other buses find
@@ -343,7 +371,7 @@ export class AudioManager extends AbstractAudioManager {
       return sampleHandler;
     }
 
-    if (bus == 'game' || bus == 'tune128') {
+    if (bus == 'game' || bus == 'gameMusic' || bus == 'tune128') {
       // a chip in a worklet: no fallback, a browser without AudioWorklet
       // plays the game silent (the pulse handlers of the other bus fall
       // back to the ScriptProcessor on their own). ? The intro then plays
@@ -356,7 +384,7 @@ export class AudioManager extends AbstractAudioManager {
         }
         return new AudioSilentHandler(this.app);
       }
-      Object.assign(options, bus == 'game' ? AudioManager.GAME_OPTIONS : AudioManager.TUNE128_OPTIONS);
+      Object.assign(options, bus == 'tune128' ? AudioManager.TUNE128_OPTIONS : AudioManager.GAME_OPTIONS);
       var chipHandler = new AudioChipHandler(this.app);
       chipHandler.setBusVolume(volume);
       return chipHandler;
@@ -389,7 +417,7 @@ export class AudioManager extends AbstractAudioManager {
       return data;
     }
 
-    if (bus == 'title') {
+    if (bus == 'title' || bus == 'music') {
       return this.titleSample(sound);
     }
     if (bus == 'tune128') {
@@ -416,15 +444,25 @@ export class AudioManager extends AbstractAudioManager {
    * @param {string} bus - The bus whose level may have changed.
    */
   refreshVolume(bus) {
-    // one slider: every open bus of that kind follows it (the game's bus
-    // stays open under the pause's dialog)
+    // every open bus follows its slider (the game's buses stay open under
+    // the pause's dialog)
     Object.keys(this.buses).forEach((name) => {
       var handler = this.buses[name];
       if (handler && typeof handler.setBusVolume === 'function') {
-        handler.setBusVolume(this.volumeLevel(this.volume.sounds));
+        handler.setBusVolume(this.busVolume(name));
       }
     });
   } // refreshVolume
+
+  /**
+   * The level of a bus: the slider MUSIC for the buses of the music, the
+   * slider SOUNDS for the others.
+   * @param {string} bus - The bus.
+   * @returns {number} The gain.
+   */
+  busVolume(bus) {
+    return this.volumeLevel(AudioManager.MUSIC_BUSES.includes(bus) ? this.volume.music : this.volume.sounds);
+  } // busVolume
 
   volumeLevel(volume) {
     var levels = [0, 0.005, 0.01, 0.02, 0.04, 0.07, 0.1, 0.14, 0.18, 0.23, 0.29];
@@ -433,6 +471,10 @@ export class AudioManager extends AbstractAudioManager {
 
 } // AudioManager
 
+/** the buses the slider MUSIC sets; the slider SOUNDS has the others */
+AudioManager.MUSIC_BUSES = ['music', 'tune128', 'gameMusic'];
+/** how many notes of the title's tune the sample of the MUSIC dialog is */
+AudioManager.SAMPLE_NOTES = 12;
 /** the block of the tape that carries the loading picture */
 AudioManager.SCREEN_BLOCK = 3;
 /** a frame of the script of the 128K variant's tune, in T states: a hundredth of a second */

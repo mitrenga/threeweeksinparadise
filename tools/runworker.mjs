@@ -571,6 +571,13 @@ counter.section('ovládání');
   check(frames.every((f) => f.beeper.length % 2 === 0 && f.beeper.every((v, i) => i % 2 ? (v === 0x00 || v === 0x10) : (v >= 0 && v < f.beeperT))),
         'zápisy jsou dvojice čas v rámci zvuku a bajt $00 / $10');
   check(frames.every((f) => f.beeper.every((v, i) => i % 2 || i < 2 || v > f.beeper[i-2])), 'časy zápisů ve snímku rostou');
+  // hudba má vlastní hlasitost: snímek říká, které zápisy jsou noty (místa v beeper)
+  const tuned = (f) => { let n = 0; for (let k = 0; k < f.beeperTune.length; k += 2) { n += f.beeperTune[k+1]-f.beeperTune[k]; } return n; };
+  check(frames.every((f) => Array.isArray(f.beeperTune) && f.beeperTune.length % 2 === 0
+                            && f.beeperTune.every((v, k) => v % 2 === 0 && v <= f.beeper.length && (k === 0 || v >= f.beeperTune[k-1]))),
+        'beeperTune jsou rostoucí dvojice od–do uvnitř beeper');
+  check(frames.slice(5).every((f) => tuned(f) === f.beeper.length) && frames.slice(5).some((f) => f.beeperTune.length > 0),
+        've stojící hře s hudbou jsou všechny zápisy noty');
   // snímek nese jen svůj zvuk: druhý worker se stejným semínkem dá totéž
   const twin = newWorker();
   twin.send({id: 'init', session: 1, initData: init({})});
@@ -591,6 +598,7 @@ counter.section('ovládání');
   const steps = frames.filter((f) => f.beeperT > 0);
   check(steps.length >= 5 && steps.length <= 6, 'bez hudby kroky: efekt 5 každý třetí průchod chůze, z 18 jich má zvuk '+steps.length);
   check(steps.every((f) => f.beeperT === 38582 && f.beeper.length === 44), 'krok je efekt 5: 22 zápisů, 38 582 T');
+  check(steps.every((f) => f.beeperTune.length === 0), 'krok není nota: beeperTune prázdné');
   // zpráva music: hudba zpátky, kroky zmizí
   quiet.send({id: 'music', on: true});
   frames = [];

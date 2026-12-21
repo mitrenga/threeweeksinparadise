@@ -2173,6 +2173,7 @@ class GameLogic extends RoomRenderer {
     this.sound(0xF49C, memory[0xF4CA]);
     var run = this.beeper;
     var writes = run ? run.writes : null;
+    var from = writes ? writes.length : 0;
     // PUSH AF / PUSH BC / PUSH HL / LD A,($F4CA) / LD L,A / LD A,($F4CC) /
     // LD BC,$0004 / LD H,$10
     var t = run ? run.t+80 : 0;
@@ -2200,6 +2201,12 @@ class GameLogic extends RoomRenderer {
     if (run) {
       // LD ($F4CC),A / LD A,L / LD ($F4CA),A / POP HL / POP BC / POP AF / RET
       run.t = t+70;
+      // ? which of the writes are the tune's (`tune`, when the caller keeps
+      // it: from, to — places in `writes`): the remake has a volume of its
+      // own for the music (the worker, audioManager.js hearFrame)
+      if (run.tune) {
+        run.tune.push(from, writes.length);
+      }
     }
   } // toneF49C
 

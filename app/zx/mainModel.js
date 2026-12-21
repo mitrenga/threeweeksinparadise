@@ -115,6 +115,8 @@ export class MainModel extends AbstractModel {
     // ★ the clicks and the tune (the menu has already had the gesture the
     // browser wants for audio); without the sound's data the intro is silent
     this.sendEvent(0, {id: 'openAudioBus', bus: 'title', options: {muted: this.app.muted.sounds}});
+    // the tune has the volume of the music (the menu's MUSIC): a bus of its own
+    this.sendEvent(0, {id: 'openAudioBus', bus: 'music', options: {muted: this.app.muted.music}});
     // ? COLOURS: NO CLASH — the tune is the 128K variant's, on the chip's bus,
     // opened now so that it is ready when the pictures are over — and so
     // that a browser without AudioWorklet says so in time: the chip's bus
@@ -122,7 +124,7 @@ export class MainModel extends AbstractModel {
     // 2026-12-20)
     this.tune128 = this.app.displayOptions.colours != 'original' && !this.app.audioManager.chipless && this.app.audioManager.tune128Ms() > 0;
     if (this.tune128) {
-      this.sendEvent(0, {id: 'openAudioBus', bus: 'tune128', options: {muted: this.app.muted.sounds}});
+      this.sendEvent(0, {id: 'openAudioBus', bus: 'tune128', options: {muted: this.app.muted.music}});
     }
 
     // ★ `$F7AF`: the first phase comes after the heading is printed
@@ -164,11 +166,11 @@ export class MainModel extends AbstractModel {
       return;
     }
     if (part == 0) {
-      this.sendEvent(0, {id: 'playSound', bus: 'title', sound: 'titleRest', options: false});
+      this.sendEvent(0, {id: 'playSound', bus: 'music', sound: 'titleRest', options: false});
       this.sendEvent(audio.titleMs('titleRest'), {id: 'titleTune', part: 1});
       return;
     }
-    this.sendEvent(0, {id: 'playSound', bus: 'title', sound: 'titleTune', options: {repeat: true}});
+    this.sendEvent(0, {id: 'playSound', bus: 'music', sound: 'titleTune', options: {repeat: true}});
     this.tapeEnd(audio.titleMs('titleTune'));
   } // playTune
 
@@ -179,7 +181,7 @@ export class MainModel extends AbstractModel {
   tapeEnd(round) {
     if (this.tape) {
       var audio = this.app.audioManager;
-      var heard = !this.app.muted.sounds && audio.volume.sounds > 0;
+      var heard = !this.app.muted.music && audio.volume.music > 0;
       this.sendEvent(heard && round > 0 ? round : MainModel.TAPE_END_MS, {id: 'titleEnd'});
     }
   } // tapeEnd

@@ -148,36 +148,39 @@ app.bootDone();
 const menu = app.model;
 check(menu.id == 'MenuModel', 'menu after the boot: '+menu.id);
 const events = menu.menuItems.map((item) => item.event.id);
-check(events.join() == 'startGame,setPlayerName,showHallOfFame,setSounds,setSettings,switchPlatform,startTapeLoading,showAbout', 'the items: '+events.join());
-check(menu.getMenuData(menu, 't1', 5) == 'PLATFORM' && menu.getMenuData(menu, 't2', 5) == 'AMSTRAD CPC', 'platform label');
-check(menu.getMenuData(menu, 'numberOfItems') == 8, 'numberOfItems');
-check(menu.menuEntity.menuEntities.length == 8, 'eight rows built');
+check(events.join() == 'startGame,setPlayerName,showHallOfFame,setSounds,setMusic,setSettings,switchPlatform,startTapeLoading,showAbout', 'the items: '+events.join());
+check(menu.getMenuData(menu, 't1', 6) == 'PLATFORM' && menu.getMenuData(menu, 't2', 6) == 'AMSTRAD CPC', 'platform label');
+check(menu.getMenuData(menu, 'numberOfItems') == 9, 'numberOfItems');
+check(menu.menuEntity.menuEntities.length == 9, 'nine rows built');
 // ★ the scenery of the original's title under the menu, and nothing of it
 // under the items, the version and the remake's line
 const scenery = menu.sceneryEntity && menu.sceneryEntity.videoRAM;
 check(scenery && same(scenery.memory, visible(bytesOf(ORIGINAL.scenery.video))), 'the scenery is the original\'s, without the texts');
 check(scenery && scenery.mode === 0 && scenery.columns === 32 && scenery.rows === 24 && scenery.hsync === 42 && same(scenery.pens, SCREEN.title.inks), 'the scenery in mode 0, 32 x 24, the game\'s pens');
-const lastY = menu.menuEntity.y+menu.menuEntity.itemY(7)+menu.menuEntity.options.itemHeight;
-check(lastY <= MenuModel.VERSION_ROW*8, 'the menu ends above the version line: '+lastY);
+const lastY = menu.menuEntity.y+menu.menuEntity.itemY(8)+menu.menuEntity.options.itemHeight;
+check(lastY <= MenuModel.MENU_HEIGHT && MenuModel.MENU_HEIGHT <= menu.versionEntity.y, 'the menu ends above the version line: '+lastY);
+check(menu.versionEntity.x == menu.menuEntity.x+menu.menuOptions.t1LeftMargin && menu.versionEntity.fonts === menu.menuOptions.fonts && menu.menuEntity.x == ScreenLayout.PICTURE_X && menu.menuEntity.y == 0, 'the menu from the picture\'s corner, the version where the items\' text begins, in the menu\'s font');
 const texts = [menu.menuEntity, menu.versionEntity, menu.remakeEntity];
 check(texts.every((entity) => entity && entity.x >= ScreenLayout.PICTURE_X && entity.x+entity.width <= ScreenLayout.PICTURE_X+ScreenLayout.PICTURE_WIDTH), 'the menu is inside the picture');
 let covered = 0;
 if (scenery) {
   for (const entity of texts) {
     for (let y = entity.y; y < entity.y+entity.height; y++) {
-      for (let x = entity.x; x < entity.x+entity.width; x += 4) {
-        // 4 logical pixels a byte, 64 bytes a line
-        if (scenery.memory[(y & 7)*0x800+(y >> 3)*64+((x-ScreenLayout.PICTURE_X) >> 2)]) { covered++; }
+      for (let x = entity.x; x < entity.x+entity.width; x += 2) {
+        // 4 logical pixels a byte, 64 bytes a line; a pixel of mode 0 is
+        // 2 logical pixels — the left one of a byte the bits 7, 5, 3, 1
+        const at = x-ScreenLayout.PICTURE_X;
+        if (scenery.memory[(y & 7)*0x800+(y >> 3)*64+(at >> 2)] & (at & 2 ? 0x55 : 0xAA)) { covered++; }
       }
     }
   }
 }
-check(covered === 0 && menu.remakeEntity.y+8 <= 15*8, 'nothing of the scenery under the menu, the version and the remake\'s line: '+covered);
+check(covered === 0 && menu.remakeEntity.options.rotation == 90 && menu.versionEntity.y+8 <= 160, 'nothing of the scenery under the menu, the version and the remake\'s line: '+covered);
 check(MenuModel.platformLabel('zx') == 'ZX SPECTRUM' && MenuModel.platformLabel('cpc') == 'AMSTRAD CPC' && MenuModel.platformLabel('msx') == 'MSX', 'labels');
 
 const pump = () => { app.now += 10; app.model.loopModel(app.now); };
 // --- the dialogs open and close
-const dialogs = [['setSounds', 'CPCVolumeEntity'], ['setSettings', 'CPCSettingsEntity'], ['setPlayerName', 'CPCPlayerNameEntity']];
+const dialogs = [['setSounds', 'CPCVolumeEntity'], ['setMusic', 'CPCVolumeEntity'], ['setSettings', 'CPCSettingsEntity'], ['setPlayerName', 'CPCPlayerNameEntity']];
 for (const [event, id] of dialogs) {
   let failed = false;
   try { menu.handleEvent({id: event}); } catch (e) { failed = e; }
@@ -229,10 +232,21 @@ const sample = app.audioManager.audioData('sounds', 'volumeSample', {});
 const scriptWrites = (script) => script.reduce((sum, frame) => sum+frame.length, 0);
 check(sample && Array.isArray(sample.script) && sample.script.length == 64 && scriptWrites(sample.script) == 77 && sample === app.audioManager.audioData('sounds', 'volumeSample', {}), 'volume sample: the jingle of a puzzle solved, made once');
 // ★ a round of the title's tune (`$0116`, 21.896 s, 899 writes)
-const round = app.audioManager.audioData('sounds', 'titleTune', {});
+const round = app.audioManager.audioData('music', 'titleTune', {});
 check(round && round.script.length == 2190 && scriptWrites(round.script) == 899 && app.audioManager.tuneMs('titleTune') == 21900, 'the title\'s tune: a round as a script of the chip');
 check(round && round.script.every((frame) => frame.every((write) => write.length == 3 && write[0] >= 0 && write[0] < AudioManager.SCRIPT_FRAME_US && write[1] <= 13)), 'the script: microseconds of a frame, registers of the AY');
-check(app.audioManager.audioData('sounds', 'nothing', {}) === false && app.audioManager.audioData('game', 'titleTune', {}) === false, 'no other sound');
+check(app.audioManager.audioData('sounds', 'nothing', {}) === false && app.audioManager.audioData('game', 'titleTune', {}) === false && app.audioManager.audioData('sounds', 'titleTune', {}) === false, 'no other sound');
+// the music has a slider of its own: the bus `music`, its sample the tune's first three seconds and silence
+{
+  const am = app.audioManager, piece = am.audioData('music', 'musicSample', {});
+  check(piece && piece.script.length == 301 && JSON.stringify(piece.script.slice(0, 300)) == JSON.stringify(round.script.slice(0, 300)) && JSON.stringify(piece.script[300]) == '[[0,8,0],[0,9,0],[0,10,0]]',
+        'the sample of MUSIC: three seconds of the tune, then the voices off');
+  const kept = [am.volume.sounds, am.volume.music];
+  am.volume.sounds = 3; am.volume.music = 8;
+  check(am.busVolume('music') === am.volumeLevel(8) && am.busVolume('game') === am.volumeLevel(3) && am.busVolume('sounds') === am.volumeLevel(3) && menu.getMenuData(menu, 't2', 4) == menu.volumeText(8),
+        'the volume: the bus music by MUSIC, the others by SOUNDS');
+  [am.volume.sounds, am.volume.music] = kept;
+}
 check(AudioManager.CHIP_OPTIONS.chip == 'AY' && AudioManager.CHIP_OPTIONS.clock == 1000000, 'the chip is the AY at 1 MHz');
 check(AudioManager.GAME_OPTIONS.chip == 'AY' && AudioManager.GAME_OPTIONS.clock == 1000000 && AudioManager.GAME_OPTIONS.rate*AudioManager.GAME_OPTIONS.lines == 1000000, 'the game\'s bus: the AY, a frame a millisecond, a unit a microsecond');
 const played = [], chipWrites = [];
@@ -258,7 +272,7 @@ check(video.columns === ORIGINAL.title.crtc.columns && video.rows === ORIGINAL.t
 check(app.model.borderEntity.bkColor === CPCColor.black, 'the title on black');
 check(app.worker.posted.length == 0, 'the title does not touch the worker');
 for (let i = 0; i < 3; i++) { pump(); }
-check(played.length == 1 && played[0].join() == 'sounds,titleTune,true', 'the title plays its tune round after round: '+JSON.stringify(played));
+check(played.length == 1 && played[0].join() == 'music,titleTune,true', 'the title plays its tune round after round: '+JSON.stringify(played));
 app.model.handleEvent({id: 'keyPress', key: 'Escape'});
 check(app.model.id == 'MenuModel' && app.model.menuOptions.selection == 0, 'Escape on the title -> the menu');
 
@@ -413,12 +427,12 @@ check(app.model.id == 'MenuModel' && app.model.menuItems[app.model.menuOptions.s
 check(Math.abs(app.now-titleFrom-app.audioManager.tuneMs('titleTune')) < 200, 'the title after the tape stays a round of the tune: '+(app.now-titleFrom));
 {
   // with the sound at nought it stays TAPE_END_MS
-  const level = app.audioManager.volume.sounds;
-  app.audioManager.volume.sounds = 0;
+  const level = app.audioManager.volume.music;
+  app.audioManager.volume.music = 0;
   app.setModel('TapeTitleModel');
   const silent = app.model, from = app.now;
   while (app.model === silent && app.now-from < 40000) { app.now += 40; pump(); }
-  app.audioManager.volume.sounds = level;
+  app.audioManager.volume.music = level;
   check(app.model.id == 'MenuModel' && Math.abs(app.now-from-MainModel.TAPE_END_MS) < 200, 'the title after the tape without sound: '+(app.now-from));
 }
 // a key on the title after the tape: the menu, not the game

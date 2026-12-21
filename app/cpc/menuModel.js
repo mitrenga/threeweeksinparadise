@@ -44,39 +44,42 @@ export class MenuModel extends AbstractModel {
     this.id = 'MenuModel';
 
     // ? the colours are the remake's, as the ZX version's menu has them:
-    // the game itself in cyan, the choices in yellow, ABOUT GAME in magenta
+    // the game itself in cyan, the choices in yellow, LOAD TAPE and
+    // ABOUT GAME in magenta (operator 2026-12-21)
     var game = CPCColor.brightCyan, choice = CPCColor.brightYellow, about = CPCColor.brightMagenta;
     this.menuItems = [
       {t1: 'START GAME', event: {id: 'startGame'}, penColor: game},
       {t1: 'PLAYER NAME', event: {id: 'setPlayerName'}, penColor: game, t2: 'playerName'},
       {t1: 'HALL OF FAME', event: {id: 'showHallOfFame'}, penColor: game},
       {t1: 'SOUNDS', event: {id: 'setSounds'}, penColor: choice, t2: 'sounds'},
+      {t1: 'MUSIC', event: {id: 'setMusic'}, penColor: choice, t2: 'music'},
       {t1: 'SETTINGS', event: {id: 'setSettings'}, penColor: choice},
-      {t1: 'LOAD TAPE', event: {id: 'startTapeLoading'}, penColor: choice},
+      {t1: 'LOAD TAPE', event: {id: 'startTapeLoading'}, penColor: about},
       {t1: 'ABOUT GAME', event: {id: 'showAbout'}, penColor: about}
     ];
     // the versions of the game the server offers (R-065); the item is there
     // only when there is something to choose from
     this.platforms = Array.isArray(window.appPlatforms) ? window.appPlatforms : [];
     if (this.platforms.length > 1) {
-      this.menuItems.splice(5, 0, {t1: 'PLATFORM', event: {id: 'switchPlatform'}, penColor: choice, t2: 'platform'});
+      this.menuItems.splice(6, 0, {t1: 'PLATFORM', event: {id: 'switchPlatform'}, penColor: choice, t2: 'platform'});
     }
-    // seven items, or eight with PLATFORM, 12 px apart: pixel rows 4-99 at
+    // eight items 15 px apart, or nine with PLATFORM 13 px apart: 120 px at
     // most (initData)
-    var pitch = 12;
+    var pitch = this.menuItems.length > 8 ? 13 : 15;
     this.menuOptions = {
       // the firmware's set (lower case for the player's name), proportional
       fonts: this.app.fonts.cpcFonts8x8Proportional,
       leftMargin: 0,
-      rightMargin: 0,
+      // the bar ends 1 px short of the palm tree's leaves
+      rightMargin: 1,
       topMargin: 0,
-      itemHeight: pitch-1,
+      itemHeight: pitch,
       itemPitch: pitch,
       t1LeftMargin: 3,
-      t1TopMargin: 2,
+      t1TopMargin: pitch > 13 ? 4 : 3,
       t2Width: 96,
       t2RightMargin: 3,
-      t2TopMargin: 2,
+      t2TopMargin: pitch > 13 ? 4 : 3,
       textColor: CPCColor.brightWhite,
       // the bar takes the colour of the selected item's group (selectionBarColor
       // false) and the text goes black on it
@@ -142,23 +145,28 @@ export class MenuModel extends AbstractModel {
       this.sceneryEntity.setFrame(composer.shown());
       this.desktopEntity.addEntity(this.sceneryEntity);
     }
-    // ? the items in the free part of the picture: the picture's columns
-    // 0-23 (the picture begins 32 px into the machine's lines), pixel rows
-    // 4-99
-    this.menuEntity = new MenuEntity(this.desktopEntity, MenuModel.MENU_X, 4, MenuModel.MENU_WIDTH, 96, this.desktopEntity.bkColor, this.menuOptions, this, this.getMenuData);
+    // the items from the picture's top left corner to the leaves and to
+    // the JUNGLE sign (MenuModel.MENU_*), as the ZX version has them
+    this.menuEntity = new MenuEntity(this.desktopEntity, MenuModel.MENU_X, MenuModel.MENU_Y, MenuModel.MENU_WIDTH, MenuModel.MENU_HEIGHT, this.desktopEntity.bkColor, this.menuOptions, this, this.getMenuData);
     this.desktopEntity.addEntity(this.menuEntity);
 
-    // the version under the items, on the picture's row 13; still a button,
-    // because a newer version on the server turns it into UPGRADE !
-    this.versionEntity = new ButtonEntity(this.desktopEntity, this.app.fonts.cpcFonts8x8, MenuModel.MENU_X, MenuModel.VERSION_ROW*8, MenuModel.MENU_WIDTH, 8, 'V'+this.app.version, {id: 'upgradeApp'}, [], CPCColor.brightWhite, CPCColor.black, {align: 'center'});
+    // the version in the menu's font, at the left where the items' text
+    // begins, half way between the items and the green plant; still a
+    // button, because a newer version on the server turns it into UPGRADE !
+    this.versionEntity = new ButtonEntity(this.desktopEntity, this.app.fonts.cpcFonts8x8Proportional, MenuModel.VERSION_X, MenuModel.VERSION_Y, MenuModel.VERSION_WIDTH, 8, 'v'+this.app.version, {id: 'upgradeApp'}, [], CPCColor.white, CPCColor.black, {align: 'left'});
     this.desktopEntity.addEntity(this.versionEntity);
     // suppress the hover/click colors resolved in init(), so the button always
     // looks like plain text
     this.versionEntity.hoverColor = false;
     this.versionEntity.clickColor = false;
     this.checkServerVersion();
-    // the remake's own line on the row below
-    this.remakeEntity = new TextEntity(this.desktopEntity, this.app.fonts.cpcFonts8x8Proportional, MenuModel.MENU_X, (MenuModel.VERSION_ROW+1)*8, MenuModel.MENU_WIDTH, 8, this.app.copyright, CPCColor.brightWhite, false, {align: 'center'});
+    // the version and the remake's line are grey — the machine's `white`,
+    // the half-bright one (operator 2026-12-21)
+    // the remake's own line: up the screen (turned by 90 degrees, read from
+    // the bottom) in the 5x5 font, in the gap left of the palm
+    // tree's trunk; 6 px wide, because the comma hangs one point under the
+    // 5 of the font
+    this.remakeEntity = new TextEntity(this.desktopEntity, this.app.fonts.fonts5x5, MenuModel.REMAKE_X, MenuModel.REMAKE_Y, 6, MenuModel.REMAKE_HEIGHT, MenuModel.REMAKE_TEXT, CPCColor.white, false, {align: 'center', rotation: 90});
     this.desktopEntity.addEntity(this.remakeEntity);
 
     // the flash clock (app.stack.flashState, 330 ms): the blinking cursor of
@@ -195,6 +203,8 @@ export class MenuModel extends AbstractModel {
             return self.app.playerName;
           case 'sounds':
             return self.volumeText(self.app.audioManager.volume.sounds);
+          case 'music':
+            return self.volumeText(self.app.audioManager.volume.music);
           case 'platform':
             return MenuModel.platformLabel(window.appPlatformName);
         }
@@ -245,8 +255,8 @@ export class MenuModel extends AbstractModel {
       this.versionEntity.setText('UPGRADE !');
       this.versionEntity.setPenColor(CPCColor.brightRed);
     } else {
-      this.versionEntity.setText('V'+this.app.version);
-      this.versionEntity.setPenColor(CPCColor.brightWhite);
+      this.versionEntity.setText('v'+this.app.version);
+      this.versionEntity.setPenColor(CPCColor.white);
     }
   } // showVersion
 
@@ -308,6 +318,11 @@ export class MenuModel extends AbstractModel {
         this.openDialog('SOUNDS', (dialog) => new CPCVolumeEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, 'sounds', 'audioBusSoundsLevel', 'volumeSample', this.dialogProperties));
         return true;
 
+      case 'setMusic':
+        // the sample is the first seconds of the title's tune (AudioManager, the bus `music`)
+        this.openDialog('MUSIC', (dialog) => new CPCVolumeEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, 'music', 'audioBusMusicLevel', 'musicSample', this.dialogProperties));
+        return true;
+
       case 'setSettings':
         this.openDialog('SETTINGS', (dialog) => new CPCSettingsEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, this.app.controlsOptions, this.dialogProperties));
         return true;
@@ -364,8 +379,21 @@ export class MenuModel extends AbstractModel {
 } // MenuModel
 
 /** ? where the items are: the left edge and the width in pixels (the picture's columns 0-23 and a bit), and the picture's row of the version */
-MenuModel.MENU_X = 36;
-MenuModel.MENU_WIDTH = 192;
-MenuModel.VERSION_ROW = 13;
+// the items from the picture's top left corner (the picture begins 32 px
+// into the machine's lines) to the palm tree's leaves, which begin at x 234,
+// and down to the JUNGLE sign, whose top is line 120
+MenuModel.MENU_X = 32;
+MenuModel.MENU_Y = 0;
+MenuModel.MENU_WIDTH = 202;
+MenuModel.MENU_HEIGHT = 120;
+/** the version: where the items' text begins (the margin 3), half way between the items and the plant (its top is line 160) */
+MenuModel.VERSION_X = 35;
+MenuModel.VERSION_Y = 136;
+MenuModel.VERSION_WIDTH = 96;
+/** the remake's line up the screen, left of the palm tree's trunk (x 272): the columns 266-271 are empty from line 15 to line 183 */
+MenuModel.REMAKE_TEXT = 'REMAKE BY L. MITRENGA, CC BY-NC-SA';
+MenuModel.REMAKE_X = 266;
+MenuModel.REMAKE_Y = 16;
+MenuModel.REMAKE_HEIGHT = 168;
 /** the versions of the game as the menu names them (R-065) */
 MenuModel.PLATFORM_LABELS = {zx: 'ZX SPECTRUM', cpc: 'AMSTRAD CPC'};

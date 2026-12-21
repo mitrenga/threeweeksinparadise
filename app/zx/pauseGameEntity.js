@@ -28,13 +28,14 @@ export class PauseGameEntity extends AbstractEntity {
     this.menuItems = [
       {t1: 'RESUME GAME', event: {id: 'closePauseGame'}},
       {t1: 'SOUNDS', event: {id: 'changeSoundsState'}},
+      {t1: 'MUSIC', event: {id: 'changeMusicState'}},
       {t1: 'EXIT GAME', event: {id: 'exitGame'}}
     ];
     // the frame all round, the title in its top band
     this.frameWidth = 8;
     // the selection bar keeps the frame's own width from the frame on every
-    // side: the cyan inside is 144 x 56, so 8 px all round and three rows
-    // of 12 px, 14 px apart (8 + 12 + 2 + 12 + 2 + 12 + 8 = 56). itemPitch
+    // side: the cyan inside is 144 x 70, so 8 px all round and four rows
+    // of 12 px, 14 px apart (8 + 12 + 2 + 12 + 2 + 12 + 2 + 12 + 8 = 70). itemPitch
     // has to be set, the menu's own is 16
     this.menuOptions = {
       fonts: this.app.fonts.zxFonts8x8,
@@ -78,6 +79,8 @@ export class PauseGameEntity extends AbstractEntity {
         switch (row) {
           case 1:
             return self.app.muted.sounds ? 'MUTE' : 'ON';
+          case 2:
+            return self.app.muted.music ? 'MUTE' : 'ON';
         }
         break;
 
@@ -115,6 +118,12 @@ export class PauseGameEntity extends AbstractEntity {
       case 'changeSoundsState':
         this.app.muted.sounds = !this.app.muted.sounds;
         this.sendEvent(0, 0, {id: 'muteAudioBus', bus: 'game', muted: this.app.muted.sounds});
+        this.sendEvent(1, 0, {id: 'refreshMenu'});
+        return true;
+
+      case 'changeMusicState':
+        this.app.muted.music = !this.app.muted.music;
+        this.sendEvent(0, 0, {id: 'muteAudioBus', bus: 'gameMusic', muted: this.app.muted.music});
         this.sendEvent(1, 0, {id: 'refreshMenu'});
         return true;
 

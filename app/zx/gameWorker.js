@@ -146,7 +146,8 @@ function reset() {
     // ? the tune of the game is wanted (the original's key 5)
     music: true,
     // the writes of port `$FE` since the last picture: {t, writes: [t,
-    // byte, …]} (GameLogic.beeper)
+    // byte, …], tune: [from, to, …]} (GameLogic.beeper); `tune` says which
+    // places of `writes` are the notes of the game's tune
     beeper: null,
     // the frame being shown is the screen of the end: 'gameOver' or 'solved'
     ending: false,
@@ -162,7 +163,7 @@ function reset() {
     memory: null,
     logic: null,
     // the pictures of a blocking sequence that wait to be shown, a tick
-    // each: {screen, wally, blocking, ms, ending, beeper, beeperT}
+    // each: {screen, wally, blocking, ms, ending, beeper, beeperT, beeperTune}
     pending: [],
     // 'gameOver' or 'solved' when the original left its main loop for an end
     ended: false,
@@ -273,8 +274,9 @@ function picture(blocking, ms) {
   var shown = {screen: state.logic.screen(), wally: state.logic.wallyShown(),
                sprites: state.logic.spritesShown(), scenery: state.logic.sceneryShown(), blocking: blocking,
                ms: ms === undefined ? (blocking ? state.blockingMs : state.passMs) : ms, ending: false,
-               beeper: beeper.writes, beeperT: beeper.t};
+               beeper: beeper.writes, beeperT: beeper.t, beeperTune: beeper.tune};
   beeper.writes = [];
+  beeper.tune = [];
   beeper.t = 0;
   return shown;
 } // picture
@@ -288,6 +290,9 @@ function picture(blocking, ms) {
  */
 function soundBefore(shown, before) {
   if (before && before.beeper.length > 0) {
+    // the places of the tune's writes move with them
+    var moved = before.beeper.length;
+    shown.beeperTune = before.beeperTune.concat(shown.beeperTune.map(function(place) { return place+moved; }));
     for (var i = 0; i < shown.beeper.length; i += 2) {
       before.beeper.push(shown.beeper[i]+before.beeperT, shown.beeper[i+1]);
     }
@@ -345,6 +350,9 @@ function frame(shown) {
     // how long the frame stays (a tick, or its sound when that is longer)
     beeper: shown.beeper,
     beeperT: shown.beeperT,
+    // ? which of the writes are the notes of the game's tune (`$F49C`):
+    // `[from, to, …]`, places in `beeper` — the music has a volume of its own
+    beeperTune: shown.beeperTune,
     holdMs: state.shownMs,
     music: (memory[MUSIC] & 0x80) === 0
   };
@@ -374,6 +382,7 @@ function post() {
     // game's clock, and that keeps the real time
     shown.beeper = [];
     shown.beeperT = 0;
+    shown.beeperTune = [];
     state.shownMs = shown.ms/state.flight.speed;
   }
   state.ending = shown.ending;
@@ -531,7 +540,7 @@ function newGame(initData) {
   var memory = new Uint8Array(0x10000);
   var logic = new GameRules(memory);
   // ★ M6: the sound routines write here what they write to port `$FE`
-  state.beeper = {t: 0, writes: []};
+  state.beeper = {t: 0, writes: [], tune: []};
   logic.beeper = state.beeper;
   logic.loadFont(initData.font);
   DATA_FILES.forEach(function(name) { logic.loadFile(data[name]); });

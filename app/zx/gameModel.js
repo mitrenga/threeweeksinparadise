@@ -91,6 +91,10 @@ export class GameModel extends AbstractModel {
     this.app.audioManager.resetGame();
     this.sendEvent(0, {id: 'openAudioBus', bus: 'game',
                        options: {muted: this.app.muted.sounds}});
+    // ? the notes of the game's tune on a beeper of their own: the menu's
+    // MUSIC sets their volume
+    this.sendEvent(0, {id: 'openAudioBus', bus: 'gameMusic',
+                       options: {muted: this.app.muted.music}});
 
     this.gameAreaEntity = new GameAreaEntity(this.desktopEntity, 0, 0);
     this.desktopEntity.addEntity(this.gameAreaEntity);
@@ -331,7 +335,7 @@ export class GameModel extends AbstractModel {
     }
     this.sendWorkerMessage({id: 'pause'});
     this.sendEvent(0, {id: 'pauseAllAudioBuses'});
-    this.desktopEntity.addModalEntity(new PauseGameEntity(this.desktopEntity, 48, 64, 160, 72, 'PAUSE GAME', 'GameOverModel'));
+    this.desktopEntity.addModalEntity(new PauseGameEntity(this.desktopEntity, 48, 57, 160, 86, 'PAUSE GAME', 'GameOverModel'));
   } // pauseGame
 
   handleWorkerMessage(event) {

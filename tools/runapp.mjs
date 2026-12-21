@@ -106,14 +106,14 @@ app.setModel('MenuModel');
 let menu = app.model;
 check(menu.id == 'MenuModel', 'menu: '+menu.id);
 check(same(Object.values(app.globalData), Object.values(GLOBAL)) || JSON.stringify(app.globalData) == JSON.stringify(GLOBAL), 'global z localStorage');
-check(menu.menuItems.length == 7 && !menu.menuItems.some((item) => item.event.id == 'switchPlatform'), 'jedna platforma: sedm položek bez PLATFORM');
-check(menu.menuItems.map((item) => item.t1).join() == 'START GAME,PLAYER NAME,HALL OF FAME,SOUNDS,SETTINGS,LOAD TAPE,ABOUT GAME', 'položky menu');
-check(menu.menuEntity && menu.menuEntity.menuEntities.length == 7, 'sedm řádků menu');
+check(menu.menuItems.length == 8 && !menu.menuItems.some((item) => item.event.id == 'switchPlatform'), 'jedna platforma: osm položek bez PLATFORM');
+check(menu.menuItems.map((item) => item.t1).join() == 'START GAME,PLAYER NAME,HALL OF FAME,SOUNDS,MUSIC,SETTINGS,LOAD TAPE,ABOUT GAME', 'položky menu');
+check(menu.menuEntity && menu.menuEntity.menuEntities.length == 8, 'osm řádků menu');
 const scenery = new ScreenComposer(SCREEN);
 scenery.sceneryBBA5();
 check(menu.titleEntity && same(menu.titleEntity.videoRAM.bytes, scenery.screen), 'kulisa menu je skladatelova (sceneryBBA5)');
-const lastY = menu.menuEntity.y+menu.menuEntity.itemY(6)+menu.menuEntity.options.itemHeight;
-check(lastY <= MenuModel.VERSION_ROW*8, 'menu končí nad řádkem verze: '+lastY);
+const lastY = menu.menuEntity.y+menu.menuEntity.itemY(7)+menu.menuEntity.options.itemHeight;
+check(lastY <= MenuModel.MENU_HEIGHT && MenuModel.MENU_HEIGHT <= menu.versionEntity.y, 'menu končí nad řádkem verze: '+lastY);
 // pod položkami, verzí a řádkem remaku kulisa nic nemá
 function empty(screen, x0, y0, x1, y1) {
   for (let y = y0; y < y1; y++) {
@@ -125,27 +125,29 @@ function empty(screen, x0, y0, x1, y1) {
 }
 check(empty(scenery.screen, menu.menuEntity.x, menu.menuEntity.y, menu.menuEntity.x+menu.menuEntity.width, menu.menuEntity.y+menu.menuEntity.height), 'pod položkami je kulisa prázdná');
 check(empty(scenery.screen, menu.versionEntity.x, menu.versionEntity.y, menu.versionEntity.x+menu.versionEntity.width, menu.versionEntity.y+8), 'pod verzí je kulisa prázdná');
-check(empty(scenery.screen, menu.remakeEntity.x, menu.remakeEntity.y, menu.remakeEntity.x+menu.remakeEntity.width, menu.remakeEntity.y+8), 'pod řádkem remaku je kulisa prázdná');
+check(empty(scenery.screen, menu.remakeEntity.x, menu.remakeEntity.y, menu.remakeEntity.x+menu.remakeEntity.width, menu.remakeEntity.y+menu.remakeEntity.height), 'pod řádkem remaku je kulisa prázdná');
 // se dvěma platformami přibude PLATFORM
 window.appPlatforms = ['zx', 'cpc'];
 const two = new MenuModel(app, 'showAbout');
-check(two.menuItems.length == 8 && two.menuItems[5].event.id == 'switchPlatform' && two.getMenuData(two, 't2', 5) == 'ZX SPECTRUM', 'dvě platformy: PLATFORM je šestá z osmi');
+check(two.menuItems.length == 9 && two.menuItems[6].event.id == 'switchPlatform' && two.getMenuData(two, 't2', 6) == 'ZX SPECTRUM', 'dvě platformy: PLATFORM je sedmá z devíti');
 check(two.menuItems[two.menuOptions.selection].event.id == 'showAbout', 'výběr podle události položky');
-check(two.menuOptions.itemPitch*8 <= 80, 'osm položek se vejde nad verzi');
+check(two.menuOptions.itemPitch*9 <= MenuModel.MENU_HEIGHT && menu.menuOptions.itemPitch*8 <= MenuModel.MENU_HEIGHT, 'osm i devět položek se vejde do menu');
+check(menu.versionEntity.x == menu.menuEntity.x+menu.menuOptions.leftMargin+menu.menuOptions.t1LeftMargin && menu.versionEntity.fonts === menu.menuOptions.fonts, 'verze začíná, kde text položek, a má font menu');
+check(menu.getMenuData(menu, 't2', 4) == menu.volumeText(app.audioManager.volume.music), 'MUSIC ukazuje hlasitost hudby');
 window.appPlatforms = ['zx'];
 
 const pump = (ms) => { app.now += ms || 10; app.model.loopModel(app.now); };
 // --- dialogy
-for (const [event, id] of [['setSounds', 'ZXVolumeEntity'], ['setSettings', 'ZXSettingsEntity'], ['setPlayerName', 'ZXPlayerNameEntity']]) {
+for (const [event, id] of [['setSounds', 'ZXVolumeEntity'], ['setMusic', 'ZXVolumeEntity'], ['setSettings', 'ZXSettingsEntity'], ['setPlayerName', 'ZXPlayerNameEntity']]) {
   let failed = false;
   try { menu.handleEvent({id: event}); } catch (e) { failed = e; }
   const d = menu.desktopEntity.modalEntity;
   check(!failed && d && d.contentEntity && d.contentEntity.id == id, event+' otevře '+id+(failed ? ': '+failed.stack.split('\n').slice(0, 3).join(' | ') : ' ('+(d && d.contentEntity && d.contentEntity.id)+')'));
   check(menu.titleEntity.hide === true && menu.menuEntity.hide === true && menu.remakeEntity.hide === true, event+': kulisa a položky pod dialogem schované');
-  check(menu.versionEntity.text == '©1986 Mikro-Gen' || menu.versionEntity.getText && menu.versionEntity.getText() == '©1986 Mikro-Gen', event+': řádek originálu');
+  check(menu.versionEntity.hide === true && menu.copyrightEntity.hide === false && menu.copyrightEntity.text == '©1986 Mikro-Gen', event+': místo verze řádek originálu');
   if (d) { d.close(); }
   pump();
-  check(!menu.desktopEntity.modalEntity && menu.dialogEntity === null && menu.titleEntity.hide === false && menu.menuEntity.hide === false, event+': zavřeno, kulisa zpět');
+  check(!menu.desktopEntity.modalEntity && menu.dialogEntity === null && menu.titleEntity.hide === false && menu.menuEntity.hide === false && menu.versionEntity.hide === false && menu.copyrightEntity.hide === true, event+': zavřeno, kulisa a verze zpět');
 }
 app.playerName = '';
 menu.handleEvent({id: 'startGame'});
@@ -217,7 +219,7 @@ check(app.model === main, 'úvod po animaci čeká na klávesu');
   // zvuk úvodu: 36 cvaknutí v časech fází, pomlka hudby, kolo hudby dokola
   const am = app.audioManager;
   const clicks = heardIntro.filter((item) => item[2] == 'introClick');
-  check(heardIntro.every((item) => item[1] == 'title'), 'zvuk úvodu jde sběrnicí title');
+  check(heardIntro.every((item) => item[1] == (item[2] == 'introClick' ? 'title' : 'music')), 'cvakání úvodu jde sběrnicí title, hudba sběrnicí music');
   check(clicks.length == 36 && clicks.every((item, i) => Math.abs(item[0]-start-times[i]) <= 2), 'úvod: po každé z 36 fází efekt 7, je jich '+clicks.length);
   const rest = heardIntro.find((item) => item[2] == 'titleRest'), tune = heardIntro.find((item) => item[2] == 'titleTune');
   check(rest && Math.abs(rest[0]-start-times[35]-ScreenLayout.TITLE_LAST_MS) <= 2, 'úvod: hudba začíná '+ScreenLayout.TITLE_LAST_MS+' ms po poslední fázi');
@@ -232,6 +234,15 @@ check(app.model === main, 'úvod po animaci čeká na klávesu');
   for (const value of round.samples) { peak = Math.max(peak, Math.abs(value)); mean += value; }
   check(peak > 0.3 && peak <= 1 && Math.abs(mean/round.samples.length) < 0.01, 'vzorky hudby: výkmit '+peak.toFixed(2)+', střed '+(mean/round.samples.length).toFixed(4));
   check(am.audioData('title', 'cosi', false) === false, 'neznámý zvuk sběrnice title není');
+  // hlasitost hudby: vlastní posuvník, sběrnice music / tune128 / gameMusic
+  const sample = am.audioData('music', 'musicSample', false);
+  check(sample && sample.samples.length/rate > 1.5 && sample.samples.length/rate < 6 && same(Buffer.from(sample.samples.buffer, 0, 4000), Buffer.from(round.samples.buffer, 0, 4000)),
+        'ukázka MUSIC je začátek kola hudby: '+(sample ? (sample.samples.length/rate).toFixed(2) : '?')+' s');
+  const kept = [am.volume.sounds, am.volume.music];
+  am.volume.sounds = 3; am.volume.music = 8;
+  check(['music', 'tune128', 'gameMusic'].every((bus) => am.busVolume(bus) === am.volumeLevel(8)) && ['title', 'game', 'sounds'].every((bus) => am.busVolume(bus) === am.volumeLevel(3)),
+        'hlasitost: music, tune128 a gameMusic podle MUSIC, ostatní podle SOUNDS');
+  [am.volume.sounds, am.volume.music] = kept;
 }
 main.handleEvent({id: 'keyPress', key: 'Escape'});
 check(app.model.id == 'MenuModel', 'úvod: Escape zpět do menu');
@@ -374,6 +385,12 @@ check(game.borderEntity.bkColor === ZXColor.color(5) && ZXColor.color(5) !== ZXC
   check(chip.length == 2, 'snímek bez zvuku do čipu nic neposílá');
   frame({pass: 6, clock: 400, beeper: [5, 0x10], beeperT: 100});
   check(chip.length == 3 && chip[2][1].writes[0][0] === 5, 'po tichu jde zvuk zase od místa snímku');
+  frame({pass: 7, clock: 480, beeper: [5, 0x10, 90, 0x00, 200, 0x10, 300, 0x00, 400, 0x10], beeperT: 500, beeperTune: [2, 6]});
+  check(chip.length == 5 && chip[3][0] == 'game' && JSON.stringify(chip[3][1].writes) == JSON.stringify([[5, 0, 0x10], [300, 0, 0x00], [400, 0, 0x10]])
+        && chip[4][0] == 'gameMusic' && chip[4][1].frame === 480 && JSON.stringify(chip[4][1].writes) == JSON.stringify([[90, 0, 0x00], [200, 0, 0x10]]),
+        'noty hudby (beeperTune) jdou sběrnicí gameMusic, ostatní zápisy sběrnicí game');
+  frame({pass: 8, clock: 560, beeper: [5, 0x10, 90, 0x00], beeperT: 100, beeperTune: [0, 4]});
+  check(chip.length == 6 && chip[5][0] == 'gameMusic', 'snímek jen s hudbou do sběrnice game nic neposílá');
   am.writeChip = write;
   check(JSON.stringify(Object.keys(am.constructor.GAME_OPTIONS).sort()) == JSON.stringify(['chip', 'chipSource', 'clock', 'gain', 'latency', 'lines', 'maxLead', 'rate'])
         && am.constructor.GAME_OPTIONS.chip == 'Beeper' && am.constructor.GAME_OPTIONS.rate*am.constructor.GAME_OPTIONS.lines == 3500000,
@@ -413,6 +430,11 @@ posted.length = 0;
 game.handleEvent({id: 'keyPress', key: 'Escape'});
 const pause = game.desktopEntity.modalEntity;
 check(pause && pause.id == 'PauseGameEntity' && posted[0].id == 'pause', 'Escape: panel pauzy a worker stojí');
+check(pause.menuItems.map((item) => item.t1).join() == 'RESUME GAME,SOUNDS,MUSIC,EXIT GAME' && pause.getMenuData(pause, 't2', 2) == 'ON', 'pauza má SOUNDS a MUSIC');
+pause.handleEvent({id: 'changeMusicState'});
+check(app.muted.music === true && app.muted.sounds === false && pause.getMenuData(pause, 't2', 2) == 'MUTE', 'MUSIC v pauze ztlumí jen hudbu');
+pause.handleEvent({id: 'changeMusicState'});
+check(app.muted.music === false, 'MUSIC v pauze hudbu zase pustí');
 pause.handleEvent({id: 'exitGame'});
 check(app.model.id == 'GameOverModel' && posted.some((m) => m.id == 'reset'), 'EXIT GAME: konec hry a reset workeru');
 check(app.gameResult === null, 'EXIT GAME: hra bez výsledku');
@@ -543,14 +565,14 @@ check(app.model.id == 'MenuModel', 'úvod po kazetě sám do menu');
   app.displayOptions.colours = 'no clash';
   const tuned48 = 16550+ScreenLayout.TITLE_LAST_MS+am.titleMs('titleRest')+am.titleMs('titleTune');
   check(app.model.id == 'MenuModel' && Math.abs(app.now-since-tuned48) < 100, 'úvod po kazetě s COLOURS: ORIGINAL trvá animaci a jedno kolo hudby 48K: '+(app.now-since)+', má '+Math.round(tuned48));
-  // se zvukem na nule po animaci jen 4 s
-  const level = am.volume.sounds;
-  am.volume.sounds = 0;
+  // s hudbou na nule po animaci jen 4 s
+  const level = am.volume.music;
+  am.volume.music = 0;
   app.setModel('TapeTitleModel');
   const silent = app.model, from = app.now;
   while (app.model === silent && app.now-from < 40000) { pump(10); }
-  am.volume.sounds = level;
-  check(app.model.id == 'MenuModel' && Math.abs(app.now-from-(16550+ScreenLayout.TITLE_LAST_MS+4000)) < 100, 'úvod po kazetě bez zvuku: animace a 4 s: '+(app.now-from));
+  am.volume.music = level;
+  check(app.model.id == 'MenuModel' && Math.abs(app.now-from-(16550+ScreenLayout.TITLE_LAST_MS+4000)) < 100, 'úvod po kazetě s hudbou na nule: animace a 4 s: '+(app.now-from));
 }
 // bez zvuku (sběrnice nic nehraje): záložní časovače kazetu dovedou do konce
 tapeRun((tape) => {
