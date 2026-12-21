@@ -99,7 +99,8 @@ export class HallOfFameModel extends AbstractModel {
     // dialog: the font's height plus 8, the text 4 px down, 2 px over the
     // bottom edge
     var buttonHeight = fonts.charsHeight+8;
-    this.tableEntity.addEntity(new ButtonEntity(this.tableEntity, fonts, w-52, h-buttonHeight-2, 52, buttonHeight, 'CLOSE', {id: 'closeHallOfFame'}, ['Enter', 'Escape', ' ', 'GamepadOK', 'GamepadExit'], CPCColor.brightWhite, CPCColor.blue, {align: 'center', topMargin: Math.floor((buttonHeight-fonts.charsHeight)/2)}));
+    // CLOSE as the dialogs have it (SETTINGS): the theme's colours
+    this.tableEntity.addEntity(new ButtonEntity(this.tableEntity, fonts, w-52, h-buttonHeight-2, 52, buttonHeight, 'CLOSE', {id: 'closeHallOfFame'}, ['Enter', 'Escape', ' ', 'GamepadOK', 'GamepadExit'], this.app.dialogProperties.theme.buttonPenColor, this.app.dialogProperties.theme.closeButtonColor, {align: 'center', topMargin: Math.floor((buttonHeight-fonts.charsHeight)/2)}));
 
     if (navigator.onLine) {
       this.fetchData('hallOfFame.db', false, {});

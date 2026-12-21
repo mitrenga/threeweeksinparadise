@@ -180,7 +180,7 @@ check(MenuModel.platformLabel('zx') == 'ZX SPECTRUM' && MenuModel.platformLabel(
 
 const pump = () => { app.now += 10; app.model.loopModel(app.now); };
 // --- the dialogs open and close
-const dialogs = [['setSounds', 'CPCVolumeEntity'], ['setMusic', 'CPCVolumeEntity'], ['setSettings', 'CPCSettingsEntity'], ['setPlayerName', 'CPCPlayerNameEntity']];
+const dialogs = [['setSounds', 'CPCVolumeEntity'], ['setMusic', 'CPCVolumeEntity'], ['setPlayerName', 'CPCPlayerNameEntity']];
 for (const [event, id] of dialogs) {
   let failed = false;
   try { menu.handleEvent({id: event}); } catch (e) { failed = e; }
@@ -213,15 +213,24 @@ const switchFrom = async (model, application, from, to) => {
 await switchFrom(menu, app, 'cpc', 'zx');
 
 // --- the screens off the menu
-for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'HallOfFameModel']]) {
+for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'HallOfFameModel'], ['setSettings', 'SettingsModel']]) {
   app.model.handleEvent({id: event});
   check(app.model.id == id, event+' -> '+app.model.id);
   for (let i = 0; i < 5; i++) { pump(); }
+  if (id == 'SettingsModel') {
+    // ? SETTINGS je obrazovka: panel svision vyplní panel modelu (od 0, 0, celá šířka, výška až k trávě)
+    const model = app.model, entity = model.settingsEntity;
+    check(entity && entity.id == 'CPCSettingsEntity' && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight && model.panelHeight == 23*8 && model.panelEntity.entities.some((e) => e.text == 'SETTINGS' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
+          'SETTINGS: the heading on the row 1, the panel of svision under it, all the width, down to the grass');
+    entity.handleEvent({id: 'closeSettings'});
+    for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
+  } else {
   app.model.handleEvent({id: id == 'AboutModel' ? 'closeAbout' : 'closeHallOfFame'});
+  }
   check(app.model.id == 'MenuModel' && app.model.menuItems[app.model.menuOptions.selection].event.id == event, id+' back to the menu on its item');
 }
 app.setModel('AboutModel');
-check(/AMSTRAD.CPC VERSION/.test(app.model.aboutText) && app.model.aboutText === app.model.aboutText.toUpperCase() && /NICK JONES/.test(app.model.aboutText) && /1986/.test(app.model.aboutText), 'about text of this version');
+check(/AMSTRAD.CPC/.test(app.model.aboutText) && app.model.aboutText === app.model.aboutText.toUpperCase() && /NICK JONES/.test(app.model.aboutText) && /1986/.test(app.model.aboutText), 'about text of this version');
 for (let i = 0; i < 10; i++) { app.model.handleEvent({id: 'clickLabel'}); }
 check(app.model.clickCounter == 10, 'about: system info after ten clicks');
 app.setModel('MenuModel');

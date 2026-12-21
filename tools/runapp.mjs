@@ -111,7 +111,7 @@ check(menu.menuItems.map((item) => item.t1).join() == 'START GAME,PLAYER NAME,HA
 check(menu.menuEntity && menu.menuEntity.menuEntities.length == 8, 'osm řádků menu');
 const scenery = new ScreenComposer(SCREEN);
 scenery.sceneryBBA5();
-check(menu.titleEntity && same(menu.titleEntity.videoRAM.bytes, scenery.screen), 'kulisa menu je skladatelova (sceneryBBA5)');
+check(menu.sceneryEntity && same(menu.sceneryEntity.videoRAM.bytes, scenery.screen), 'kulisa menu je skladatelova (sceneryBBA5)');
 const lastY = menu.menuEntity.y+menu.menuEntity.itemY(7)+menu.menuEntity.options.itemHeight;
 check(lastY <= MenuModel.MENU_HEIGHT && MenuModel.MENU_HEIGHT <= menu.versionEntity.y, 'menu končí nad řádkem verze: '+lastY);
 // pod položkami, verzí a řádkem remaku kulisa nic nemá
@@ -138,16 +138,16 @@ window.appPlatforms = ['zx'];
 
 const pump = (ms) => { app.now += ms || 10; app.model.loopModel(app.now); };
 // --- dialogy
-for (const [event, id] of [['setSounds', 'ZXVolumeEntity'], ['setMusic', 'ZXVolumeEntity'], ['setSettings', 'ZXSettingsEntity'], ['setPlayerName', 'ZXPlayerNameEntity']]) {
+for (const [event, id] of [['setSounds', 'ZXVolumeEntity'], ['setMusic', 'ZXVolumeEntity'], ['setPlayerName', 'ZXPlayerNameEntity']]) {
   let failed = false;
   try { menu.handleEvent({id: event}); } catch (e) { failed = e; }
   const d = menu.desktopEntity.modalEntity;
   check(!failed && d && d.contentEntity && d.contentEntity.id == id, event+' otevře '+id+(failed ? ': '+failed.stack.split('\n').slice(0, 3).join(' | ') : ' ('+(d && d.contentEntity && d.contentEntity.id)+')'));
-  check(menu.titleEntity.hide === true && menu.menuEntity.hide === true && menu.remakeEntity.hide === true, event+': kulisa a položky pod dialogem schované');
+  check(menu.sceneryEntity.hide === true && menu.menuEntity.hide === true && menu.remakeEntity.hide === true, event+': kulisa a položky pod dialogem schované');
   check(menu.versionEntity.hide === true && menu.copyrightEntity.hide === false && menu.copyrightEntity.text == '©1986 Mikro-Gen', event+': místo verze řádek originálu');
   if (d) { d.close(); }
   pump();
-  check(!menu.desktopEntity.modalEntity && menu.dialogEntity === null && menu.titleEntity.hide === false && menu.menuEntity.hide === false && menu.versionEntity.hide === false && menu.copyrightEntity.hide === true, event+': zavřeno, kulisa a verze zpět');
+  check(!menu.desktopEntity.modalEntity && menu.dialogEntity === null && menu.sceneryEntity.hide === false && menu.menuEntity.hide === false && menu.versionEntity.hide === false && menu.copyrightEntity.hide === true, event+': zavřeno, kulisa a verze zpět');
 }
 app.playerName = '';
 menu.handleEvent({id: 'startGame'});
@@ -162,11 +162,20 @@ wait.close(); pump();
 app.inputEventsManager.needEventForAudio = () => false;
 
 // --- obrazovky z menu
-for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'HallOfFameModel']]) {
+for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'HallOfFameModel'], ['setSettings', 'SettingsModel']]) {
   app.model.handleEvent({id: event});
   check(app.model.id == id, event+' -> '+app.model.id);
   pump();
+  if (id == 'SettingsModel') {
+    // ? SETTINGS je obrazovka: panel svision vyplní panel modelu (od 0, 0, celá šířka, výška až k trávě)
+    const model = app.model, entity = model.settingsEntity;
+    check(entity && entity.id == 'ZXSettingsEntity' && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight && model.panelHeight == 23*8 && model.panelEntity.entities.some((e) => e.text == 'SETTINGS' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
+          'SETTINGS: nadpis na řádku 1, panel svision pod ním přes celou šířku až k trávě');
+    entity.handleEvent({id: 'closeSettings'});
+    for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
+  } else {
   app.model.handleEvent({id: id == 'AboutModel' ? 'closeAbout' : 'closeHallOfFame'});
+  }
   check(app.model.id == 'MenuModel' && app.model.menuItems[app.model.menuOptions.selection].event.id == event, id+' zpět do menu na svou položku');
 }
 

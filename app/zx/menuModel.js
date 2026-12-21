@@ -1,7 +1,4 @@
-const { AbstractModel } = await import('../svision/js/abstractModel.js?ver='+window.srcVersion);
-const { BorderEntity } = await import('./borderEntity.js?ver='+window.srcVersion);
-const { ScreenComposer } = await import('./screenComposer.js?ver='+window.srcVersion);
-const { ZXVideoRAMEntity } = await import('../svision/js/platform/canvas2D/zx/zxVideoRAMEntity.js?ver='+window.srcVersion);
+const { SceneryModel } = await import('./sceneryModel.js?ver='+window.srcVersion);
 const { TextEntity } = await import('../svision/js/platform/canvas2D/textEntity.js?ver='+window.srcVersion);
 const { ButtonEntity } = await import('../svision/js/platform/canvas2D/buttonEntity.js?ver='+window.srcVersion);
 const { MenuEntity } = await import('../svision/js/platform/canvas2D/menuEntity.js?ver='+window.srcVersion);
@@ -42,7 +39,7 @@ const { DialogTheme } = await import('../svision/js/platform/canvas2D/dialogs/di
  * sound go through ZXWaitForAudioEventEntity first when the browser wants a
  * user gesture.
  */
-export class MenuModel extends AbstractModel {
+export class MenuModel extends SceneryModel {
 
   constructor(app, selectionItem) {
     super(app);
@@ -102,6 +99,27 @@ export class MenuModel extends AbstractModel {
       // the item with that event, or the first
       selection: Math.max(0, this.menuItems.findIndex((item) => item.event.id === selectionItem))
     };
+    // the look of the dialogs (MenuModel.dialogs): dialogProperties, settingsProperties, soundsProperties, playerNameProperties
+    Object.assign(this, MenuModel.dialogs());
+
+    this.subtitleEntity = null;
+    this.versionEntity = null;
+    this.copyrightEntity = null;
+    this.remakeEntity = null;
+    this.menuEntity = null;
+    this.newVersionAvailable = false;
+    // the window of the dialog open from the menu (openDialog), while it lasts
+    this.dialogEntity = null;
+    this.gameInfoEntity = null;
+  } // constructor
+
+  /**
+   * The properties of the dialogs of the menu — and of the screens that took
+   * their place (SettingsModel).
+   * @returns {Object} `{dialogProperties, settingsProperties, soundsProperties, playerNameProperties}`.
+   */
+  static dialogs() {
+    var p = {};
     // the dialogs opened from the menu: a black window with the title in
     // bright red over the black screen. The contents come from svision and are
     // laid out for 200 x 124 px; the window has no frame, only the title bar,
@@ -110,7 +128,7 @@ export class MenuModel extends AbstractModel {
     // height. It fills cells 4-27 in width and has the title on the row of
     // the menu's first item (y 42), with the bottom edge at 168. What is not set here is the default of
     // ZXDialogProperties (the look of Manic Miner)
-    this.dialogProperties = ZXDialogProperties.merge({
+    p.dialogProperties = ZXDialogProperties.merge({
       x: 32,
       y: 42,
       width: 192,
@@ -178,7 +196,7 @@ export class MenuModel extends AbstractModel {
     // (24-176), so that the title is where the hall of fame and the about
     // screen have their heading and the bottom buttons end at 174, as their
     // buttons do
-    this.settingsProperties = DialogTheme.mergeDeep(this.dialogProperties, {
+    p.settingsProperties = DialogTheme.mergeDeep(p.dialogProperties, {
       y: 24,
       height: 152,
       // and the settings window all the width of the desktop
@@ -208,7 +226,7 @@ export class MenuModel extends AbstractModel {
     // the volume dialog: rows 3-22 as well, its labels in the proportional
     // ROM font too, and the window 240 px wide (8-248) instead of 192, because
     // CHANGE VOLUME FOR GAME SOUNDS is 226 px in that font
-    this.soundsProperties = DialogTheme.mergeDeep(this.dialogProperties, {
+    p.soundsProperties = DialogTheme.mergeDeep(p.dialogProperties, {
       y: 24,
       height: 152,
       x: 8,
@@ -225,7 +243,7 @@ export class MenuModel extends AbstractModel {
     // moved 5 px down to stay where the window of 34-176 had them. A plain
     // deep merge over the menu's properties: ZXDialogProperties.merge would
     // fill them in from the ZX defaults again (the yellow window of Manic Miner)
-    this.playerNameProperties = DialogTheme.mergeDeep(this.dialogProperties, {
+    p.playerNameProperties = DialogTheme.mergeDeep(p.dialogProperties, {
       y: 24,
       height: 152,
       theme: {
@@ -234,59 +252,27 @@ export class MenuModel extends AbstractModel {
         keyboardButtonsShiftColor: ZXColor.brightYellow
       }
     });
-
-    this.titleEntity = null;
-    this.subtitleEntity = null;
-    this.versionEntity = null;
-    this.copyrightEntity = null;
-    this.remakeEntity = null;
-    this.menuEntity = null;
-    this.newVersionAvailable = false;
-    // the window of the dialog open from the menu (openDialog), while it lasts
-    this.dialogEntity = null;
-    this.gameInfoEntity = null;
-  } // constructor
-
-  newBorderEntity() {
-    return new BorderEntity(false, false);
-  } // newBorderEntity
+    return p;
+  } // dialogs
 
   init() {
     super.init();
-
-    // ★ the original's menu is on black, border and paper (`$A4C9`)
-    this.borderEntity.bkColor = ZXColor.black;
-    this.desktopEntity.bkColor = ZXColor.black;
-
-    // the data files: at once from localStorage, or from the server when
-    // they are missing there (R-062)
-    this.loadDataFiles(['zx/screen'], (files, error) => this.initData(files, error));
 
     this.sendEvent(0, {id: 'closeAllAudioBuses'});
   } // init
 
   /**
-   * The part of init() that needs the data files. Runs inside init() when
-   * they are in localStorage, later when they had to come from the server.
-   * @param {Object|null} files - The data files, or null.
-   * @param {Error} [error] - Why they are missing.
+   * ★ The whole scenery of the original's menu (`$BBA5`): besides the palm
+   * and the grass of SceneryModel the jungle on rows 15-23 — the entries 0-7 of the table `$BA4F`.
    */
-  initData(files, error) {
-    if (this.app.model !== this) {
-      return;
-    }
-    if (!files) {
-      this.app.showErrorMessage(error ? error.message : 'Game data could not be loaded.', 'restart');
-    }
-    // ★ the scenery of the original's menu (`$BBA5`, the table `$BA4F`):
-    // the palm tree in columns 30-31 and the jungle on rows 15-23
-    if (files && files['zx/screen']) {
-      var composer = new ScreenComposer(files['zx/screen']);
-      composer.sceneryBBA5();
-      this.titleEntity = new ZXVideoRAMEntity(this.desktopEntity, 0, 0);
-      this.titleEntity.restore(composer.screen);
-      this.desktopEntity.addEntity(this.titleEntity);
-    }
+  moreScenery() {
+    return MenuModel.SCENERY;
+  } // moreScenery
+
+  /**
+   * The menu's own objects over the scenery, on the desktop (no panel).
+   */
+  initScreen() {
     // ★ the original's items are on rows 2-12; the remake's fill the screen
     // from its top left corner: 200 px wide — up to the palm tree's leaves,
     // which begin at x 201 — and 120 high, down to the JUNGLE sign, whose
@@ -319,14 +305,7 @@ export class MenuModel extends AbstractModel {
     // one point under the 5 of the font
     this.remakeEntity = new TextEntity(this.desktopEntity, this.app.fonts.fonts5x5, MenuModel.REMAKE_X, MenuModel.REMAKE_Y, 6, MenuModel.REMAKE_HEIGHT, MenuModel.REMAKE_TEXT, ZXColor.white, false, {align: 'center', rotation: 90});
     this.desktopEntity.addEntity(this.remakeEntity);
-
-    // the flash clock of the ZX attributes (app.stack.flashState, 330 ms like
-    // the ROM's 16 frames): the blinking cursor of the remap dialog and of the
-    // player name input reads it, so the menu has to keep it going like every
-    // other model
-    this.app.stack.flashState = false;
-    this.sendEvent(330, {id: 'changeFlashState'});
-  } // initData
+  } // initScreen
 
 
   checkServerVersion() {
@@ -406,8 +385,8 @@ export class MenuModel extends AbstractModel {
     this.remakeEntity.hide = true;
     // the dialogs would cut the scenery and the items in pieces, so both
     // go away with them: a dialog is on a black screen
-    if (this.titleEntity) {
-      this.titleEntity.hide = true;
+    if (this.sceneryEntity) {
+      this.sceneryEntity.hide = true;
     }
     this.menuEntity.hide = true;
   } // openDialog
@@ -420,8 +399,8 @@ export class MenuModel extends AbstractModel {
     this.versionEntity.hide = false;
     this.copyrightEntity.hide = true;
     this.remakeEntity.hide = false;
-    if (this.titleEntity) {
-      this.titleEntity.hide = false;
+    if (this.sceneryEntity) {
+      this.sceneryEntity.hide = false;
     }
     this.menuEntity.hide = false;
     if (this.newVersionAvailable) {
@@ -493,7 +472,8 @@ export class MenuModel extends AbstractModel {
         return true;
 
       case 'setSettings':
-        this.openDialog('SETTINGS', (dialog) => new ZXSettingsEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, this.app.controlsOptions, this.settingsProperties), this.settingsProperties);
+        // a screen of its own (SettingsModel)
+        this.app.setModel('SettingsModel');
         return true;
 
       case 'startTapeLoading':
@@ -527,27 +507,17 @@ export class MenuModel extends AbstractModel {
         }
         return true;
 
-      case 'changeFlashState':
-        this.app.stack.flashState = !this.app.stack.flashState;
-        this.sendEvent(330, {id: 'changeFlashState'});
-        return true;
     }
 
     return false;
   } // handleEvent
 
-  loopModel(timestamp) {
-    super.loopModel(timestamp);
-
-    if (this.desktopEntity.modalEntity) {
-      this.desktopEntity.modalEntity.loopEntity(timestamp);
-    } else if (this.menuEntity) {
+  loopScreen(timestamp) {
+    if (this.menuEntity) {
       // a player's name too long for its column ping-pongs
       this.menuEntity.loopEntity(timestamp);
     }
-
-    this.drawModel();
-  } // loopModel
+  } // loopScreen
 
   /**
    * The version the item SWITCH TO goes to: the next one in the server's
@@ -585,5 +555,8 @@ MenuModel.REMAKE_Y = 16;
 MenuModel.REMAKE_HEIGHT = 168;
 /** the versions of the game as the menu names them (R-065) */
 MenuModel.PLATFORM_LABELS = {zx: 'ZX SPECTRUM', cpc: 'AMSTRAD CPC'};
+
+/** ★ the scenery besides the palm and the grass (ScreenComposer.PALM_AND_GRASS) */
+MenuModel.SCENERY = [0, 1, 2, 3, 4, 5, 6, 7];
 
 export default MenuModel;

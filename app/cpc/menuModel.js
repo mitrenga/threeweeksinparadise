@@ -1,5 +1,4 @@
-const { AbstractModel } = await import('../svision/js/abstractModel.js?ver='+window.srcVersion);
-const { BorderEntity } = await import('./borderEntity.js?ver='+window.srcVersion);
+const { SceneryModel } = await import('./sceneryModel.js?ver='+window.srcVersion);
 const { TextEntity } = await import('../svision/js/platform/canvas2D/textEntity.js?ver='+window.srcVersion);
 const { ButtonEntity } = await import('../svision/js/platform/canvas2D/buttonEntity.js?ver='+window.srcVersion);
 const { MenuEntity } = await import('../svision/js/platform/canvas2D/menuEntity.js?ver='+window.srcVersion);
@@ -8,8 +7,6 @@ const { CPCVolumeEntity } = await import('../svision/js/platform/canvas2D/cpc/cp
 const { CPCSettingsEntity } = await import('../svision/js/platform/canvas2D/cpc/cpcSettingsEntity.js?ver='+window.srcVersion);
 const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.js?ver='+window.srcVersion);
 const { CPCDialogProperties } = await import('../svision/js/platform/canvas2D/cpc/cpcDialogProperties.js?ver='+window.srcVersion);
-const { ScreenComposer } = await import('./screenComposer.js?ver='+window.srcVersion);
-const { GameAreaEntity } = await import('./gameAreaEntity.js?ver='+window.srcVersion);
 const { DialogEntity } = await import('../svision/js/platform/canvas2D/dialogs/dialogEntity.js?ver='+window.srcVersion);
 const { WaitForAudioEventEntity } = await import('../svision/js/platform/canvas2D/dialogs/waitForAudioEventEntity.js?ver='+window.srcVersion);
 const { VolumeControl } = await import('../svision/js/platform/canvas2D/dialogs/volumeControl.js?ver='+window.srcVersion);
@@ -37,7 +34,7 @@ const { VolumeControl } = await import('../svision/js/platform/canvas2D/dialogs/
  *
  * The menu itself never touches the audio buses (R-024).
  */
-export class MenuModel extends AbstractModel {
+export class MenuModel extends SceneryModel {
 
   constructor(app, selectionItem) {
     super(app);
@@ -106,47 +103,24 @@ export class MenuModel extends AbstractModel {
     this.dialogEntity = null;
   } // constructor
 
-  newBorderEntity() {
-    return new BorderEntity(false, false);
-  } // newBorderEntity
-
   init() {
     super.init();
-
-    // ★ the paper and the border of the original's title: black
-    this.borderEntity.bkColor = CPCColor.black;
-    this.desktopEntity.bkColor = CPCColor.black;
-
-    // the data files: at once from localStorage, or from the server when
-    // they are missing there (R-062)
-    this.loadDataFiles(['cpc/screen'], (files, error) => this.initData(files, error));
 
     this.sendEvent(0, {id: 'closeAllAudioBuses'});
   } // init
 
   /**
-   * The part of init() that needs the data files. Runs inside init() when
-   * they are in localStorage, later when they had to come from the server.
-   * @param {Object|null} files - The data files, or null.
-   * @param {Error} [error] - Why they are missing.
+   * ★ The whole scenery of the original's title (`$305A`): besides the palm
+   * and the grass of SceneryModel the sign, the lion and the plants from the row 15 — the entries 0-6 of the table `$2EFE`.
    */
-  initData(files, error) {
-    if (this.app.model !== this) {
-      return;
-    }
-    if (!files) {
-      this.app.showErrorMessage(error ? error.message : 'Game data could not be loaded.', 'restart');
-    }
-    // ★ the scenery of the original's title (`$305A`, the table `$2EFE`):
-    // the palm tree in the columns 30-31 with its leaves from the column
-    // 25 on the rows 0-2, the sign, the lion and the grass from the row 15
-    if (files && files['cpc/screen']) {
-      var composer = new ScreenComposer(files['cpc/screen']);
-      composer.scenery305A();
-      this.sceneryEntity = new GameAreaEntity(this.desktopEntity, 0, 0);
-      this.sceneryEntity.setFrame(composer.shown());
-      this.desktopEntity.addEntity(this.sceneryEntity);
-    }
+  moreScenery() {
+    return MenuModel.SCENERY;
+  } // moreScenery
+
+  /**
+   * The menu's own objects over the scenery, on the desktop (no panel).
+   */
+  initScreen() {
     // the items from the picture's top left corner to the leaves and to
     // the JUNGLE sign (MenuModel.MENU_*), as the ZX version has them
     this.menuEntity = new MenuEntity(this.desktopEntity, MenuModel.MENU_X, MenuModel.MENU_Y, MenuModel.MENU_WIDTH, MenuModel.MENU_HEIGHT, this.desktopEntity.bkColor, this.menuOptions, this, this.getMenuData);
@@ -170,13 +144,7 @@ export class MenuModel extends AbstractModel {
     // 5 of the font
     this.remakeEntity = new TextEntity(this.desktopEntity, this.app.fonts.fonts5x5, MenuModel.REMAKE_X, MenuModel.REMAKE_Y, 6, MenuModel.REMAKE_HEIGHT, MenuModel.REMAKE_TEXT, CPCColor.white, false, {align: 'center', rotation: 90});
     this.desktopEntity.addEntity(this.remakeEntity);
-
-    // the flash clock (app.stack.flashState, 330 ms): the blinking cursor of
-    // the remap dialog and of the player name input reads it, so the menu
-    // has to keep it going like every other model
-    this.app.stack.flashState = false;
-    this.sendEvent(330, {id: 'changeFlashState'});
-  } // initData
+  } // initScreen
 
   checkServerVersion() {
     var receiver = {
@@ -324,7 +292,8 @@ export class MenuModel extends AbstractModel {
         return true;
 
       case 'setSettings':
-        this.openDialog('SETTINGS', (dialog) => new CPCSettingsEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, this.app.controlsOptions, this.dialogProperties));
+        // a screen of its own (SettingsModel)
+        this.app.setModel('SettingsModel');
         return true;
 
       case 'switchPlatform':
@@ -344,27 +313,17 @@ export class MenuModel extends AbstractModel {
         }
         return true;
 
-      case 'changeFlashState':
-        this.app.stack.flashState = !this.app.stack.flashState;
-        this.sendEvent(330, {id: 'changeFlashState'});
-        return true;
     }
 
     return false;
   } // handleEvent
 
-  loopModel(timestamp) {
-    super.loopModel(timestamp);
-
-    if (this.desktopEntity.modalEntity) {
-      this.desktopEntity.modalEntity.loopEntity(timestamp);
-    } else if (this.menuEntity) {
+  loopScreen(timestamp) {
+    if (this.menuEntity) {
       // a player's name too long for its column ping-pongs
       this.menuEntity.loopEntity(timestamp);
     }
-
-    this.drawModel();
-  } // loopModel
+  } // loopScreen
 
   /**
    * The version the item SWITCH TO goes to: the next one in the server's
@@ -405,3 +364,6 @@ MenuModel.REMAKE_Y = 16;
 MenuModel.REMAKE_HEIGHT = 168;
 /** the versions of the game as the menu names them (R-065) */
 MenuModel.PLATFORM_LABELS = {zx: 'ZX SPECTRUM', cpc: 'AMSTRAD CPC'};
+
+/** ★ the scenery besides the palm and the grass (ScreenComposer.PALM_AND_GRASS) */
+MenuModel.SCENERY = [0, 1, 2, 3, 4, 5, 6];

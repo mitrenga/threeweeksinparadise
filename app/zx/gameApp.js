@@ -9,6 +9,7 @@ const { MenuModel } = await import('./menuModel.js?ver='+window.srcVersion);
 const { MainModel } = await import('./mainModel.js?ver='+window.srcVersion);
 const { AboutModel } = await import('./aboutModel.js?ver='+window.srcVersion);
 const { HallOfFameModel } = await import('./hallOfFameModel.js?ver='+window.srcVersion);
+const { SettingsModel } = await import('./settingsModel.js?ver='+window.srcVersion);
 const { GameModel } = await import('./gameModel.js?ver='+window.srcVersion);
 const { GameOverModel } = await import('./gameOverModel.js?ver='+window.srcVersion);
 const { TapeLoadingModel } = await import('./tapeLoadingModel.js?ver='+window.srcVersion);
@@ -92,6 +93,11 @@ export class GameApp extends AbstractApp {
     };
     var bold = GameApp.boldFont(this.fonts.zxFonts8x8Mono);
     this.fonts.zxFonts8x8Menu.setFontsData(bold);
+    // ? a point between the letters instead of the two of svision's
+    // proportional font: the bold letters are nearly all 7 points wide, so
+    // with two the font looked fixed and the labels of SETTINGS did not fit
+    // (operator 2026-12-22)
+    this.fonts.zxFonts8x8Menu.charsSpacing = 1;
     this.fonts.zxFonts8x8Bold.setFontsData(bold);
     // Hard/short spaces live in the game (svision core fonts have the normal space only).
     this.fonts.fonts5x5.addSpace('␣', {width: 2, breaking: false, stretch: true});
@@ -112,7 +118,7 @@ export class GameApp extends AbstractApp {
           {action: 'left', label: 'LEFT'},
           {action: 'right', label: 'RIGHT'},
           {action: 'jump', label: 'JUMP'},
-          {action: 'action', label: 'ENTER / USE'},
+          {action: 'action', label: 'ENTER/USE'},
           {action: 'pick1', label: 'POCKET 1'},
           {action: 'pick2', label: 'POCKET 2'}
         ]
@@ -123,7 +129,7 @@ export class GameApp extends AbstractApp {
           {action: 'left', label: 'LEFT', eventKey: 'GamepadLeft'},
           {action: 'right', label: 'RIGHT', eventKey: 'GamepadRight'},
           {action: 'jump', label: 'JUMP', eventKey: 'GamepadJump'},
-          {action: 'action', label: 'ENTER / USE', eventKey: 'GamepadUp'},
+          {action: 'action', label: 'ENTER/USE', eventKey: 'GamepadUp'},
           {action: 'pick1', label: 'POCKET 1', eventKey: 'GamepadPick1'},
           {action: 'pick2', label: 'POCKET 2', eventKey: 'GamepadPick2'},
           // the buttons of the menu, the dialogs and the tape loading listen
@@ -324,6 +330,8 @@ export class GameApp extends AbstractApp {
         selectionItem = 'showAbout';
       } else if (this.model.id == 'HallOfFameModel') {
         selectionItem = 'showHallOfFame';
+      } else if (this.model.id == 'SettingsModel') {
+        selectionItem = 'setSettings';
       }
       this.model.shutdown();
       needResizeApp = true;
@@ -343,6 +351,9 @@ export class GameApp extends AbstractApp {
         break;
       case 'HallOfFameModel':
         this.model = new HallOfFameModel(this);
+        break;
+      case 'SettingsModel':
+        this.model = new SettingsModel(this);
         break;
       case 'MainModel':
         this.model = new MainModel(this);
