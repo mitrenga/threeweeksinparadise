@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Island castaway — application icon</title>
+  <desc>A cheerful, round-bellied island castaway in a brown headscarf and leaf skirt, against a blue sky and green grass. Fully scalable vector paths.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1689ed"/>
+      <stop offset="1" stop-color="#77d9ff"/>
+    </linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#79d52a"/>
+      <stop offset="1" stop-color="#299d1c"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0.15" x2="1" y2="0.85">
+      <stop offset="0" stop-color="#ffe4a8"/>
+      <stop offset="0.53" stop-color="#f8be78"/>
+      <stop offset="1" stop-color="#dc8d42"/>
+    </linearGradient>
+    <linearGradient id="skinRear" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#efb16b"/>
+      <stop offset="1" stop-color="#c77d39"/>
+    </linearGradient>
+    <linearGradient id="bandana" x1="0" y1="0.1" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#d89b5b"/>
+      <stop offset="0.44" stop-color="#a76432"/>
+      <stop offset="1" stop-color="#673617"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff27b"/>
+      <stop offset="0.55" stop-color="#f6c43b"/>
+      <stop offset="1" stop-color="#bf761e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background; fills the complete square for adaptive-icon cropping. -->
+  <path fill="url(#sky)" d="M0 0H1024V1024H0Z"/>
+  <path fill="#ffffff" opacity=".14" d="M0 269C56 239 122 236 174 253C198 217 246 204 281 236C317 236 351 257 364 277H0ZM732 229C766 212 803 210 826 228C856 193 903 198 925 230C965 228 1002 241 1024 259V271H700C702 252 718 237 732 229Z"/>
+  <path fill="#63bd46" d="M0 767Q169 712 350 749T698 744Q881 707 1024 741V1024H0Z"/>
+  <path fill="url(#grass)" d="M0 782Q250 745 513 764T1024 773V1024H0Z"/>
+  <path fill="#176e1b" opacity=".23" d="M320 880Q511 849 735 886Q789 914 741 938Q508 975 298 937Q245 909 320 880Z"/>
+  <g fill="#e1f884" opacity=".58">
+    <path d="M110 854q8-30 20-40l-3 31 26-18-14 27Z"/>
+    <path d="M855 886q4-32 19-43l-1 27 23-19-9 29Z"/>
+    <path d="M190 960q7-24 20-35l-1 27 20-11-9 20Z"/>
+    <path d="M810 987q6-23 20-36l-1 27 25-10-17 19Z"/>
+  </g>
+  <!-- Hand-drawn, independent vector interpretation of the castaway artwork. -->
+  <g transform="translate(274 100) scale(1.59)" stroke="#25160e" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Far leg and foot -->
+    <path fill="url(#skinRear)" d="M157 344Q178 340 201 350L204 396Q200 422 195 440Q211 453 237 459Q260 465 267 477Q276 493 258 496Q225 500 198 491L168 481Q155 475 156 459L160 419Q163 392 151 370Z"/>
+    <path fill="none" stroke="#985826" stroke-width="2.7" d="M238 473q10 3 12 13m-22-9q10 3 11 12"/>
+    <!-- Near leg and foot -->
+    <path fill="url(#skin)" d="M108 347Q132 344 160 355Q179 366 164 394Q148 422 152 447L151 455Q187 464 200 474Q213 483 209 496Q199 507 165 505L108 500Q96 498 94 485Q91 468 99 451Q106 428 103 400L95 369Z"/>
+    <path fill="none" stroke="#9c5e2e" stroke-width="2.9" d="M163 484q12 4 14 14m-27-12q12 4 14 14m-27-12q10 5 12 13"/>
+    <path fill="#fff1cb" stroke="none" opacity=".42" d="M106 399Q109 421 105 451Q100 480 108 489Q100 487 100 476Q98 466 103 450Q107 423 106 399Z"/>
+
+    <!-- Far hand behind hip -->
+    <path fill="url(#skinRear)" d="M94 257Q111 262 111 282L101 308Q109 317 103 327Q92 344 76 336Q65 331 65 321L72 309Q61 302 64 292Q68 274 94 257Z"/>
+    <path fill="none" stroke="#9f632f" stroke-width="3.1" d="M77 316q-2 8 7 11"/>
+    
+    <!-- Layered skirt: the broad back layer sits beneath the round belly. -->
+    <path fill="#b87826" d="M94 293Q143 279 230 304Q247 330 253 370Q242 396 232 407Q221 391 209 376Q200 411 190 420L174 396Q158 424 147 433Q133 412 124 389Q108 411 94 417Q84 395 85 373Q66 392 57 398Q57 351 94 293Z"/>
+    <path fill="url(#leaf)" d="M99 303Q83 326 76 363L72 382Q93 367 112 343L123 315Z"/>
+    <path fill="url(#leaf)" d="M125 307Q108 335 101 368Q99 392 105 410Q129 386 138 354L145 313Z"/>
+    <path fill="url(#leaf)" d="M148 309Q136 344 136 372Q137 404 151 425Q176 398 180 360L171 312Z"/>
+    <path fill="url(#leaf)" d="M172 313Q174 352 184 381Q191 405 199 415Q215 384 207 350L196 314Z"/>
+    <path fill="url(#leaf)" d="M195 310Q211 347 217 368Q225 389 237 400Q247 375 234 339L216 312Z"/>
+    <path fill="#d99425" d="M219 310Q245 337 252 368L251 384Q231 367 221 345Z"/>
+    <g fill="none" stroke="#a66925" stroke-width="2.6">
+      <path d="M112 321Q91 347 80 372"/>
+      <path d="M137 326Q116 366 110 395"/>
+      <path d="M158 330Q148 371 150 406"/>
+      <path d="M186 329Q197 359 199 395"/>
+      <path d="M209 326Q226 355 232 381"/>
+    </g>
+    <!-- Neck, shoulder, round belly. -->
+    <path fill="url(#skin)" d="M125 136Q134 158 129 174Q109 185 102 201Q95 215 96 233L103 259L95 282Q88 306 105 319Q143 339 195 339Q245 339 264 313Q283 287 261 253Q246 232 225 220Q222 196 199 178L189 164L194 140Z"/>
+    <!-- Belly highlight and warm shadow following the curve. -->
+    <path fill="#fff1c8" stroke="none" opacity=".53" d="M198 239Q229 238 249 259Q270 281 257 300Q254 305 247 308Q256 287 241 270Q225 250 198 247Z"/>
+    <path fill="#bd713d" stroke="none" opacity=".32" d="M109 291Q130 315 182 320Q230 325 259 306Q249 328 215 333Q167 343 124 325Q109 319 102 310Z"/>
+    <!-- Near arm, relaxed elbow and small hand behind the body -->
+    <path fill="url(#skin)" d="M139 178Q121 173 108 188Q79 214 66 242Q57 261 68 282L85 308Q79 317 82 325Q89 337 102 330Q112 324 110 315Q107 303 104 294L91 264Q91 256 99 249L136 222Q147 213 149 198"/>
+    <path fill="#fff3cd" stroke="none" opacity=".62" d="M132 184Q119 184 105 198Q81 220 70 245Q65 255 70 267L76 281Q70 263 76 249Q91 220 113 201Q126 190 138 189Z"/>
+    <path fill="none" stroke="#754120" stroke-width="3.3" d="M146 235q19 15 37 2"/>
+    <path fill="#6d381a" stroke="none" d="M248 291c0 3-2 6-5 6s-5-3-5-7 2-6 5-6 5 3 5 7Z"/>
+
+    <!-- Two tails of the brown headscarf -->
+    <path fill="url(#bandana)" d="M106 86Q86 73 66 77Q35 81 20 103Q45 101 59 105Q81 112 104 102Z"/>
+    <path fill="url(#bandana)" d="M109 99Q83 104 67 126Q54 145 48 171Q77 155 94 135Q106 121 113 111Z"/>
+    <path fill="url(#bandana)" d="M111 104Q119 130 106 157Q101 169 89 180Q89 151 94 132Q95 118 105 108Z"/>
+    <path fill="none" stroke="#6b351a" stroke-width="2.8" d="M38 96q28-12 57 0m-36 59q15-28 43-45m-8 51q9-22 12-45"/>
+    
+    <!-- Face, ear, nose and smile; no eyewear. -->
+    <path fill="url(#skin)" d="M111 62Q125 41 163 39Q199 37 216 55Q230 73 232 95C243 91 256 96 260 107C264 119 255 131 242 131Q238 131 234 129Q235 139 229 151Q224 166 211 174Q196 183 176 178Q153 174 136 155Q125 150 115 147Q103 142 101 126Q99 114 108 107Q104 87 111 62Z"/>
+    <path fill="#f3a965" d="M133 108Q121 100 113 109Q104 117 112 131Q119 141 134 141"/>
+    <path fill="none" stroke="#9b592d" stroke-width="3.6" d="M118 118q7-6 13 3"/>
+    <path fill="#fff6de" stroke-width="4.3" d="M208 65C220 63 228 74 228 85C228 96 221 103 210 103C199 104 191 96 191 85C191 74 198 67 208 65Z"/>
+    <path fill="#272019" stroke="none" d="M216 73C223 73 227 79 227 86C227 92 222 97 217 96C211 95 208 90 209 84C210 78 212 75 216 73Z"/>
+    <path fill="url(#skin)" stroke="none" d="M230 95C243 91 256 96 260 107C264 119 255 131 242 131Q228 132 223 122Q217 113 223 104Q226 99 230 95Z"/>
+    <path fill="none" stroke-width="4.3" d="M230 95C243 91 256 96 260 107C264 119 255 131 242 131Q228 132 223 122"/>
+    <path fill="none" stroke-width="4.2" d="M165 135C176 148 200 156 229 144"/>
+    <path fill="#fff0bc" stroke="none" opacity=".65" d="M235 100Q245 96 253 104Q256 107 256 111Q248 102 235 103Z"/>
+    <path fill="#e0a163" stroke="none" opacity=".65" d="M137 151Q158 168 176 171Q197 176 214 168Q202 179 178 176Q153 171 137 151Z"/>
+
+    <!-- Head scarf cap and stitched fold. -->
+    <path fill="url(#bandana)" d="M103 91Q90 62 114 35Q138 7 180 9Q221 10 238 46Q240 51 238 63Q221 56 194 65Q157 75 131 93Q118 103 103 91Z"/>
+    <path fill="#7b421f" d="M106 91Q137 59 186 44Q220 35 237 47L240 60Q217 55 185 66Q148 80 126 100Q113 105 106 99Z"/>
+    <path fill="none" stroke="#e0a15e" stroke-width="4" d="M109 74Q133 38 172 26Q196 19 218 31"/>
+    <path fill="none" stroke="#5b311b" stroke-width="2.9" d="M119 66Q138 36 162 25m-24 52q34-30 77-28"/>
+    <path fill="url(#bandana)" d="M103 89Q92 88 88 98Q84 110 95 116Q106 123 116 111Q123 102 114 94Q109 90 103 89Z"/>
+    <path fill="none" stroke="#d89b5b" stroke-width="3" d="M95 97q4-4 9-1"/>
+  </g>
+</svg>

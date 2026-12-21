@@ -177,7 +177,7 @@ its noise from (the ROM's font comes from svision).
 | `tools/` | extraction (`dump*`, `mk*`), recording (`trace*`) and verification (`match*`) tools |
 | `db/` | PHP endpoints: game data, hall of fame, statistics |
 | `config/` | nginx, database, bundle configuration |
-| `images/` | icons (not supplied yet) |
+| `images/` | poster, cover, application icon and favicon |
 
 
 ## Credits
