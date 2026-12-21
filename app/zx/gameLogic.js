@@ -109,6 +109,10 @@ class GameLogic extends RoomRenderer {
     this.printed = new Map();
     // ? a room is being built (`$D53F`): its pictures have no layers
     this.building = false;
+    // ? the running text a room's routine has asked for (`$D39D`, one
+    // running or none) since the worker last looked, or null: the display
+    // runs the text by itself (gameWorker.js)
+    this.textAsked = null;
   } // constructor
 
   static newControls() {

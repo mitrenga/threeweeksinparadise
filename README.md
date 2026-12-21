@@ -35,6 +35,9 @@ hall of fame takes the percentage.
   layer of his own colour, without the attribute clash (`COLOURS: NO CLASH /
   ORIGINAL` in SETTINGS > DISPLAY); the tune in the game is always on (the
   original's key `5` is not there).
+- **Both versions** — the running text of the panel runs by itself at a
+  constant speed, as an entity of its own over the game's picture (the
+  original moves it half a character a pass; `?devSmooth=0` shows that).
 - **Amstrad CPC** (CPC 464, mode 0) — the original does not call the
   firmware; it writes straight to the AY chip, and so does the remake, with
   the times in microseconds. The title plays the original's three-voice
@@ -138,8 +141,10 @@ recognizable at a glance.
 given room. `?devImmortal=1` switches on the original's hidden option (no
 life is lost), `?devPoke=<address>:<value>,…` writes bytes into the game's
 memory at its start. `?devPlatform=<zx|cpc>` picks the version of the game
-for one page load, whatever the cookie says. All of them work in developer
-mode only.
+for one page load, whatever the cookie says. `?devSmooth=0` shows the
+running text of the panel the way the original moves it — half a character
+a pass, out of its video memory — instead of the remake's own text entity
+(for comparing the two). All of them work in developer mode only.
 
 
 ## Build & tooling

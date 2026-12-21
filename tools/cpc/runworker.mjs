@@ -533,5 +533,53 @@ check(BLOCKING_MS === 80, 'tik blokující sekvence 80 ms');
   worker.send({id: 'reset'});
 }
 
+{
+  // ? a frame carries the text a room's routine asks for (`text`: its number and the
+  // bytes of the big font, eight a character). Held against the original's picture: the text the worker
+  // moves in its video memory is a window of the strip made of those bytes the way `$2DD4` prints (a bit
+  // a point of mode 0, a line twice; the lines 2-15 move)
+  const lines = [0x1580, 0x1D80, 0x2580, 0x2D80, 0x3580, 0x3D80, 0x05C0, 0x0DC0, 0x15C0, 0x1DC0, 0x25C0, 0x2DC0, 0x35C0, 0x3DC0];
+  // ★ a character is printed every other pass: the last four points of the 124 are empty in the pass between
+  const WINDOW = 120, BLANKS = 15*8;
+  const stripOf = (glyphs) => {
+    // ★ the text twice, 15 blanks between: the window is as wide as the blanks, the next round comes in
+    // as the last character of this one leaves
+    const round = glyphs.length+BLANKS, width = 2*round+2*WINDOW, rows = lines.map(() => new Uint8Array(width));
+    glyphs.forEach((bits, i) => {
+      const row = i & 7;
+      for (let bit = 0; bit < 8; bit++) {
+        if (bits & (0x80 >> bit)) {
+          for (const y of [row*2, row*2+1]) { if (y >= 2) { rows[y-2][WINDOW+(i >> 3)*8+bit] = 1; rows[y-2][WINDOW+round+(i >> 3)*8+bit] = 1; } }
+        }
+      }
+    });
+    return rows;
+  };
+  const windowOf = (frame) => lines.map((line) => { const row = new Uint8Array(WINDOW); for (let x = 0; x < WINDOW; x++) { row[x] = (frame.video[line+(x >> 1)] & ((x & 1) ? 0x55 : 0xAA)) ? 1 : 0; } return row; });
+  const found = (strip, window) => { for (let d = 0; d+WINDOW <= strip[0].length; d++) { if (window.every((row, y) => row.every((value, x) => value === strip[y][d+x]))) { return true; } } return false; };
+  let asking = 0, held = 0, shaped = 0, silent = 0, lit = 0, said = 0;
+  const ids = new Set();
+  for (let room = 0; room < 31; room++) {
+    const [w, first] = start({room: room});
+    const frames = [first];
+    for (let i = 0; i < 60; i++) { frames.push(tick(w)); }
+    w.send({id: 'reset'});
+    said += frames.every((frame) => frame.text === null || (frame.text && typeof frame.text === 'object')) ? 1 : 0;
+    const texts = frames.filter((frame) => frame.text);
+    if (texts.length == 0) { silent++; continue; }
+    asking++;
+    const text = texts[0].text;
+    ids.add(text.id);
+    shaped += texts.every((frame) => frame.text.id === text.id && frame.text.glyphs.length === text.glyphs.length && text.glyphs.length % 8 === 0 && text.glyphs.length >= 32) ? 1 : 0;
+    const strip = stripOf(text.glyphs);
+    const windows = frames.slice(20).map(windowOf);
+    lit += windows.some((window) => window.some((row) => row.some((value) => value))) ? 1 : 0;
+    held += windows.every((window) => found(strip, window)) ? 1 : 0;
+  }
+  const texts = 'the running texts: '+asking+' rooms ask right after the start ('+ids.size+' texts), in '+held+' the original\'s text is a window of the strip of the frame\'s bytes, '+silent+' rooms do not ask; '+said+' say it in every frame';
+  check(said == 31 && asking >= 5 && shaped == asking && held == asking && lit == asking && silent == 31-asking, texts);
+  console.log('  '+texts);
+}
+
 console.log('runworker (CPC): '+checks+' kontrol, **'+diffs+' rozdílů**');
 process.exit(diffs ? 1 : 0);

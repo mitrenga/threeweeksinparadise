@@ -55,6 +55,10 @@ export class GameAreaEntity extends ZXVideoRAMEntity {
     super(parentEntity, x, y, {col: 0, row: 0, cols: ScreenLayout.COLS, rows: ScreenLayout.ROWS});
     this.id = 'GameAreaEntity';
     this.videoRAM.enableInkPlane(true);
+    // ? the running text of the panel is an entity of
+    // its own over this one (GameModel.runText): the original's text is
+    // taken out of the frames
+    this.textOut = false;
   } // constructor
 
   /**
@@ -65,6 +69,11 @@ export class GameAreaEntity extends ZXVideoRAMEntity {
   setFrame(data) {
     if (!data.screen) {
       return;
+    }
+    if (this.textOut) {
+      GameAreaEntity.TEXT_LINES.forEach(function(offset) {
+        data.screen.fill(0x00, offset+GameAreaEntity.TEXT_COLUMN, offset+GameAreaEntity.TEXT_COLUMN+GameAreaEntity.TEXT_WIDTH);
+      });
     }
     var colours = this.app.displayOptions ? this.app.displayOptions.colours : 'no clash';
     if (colours == 'original' || (!data.wally && !data.sprites && !data.scenery)) {
@@ -154,3 +163,15 @@ export class GameAreaEntity extends ZXVideoRAMEntity {
   } // trueColours
 
 } // GameAreaEntity
+
+/**
+ * ★ The lines of the running text (the table `$A41F`): the lines 1 to 7 of
+ * the row 22 and 0 to 6 of the row 23, as offsets into the video memory;
+ * `$D284` moves the 30 bytes from the column 1 a byte to the left every
+ * pass. The attributes hide the columns 1 and 30: the text is seen in the
+ * columns 2 to 29.
+ */
+GameAreaEntity.TEXT_LINES = [0x11C0, 0x12C0, 0x13C0, 0x14C0, 0x15C0, 0x16C0, 0x17C0,
+                             0x10E0, 0x11E0, 0x12E0, 0x13E0, 0x14E0, 0x15E0, 0x16E0];
+GameAreaEntity.TEXT_COLUMN = 1;
+GameAreaEntity.TEXT_WIDTH = 30;

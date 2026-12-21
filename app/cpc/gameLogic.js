@@ -103,6 +103,10 @@ class GameLogic extends RoomRenderer {
     this.ay = null;
     // false, 'gameOver' or 'menu'
     this.ended = false;
+    // ? the running text a room's routine has asked for (`$4A3A`, one
+    // running or none) since the worker last looked, or null: the display
+    // runs the text by itself (gameWorker.js)
+    this.textAsked = null;
   } // constructor
 
   static newControls() {

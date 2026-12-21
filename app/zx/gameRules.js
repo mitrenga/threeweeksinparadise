@@ -135,6 +135,8 @@ class GameRules extends GameLogic {
    */
   textD39D(a) {
     var memory = this.memory;
+    // the remake's own: what the display's running text goes by
+    this.textAsked = a;
     if (memory[0xF6C5] !== 0) {
       return;
     }

@@ -87,6 +87,9 @@ var FINISHED_MS = {0x05DC: 88, 0x0DAC: 40};
 var ROOM = 0x0062, WALLY = 0x0040, LIVES = 0x2E7A, POCKET_1 = 0x2E7B, POCKET_2 = 0x2E7C;
 /** ★ the parts of the game solved, the hidden option: the lives are not taken */
 var SOLVED = 0x003B, IMMORTAL = 0x008B;
+// the table of the running texts, the blanks that roll a text out (they are
+// in its length) and the big font: the code times eight from there
+var TEXTS = 0x4945, TEXT_BLANKS = 15, BIG_FONT = 0x6DFA;
 /** the keys of a pass of a test flight (tools/cpc/mkflight.mjs) */
 var FLIGHT_KEYS = {L: 'left', R: 'right', J: 'jump', U: 'action', 1: 'pick1', 2: 'pick2'};
 
@@ -173,11 +176,43 @@ function picture(blocking, ms) {
   var ay = state.ay;
   var shown = {video: state.logic.screen(), blocking: blocking,
                ms: ms === undefined ? (blocking ? state.blockingMs : state.passMs) : ms,
-               ending: false, ay: ay.writes, ayT: ay.t};
+               ending: false, text: textShown(), ay: ay.writes, ayT: ay.t};
   ay.writes = [];
   ay.t = 0;
   return shown;
 } // picture
+
+/**
+ * ? The running text a room's routine has asked for since the last
+ * picture, for the display that runs it by itself: the
+ * table `$4945` — the length, 15 blanks of its end included, and the
+ * characters — and the eight bytes of the big font `$6DFA` of each character.
+ * @returns {Object|null|boolean} {id, glyphs}; null when no text was asked
+ *          for; false when the picture is not the game's (the end).
+ */
+function textShown() {
+  var logic = state.logic, memory = logic.memory;
+  var asked = logic.textAsked;
+  logic.textAsked = null;
+  if (logic.ending || logic.ended) {
+    return false;
+  }
+  if (asked === null) {
+    return null;
+  }
+  var at = (TEXTS+asked*2) & 0xFFFF;
+  var text = memory[at] | (memory[(at+1) & 0xFFFF] << 8);
+  var glyphs = [];
+  for (var i = 0; i < memory[text]-TEXT_BLANKS; i++) {
+    var code = memory[(text+1+i) & 0xFFFF];
+    var from = BIG_FONT+code*8;
+    for (var line = 0; line < 8; line++) {
+      // ★ a blank is not printed, whatever the font has at its place
+      glyphs.push(code === 0x20 ? 0x00 : memory[(from+line) & 0xFFFF]);
+    }
+  }
+  return glyphs.length > 0 ? {id: asked, glyphs: glyphs} : null;
+} // textShown
 
 /**
  * The sound of a picture that gives way to the next one goes before the
@@ -199,6 +234,10 @@ function soundBefore(shown, before) {
   }
   if (before) {
     shown.ayT += before.ayT;
+    // ? and so does the running text it was asked for
+    if (shown.text === null) {
+      shown.text = before.text;
+    }
   }
   return shown;
 } // soundBefore
@@ -348,6 +387,12 @@ function post() {
   var message = {id: 'frame', session: state.session, pass: state.pass, room: memory[ROOM],
                  blocking: shown.blocking, ending: shown.ending,
                  video: shown.video, mode: display.mode, inks: display.inks,
+                 // ? the running text a room's routine asks for (`$4A3A`):
+                 // {id, glyphs} — eight bytes of the big font a character;
+                 // null when none is asked for, false when the picture is
+                 // not the game's. The display runs it by itself
+                 // (GameModel.runText)
+                 text: shown.text,
                  border: display.border, crtc: display.crtc,
                  x: memory[WALLY], y: memory[WALLY+1], lives: memory[LIVES],
                  solved: memory[SOLVED],

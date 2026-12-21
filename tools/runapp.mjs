@@ -370,6 +370,59 @@ check(game.borderEntity.bkColor === ZXColor.color(5) && ZXColor.color(5) !== ZXC
   check(JSON.stringify(app.controlsOptions.display.rows) == JSON.stringify([{id: 'colours', label: 'COLOURS', values: ['no clash', 'original']}]), 'SETTINGS > DISPLAY má jen řádek COLOURS');
 }
 {
+  // ? běžící text panelu je vlastní entita (ScrollTextEntity svision): text, o který
+  // místnost žádá (`frame.text`), běží konstantní rychlostí sám, text originálu je z obrazu pryč
+  const entity = game.textEntity, ram = game.gameAreaEntity.videoRAM;
+  const line = 0x11C0, picture = new Uint8Array(6912);
+  picture[line+1] = 0xFF; picture[line+15] = 0x3C; picture[line+30] = 0xFF; picture[line+31] = 0x81; picture[line] = 0x42;
+  picture[0x1800+22*32+2] = 0x44;
+  // dva znaky: plný blok a jediný bod vlevo ve 2. řádku fontu (★ tučnění `bits | bits << 1` jde doleva – bod 7 se nerozšíří)
+  const text = {id: 3, glyphs: [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]};
+  let pass = 20;
+  const send = (word) => app.worker.onmessage({data: {id: 'frame', session: app.workerSession, pass: pass++, screen: picture.slice(), border: 5, room: 0, text: word}});
+  const loop = (ms) => { for (let t = 0; t < ms; t += 20) { app.now += 20; game.loopModel(app.now); } };
+  check(entity && entity.id == 'ScrollTextEntity' && entity.x == 16 && entity.y == 176 && entity.width == 224 && entity.height == 16 && entity.options.speed == 10
+        && game.desktopEntity.entities.indexOf(entity) > game.desktopEntity.entities.indexOf(game.gameAreaEntity),
+        'entita běžícího textu: okno sloupců 2–29 řádků 22–23 nad obrazem hry, 10 ms na bod');
+  check(!('scrolling' in app.displayOptions) && game.textSmooth === true, 'běžící text jde vždy entitou, nastavení na to není');
+  send(null);
+  check(!entity.rolling && ram.bytes[line+1] === 0 && ram.bytes[line+15] === 0 && ram.bytes[line+30] === 0 && ram.bytes[line] === 0x42 && ram.bytes[line+31] === 0x81,
+        'text originálu je z obrazu pryč (sloupce 1–30 jeho 14 linek), okolí zůstává');
+  send(text);
+  const strip = entity.strip;
+  check(entity.rolling && strip && strip.width == 32 && strip.height == 16 && entity.penColor === ZXColor.color(12),
+        'text, o který snímek žádá, se rozběhne: pruh 2 znaků, jasně zelený: '+(strip && strip.width)+' '+entity.penColor);
+  const row = (y) => Array.from(strip.bits.subarray(y*32, y*32+32)).join('');
+  check(strip && row(0) == '0'.repeat(32) && row(1) == '1'.repeat(16)+'0'.repeat(16) && row(2) == '1'.repeat(16)+'11'+'0'.repeat(14) && row(3) == row(2)
+        && row(4) == row(1) && row(14) == row(1) && row(15) == row(0),
+        'pruh jako tisk originálu: tučně, každý bod dvakrát, linky 1–14 ze 16');
+  drawn = 0;
+  game.needDraw = false;
+  loop(40);
+  check(entity.rolling && Math.abs(entity.position-2) < 0.001 && drawn == 2, 'smyčka text posouvá (20 ms = 2 body) a kreslí: '+entity.position+' kresleno '+drawn);
+  send({id: 4, glyphs: text.glyphs.slice(0, 8)});
+  check(entity.strip === strip, 'jiný text za běhu se nebere');
+  send(null);
+  check(entity.rolling, 'bez žádosti běžící text dobíhá');
+  loop((224+32)*10);
+  check(!entity.rolling, 'po šířce okna a pruhu text doběhl a další sám nezačne');
+  send(text);
+  check(entity.rolling && entity.strip === strip && entity.position === 0, 'místnost žádá dál – text běží znovu od pravého okraje (pruh z mezipaměti)');
+  game.desktopEntity.modalEntity = {loopEntity() {}};
+  loop(60);
+  check(entity.position === 0 && entity.frozen, 'pauza text drží');
+  game.desktopEntity.modalEntity = null;
+  loop(40);
+  check(entity.position > 0, 'a po pauze běží dál');
+  send(false);
+  check(!entity.rolling && same(ram.bytes, picture), 'snímek, který není obrazem hry (konec), text zastaví a je vidět celý');
+  send(text);
+  game.textSmooth = false;
+  send(text);
+  check(!entity.rolling && same(ram.bytes, picture), '?devSmooth=0 – snímek jako originál, entita neběží');
+  game.textSmooth = true;
+}
+{
   // ★ M6: zvuk snímku jde do čipu Beeper – zápisy v T-stavech od místa snímku na hodinách hry
   const am = app.audioManager;
   const chip = [];

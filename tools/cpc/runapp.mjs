@@ -305,6 +305,49 @@ await sleep(ScreenLayout.PASS_MS*3+40);
 check(game.fps.lastPass >= 2 && game.fps.lastPass <= 4, 'the worker ticks by itself: pass '+game.fps.lastPass);
 for (let i = 0; i < game.fps.lastPass; i++) { originalWrites(STAND.passes[i].writes); }
 check(same(area.memory, visible(original)), 'a pass is the original\'s pass: Wally standing in the room');
+{
+  // ? the running text of the panel is an entity of its own (svision's ScrollTextEntity):
+  // the text a room asks for (`frame.text`) runs by itself, the original's is out of the picture
+  check(!app.controlsOptions.display && !app.displayOptions && game.textSmooth === true, 'the running text is always the entity\'s: no setting for it');
+  const entity = game.textEntity, keptMemory = area.memory;
+  check(entity && entity.id == 'ScrollTextEntity' && entity.x == 32 && entity.y == 176 && entity.width == 248 && entity.height == 16 && entity.options.speed == 10
+        && game.desktopEntity.entities.indexOf(entity) > game.desktopEntity.entities.indexOf(game.gameAreaEntity),
+        'the entity of the running text: the window of the original\'s line over the game\'s picture, 10 ms a pixel');
+  const line = 0x1580, picture = new Uint8Array(0x4000);
+  picture[line] = 0xC0; picture[line+61] = 0x40; picture[line+62] = 0x80; picture[line-1] = 0x04;
+  const text = {id: 3, glyphs: [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]};
+  const show = (word) => { const data = {id: 'frame', video: picture.slice(), mode: 0, inks: SCREEN.title.inks, text: word}; const smooth = game.runsText(data); game.gameAreaEntity.textOut = smooth; game.gameAreaEntity.setFrame(data); game.runText(data, smooth); };
+  const loop = (ms) => { for (let t = 0; t < ms; t += 20) { app.now += 20; game.loopModel(app.now); } };
+  show(null);
+  check(!entity.rolling && area.memory[line] === 0 && area.memory[line+61] === 0 && area.memory[line+62] === 0x80 && area.memory[line-1] === 0x04,
+        'the original\'s text is out of the picture (62 bytes of its 14 lines), the rest stays');
+  show(text);
+  const strip = entity.strip;
+  check(entity.rolling && strip && strip.width == 32 && strip.height == 16 && entity.penColor === CPCColor.color(SCREEN.title.inks[1]),
+        'the text a frame asks for starts: a strip of 2 characters in the colour of the pen 1: '+(strip && strip.width)+' '+entity.penColor);
+  const row = (y) => Array.from(strip.bits.subarray(y*32, y*32+32)).join('');
+  check(strip && row(0) == '0'.repeat(32) && row(1) == row(0) && row(2) == '1'.repeat(16)+'11'+'0'.repeat(14) && row(3) == row(2)
+        && row(4) == '1'.repeat(16)+'0'.repeat(16) && row(15) == row(4),
+        'the strip as the original prints it: every bit a point of mode 0, every line twice, the lines 2-15 of 16');
+  loop(40);
+  check(entity.rolling && Math.abs(entity.position-2) < 0.001, 'the loop moves the text (20 ms = 2 pixels): '+entity.position);
+  show({id: 4, glyphs: text.glyphs.slice(0, 8)});
+  check(entity.strip === strip, 'another text is refused while one runs');
+  show(null);
+  loop((248+32)*10);
+  check(!entity.rolling, 'the text has run out and no other starts by itself');
+  show(text);
+  check(entity.rolling && entity.strip === strip && entity.position === 0, 'the room goes on asking: the text runs again');
+  show(false);
+  check(!entity.rolling && same(area.memory, picture), 'a frame that is not a picture of the game stops the text and is shown whole');
+  show(text);
+  game.textSmooth = false;
+  show(text);
+  check(!entity.rolling && same(area.memory, picture), '?devSmooth=0: the frame as the original has it, the entity stands');
+  game.textSmooth = true;
+  entity.stop();
+  area.setMemory(keptMemory);
+}
 // the controls: only the configured keys, the whole state on a change
 const controlsSent = () => app.worker.posted.filter((message) => message.id == 'controls');
 let before = controlsSent().length;

@@ -710,4 +710,50 @@ await sleep(150);
 check(w.take().length === 0, 'reset: hodiny stojí');
 
 counter.section('reset a hodiny');
+
+{
+  // ? snímek nese text, o který rutina místnosti žádá (`text`: číslo a bajty fontu ROM
+  // po znacích). Kontrola proti obrazu originálu: text, který worker sám posouvá ve videopaměti, je výřez
+  // pruhu složeného z těch bajtů tak, jak tiskne `$A7F1` (tučně, bod i linka dvakrát; posouvají se linky 1–14)
+  const lines = [0x11C0, 0x12C0, 0x13C0, 0x14C0, 0x15C0, 0x16C0, 0x17C0, 0x10E0, 0x11E0, 0x12E0, 0x13E0, 0x14E0, 0x15E0, 0x16E0];
+  const WINDOW = 224;
+  const stripOf = (glyphs) => {
+    const width = glyphs.length*2+2*WINDOW, rows = lines.map(() => new Uint8Array(width));
+    glyphs.forEach((bits, i) => {
+      const bold = (bits | (bits << 1)) & 0xFF, row = i & 7;
+      for (let bit = 0; bit < 8; bit++) {
+        if (bold & (0x80 >> bit)) {
+          for (const y of [row*2, row*2+1]) { if (y >= 1 && y <= 14) { rows[y-1].fill(1, WINDOW+(i >> 3)*16+bit*2, WINDOW+(i >> 3)*16+bit*2+2); } }
+        }
+      }
+    });
+    return rows;
+  };
+  // sloupce 2–29, které atributy ukazují
+  const windowOf = (frame) => lines.map((line) => { const row = new Uint8Array(WINDOW); for (let x = 0; x < WINDOW; x++) { row[x] = (frame.screen[line+2+(x >> 3)] >> (7-(x & 7))) & 1; } return row; });
+  const found = (strip, window) => { for (let d = 0; d+WINDOW <= strip[0].length; d++) { if (window.every((row, y) => row.every((value, x) => value === strip[y][d+x]))) { return true; } } return false; };
+  let asking = 0, held = 0, shaped = 0, silent = 0, lit = 0;
+  const ids = new Set();
+  for (let room = 0; room < 31; room++) {
+    const worker = newWorker();
+    worker.send({id: 'init', session: 1, initData: init({room: room})});
+    let frames = worker.take();
+    for (let i = 0; i < 60; i++) { frames.push(tick(worker)); }
+    const texts = frames.filter((frame) => frame.text);
+    if (frames.some((frame) => frame.text === undefined || frame.text === false)) { check(false, 'místnost '+room+': snímek hry bez slova o textu'); }
+    if (texts.length == 0) { silent++; continue; }
+    asking++;
+    const text = texts[0].text;
+    ids.add(text.id);
+    shaped += texts.every((frame) => frame.text.id === text.id && frame.text.glyphs.length === text.glyphs.length && text.glyphs.length % 8 === 0 && text.glyphs.length >= 32) ? 1 : 0;
+    const strip = stripOf(text.glyphs);
+    const windows = frames.slice(20).map(windowOf);
+    lit += windows.some((window) => window.some((row) => row.some((value) => value))) ? 1 : 0;
+    held += windows.every((window) => found(strip, window)) ? 1 : 0;
+  }
+  const texts = 'běžící texty: '+asking+' místností žádá hned po startu ('+ids.size+' různých textů), ve všech je text originálu výřez pruhu z bajtů snímku ('+held+'), '+silent+' místností nežádá';
+  check(asking >= 5 && shaped == asking && held == asking && lit == asking && silent == 31-asking, texts);
+  console.log('  '+texts);
+}
+counter.section('běžící text');
 counter.done();

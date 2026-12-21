@@ -4,6 +4,7 @@ const { PauseGameEntity } = await import('./pauseGameEntity.js?ver='+window.srcV
 const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.js?ver='+window.srcVersion);
 const { Tool } = await import('../svision/js/tool.js?ver='+window.srcVersion);
 const { GameAreaEntity } = await import('./gameAreaEntity.js?ver='+window.srcVersion);
+const { ScrollTextEntity } = await import('../svision/js/platform/canvas2D/scrollTextEntity.js?ver='+window.srcVersion);
 const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion);
 const { SpriteTool } = await import('../svision/js/spriteTool.js?ver='+window.srcVersion);
 // begin code
@@ -51,6 +52,10 @@ export class GameModel extends AbstractModel {
     this.controlsState = {left: false, right: false, jump: false, action: false, pick1: false, pick2: false};
     this.worker = null;
     this.gameAreaEntity = null;
+    // ? the running text of the panel as an entity of its own (runText)
+    this.textEntity = null;
+    this.textStrips = {};
+    this.textSmooth = true;
     this.fpsEnabled = false;
     this.fps = {loops: 0, ticks: 0, messageDraws: 0, loopDraws: 0, since: false, lastPass: false, room: false, rates: '0/0/0/0'};
     // ★ The screen is drawn by whichever of the two clocks got there first.
@@ -95,6 +100,11 @@ export class GameModel extends AbstractModel {
 
     this.gameAreaEntity = new GameAreaEntity(this.desktopEntity, 0, 0);
     this.desktopEntity.addEntity(this.gameAreaEntity);
+    // ? the running text: the window of the original's text, over the
+    // game's picture; `?devSmooth=0` shows the original's own text instead
+    this.textEntity = new ScrollTextEntity(this.desktopEntity, ScreenLayout.PICTURE_X, ScreenLayout.PICTURE_Y+176, 248, 16, false, false, {speed: GameModel.TEXT_MS});
+    this.desktopEntity.addEntity(this.textEntity);
+    this.textSmooth = String(Tool.devParam('devSmooth', 1)) !== '0';
 
     // R-045: the indicator is in the border, the picture stays the game's
     this.fpsEnabled = typeof this.app.devModeName === 'string';
@@ -317,7 +327,12 @@ export class GameModel extends AbstractModel {
           this.showFps();
         }
         if (this.gameAreaEntity) {
+          // ? the original's text out of the picture, the text entity
+          // runs it
+          var smoothText = this.runsText(data);
+          this.gameAreaEntity.textOut = smoothText;
           this.gameAreaEntity.setFrame(data);
+          this.runText(data, smoothText);
         }
         // ★ CPC-M6: what the frame sounds like goes to the chip's stream
         this.app.audioManager.hearFrame(data);
@@ -563,6 +578,74 @@ export class GameModel extends AbstractModel {
     }
   } // updateFps
 
+  /**
+   * ? Whether the running text of a frame is the text entity's: always
+   * (but `?devSmooth=0`) when the frame is a picture of the game.
+   * @param {Object} data - The `frame` message.
+   * @returns {boolean}
+   */
+  runsText(data) {
+    return this.textSmooth && !!this.textEntity && data.text !== false && data.text !== undefined;
+  } // runsText
+
+  /**
+   * ? The running text of the panel (the operator, 2026-12-21). ★ The
+   * original moves it half a character a pass. Here the text runs by itself
+   * at a constant speed: a text a room's routine asks for (`frame.text`)
+   * starts when none is running, runs to its end and starts again as long
+   * as the room goes on asking for it; in a room that does not ask the
+   * running one runs out and no other starts. The original's own text is
+   * out of the picture (GameAreaEntity.textOut); its memory is its own.
+   * @param {Object} data - The `frame` message.
+   * @param {boolean} smooth - {@link GameModel#runsText}.
+   */
+  runText(data, smooth) {
+    var entity = this.textEntity;
+    if (!entity) {
+      return;
+    }
+    if (!smooth) {
+      entity.stop();
+      return;
+    }
+    // the colour of the pen 1 the original prints the text with
+    var colour = CPCColor.color((data.inks || this.gameAreaEntity.videoRAM.pens)[GameModel.TEXT_PEN]);
+    if (entity.penColor !== colour) {
+      entity.penColor = colour;
+      entity.cleanCache();
+    }
+    if (data.text && !entity.rolling) {
+      if (!this.textStrips[data.text.id]) {
+        this.textStrips[data.text.id] = GameModel.textStrip(data.text.glyphs);
+      }
+      entity.roll(this.textStrips[data.text.id]);
+    }
+  } // runText
+
+  /**
+   * ★ A text as the original prints it (`$2DD4`): every bit of the big
+   * font a point of mode 0 — two logical pixels — and every line twice.
+   * `$4924` moves the lines 2 to 15 of the 16 only: the first byte of a
+   * character stays where it was printed.
+   * @param {number[]} glyphs - Eight bytes of the font a character.
+   * @returns {Object} {width, height, bits} of ScrollTextEntity.
+   */
+  static textStrip(glyphs) {
+    var width = glyphs.length*2, bits = new Uint8Array(width*16);
+    for (var i = 0; i < glyphs.length; i++) {
+      var x = (i >> 3)*16, row = i & 7;
+      for (var bit = 0; bit < 8 && row > 0; bit++) {
+        if (glyphs[i] & (0x80 >> bit)) {
+          for (var line = row*2; line < row*2+2; line++) {
+            bits[line*width+x+bit*2] = 1;
+            bits[line*width+x+bit*2+1] = 1;
+          }
+        }
+      }
+    }
+    return {width: width, height: 16, bits: bits};
+  } // textStrip
+
   loopModel(timestamp) {
     super.loopModel(timestamp);
 
@@ -573,6 +656,13 @@ export class GameModel extends AbstractModel {
     // R-045: counted before the needDraw branch; R-037: the loop draws only
     // when no worker message has drawn since its last pass
     this.updateFps(timestamp);
+    // ? the running text moves between the worker's frames; a pause holds it
+    if (this.textEntity) {
+      this.textEntity.frozen = !!this.desktopEntity.modalEntity;
+      if (this.textEntity.loopEntity(timestamp) && !this.textEntity.frozen) {
+        this.needDraw = true;
+      }
+    }
     if (this.needDraw) {
       this.fps.loopDraws++;
       this.drawModel();
@@ -584,3 +674,8 @@ export class GameModel extends AbstractModel {
 
 /** the data files the worker takes (db/appData.php) */
 GameModel.DATA_FILES = ['cpc/screen', 'cpc/rooms', 'cpc/sprites', 'cpc/panel', 'cpc/game', 'cpc/sound'];
+
+/** ? the running text: milliseconds a logical pixel — ★ the original's 4 points of mode 0 in a pass of 80 ms */
+GameModel.TEXT_MS = 10;
+/** the pen the original prints the text with */
+GameModel.TEXT_PEN = 1;

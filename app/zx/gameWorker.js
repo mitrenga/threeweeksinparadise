@@ -100,6 +100,9 @@ var COLOUR_OFF = 0xF6CF;      // Wally takes the room's colours (key 3)
 var SOLVED = 0xF6A6;          // the parts of the game solved
 var IMMORTAL = 0xF6F6;        // ★ the hidden option: the lives are not taken
 var MUSIC = 0xF6FA;           // ★ bit 7: the tune is off (key 5)
+var TEXTS = 0xD2A7;           // the table of the running texts
+var TEXT_BLANKS = 15;         // the blanks that roll a text out are in its length
+var ROM_FONT = 0x3C00;        // the ROM's font: the code times eight from here
 // ★ the 48K's Z80: 3.5 MHz
 var T_PER_MS = 3500;
 
@@ -262,6 +265,38 @@ function readControls() {
 } // readControls
 
 /**
+ * ? The running text a room's routine has asked for since the last
+ * picture, for the display that runs it by itself: the
+ * table `$D2A7` — the length, 15 blanks of its end included, and the
+ * characters — and the eight bytes of the ROM's font of each character.
+ * @returns {Object|null|boolean} {id, glyphs}; null when no text was asked
+ *          for; false when the picture is not the game's (the end).
+ */
+function textShown() {
+  var logic = state.logic, memory = state.memory;
+  var asked = logic.textAsked;
+  logic.textAsked = null;
+  if (logic.ending || logic.ended) {
+    return false;
+  }
+  if (asked === null) {
+    return null;
+  }
+  var at = (TEXTS+asked*2) & 0xFFFF;
+  var text = memory[at] | (memory[(at+1) & 0xFFFF] << 8);
+  var glyphs = [];
+  for (var i = 0; i < memory[text]-TEXT_BLANKS; i++) {
+    var code = memory[(text+1+i) & 0xFFFF];
+    var from = ROM_FONT+code*8;
+    for (var line = 0; line < 8; line++) {
+      // ★ a blank is not printed, whatever the font has at its place
+      glyphs.push(code === 0x20 ? 0x00 : memory[(from+line) & 0xFFFF]);
+    }
+  }
+  return glyphs.length > 0 ? {id: asked, glyphs: glyphs} : null;
+} // textShown
+
+/**
  * The picture on the screen right now.
  * @param {boolean} blocking - A picture inside a blocking sequence.
  * @param {number} [ms] - How long it stays; a tick of its kind otherwise.
@@ -274,6 +309,7 @@ function picture(blocking, ms) {
   var shown = {screen: state.logic.screen(), wally: state.logic.wallyShown(),
                sprites: state.logic.spritesShown(), scenery: state.logic.sceneryShown(), blocking: blocking,
                ms: ms === undefined ? (blocking ? state.blockingMs : state.passMs) : ms, ending: false,
+               text: textShown(),
                beeper: beeper.writes, beeperT: beeper.t, beeperTune: beeper.tune};
   beeper.writes = [];
   beeper.tune = [];
@@ -300,6 +336,10 @@ function soundBefore(shown, before) {
   }
   if (before) {
     shown.beeperT += before.beeperT;
+    // ? and so does the running text it was asked for
+    if (shown.text === null) {
+      shown.text = before.text;
+    }
   }
   return shown;
 } // soundBefore
@@ -345,6 +385,11 @@ function frame(shown) {
     sprites: shown.sprites,
     // ? the scenery shown without the clash (GameLogic.sceneryShown), or null
     scenery: shown.scenery,
+    // ? the running text a room's routine asks for (`$D39D`): {id, glyphs}
+    // — eight bytes of the ROM's font a character; null when none is asked
+    // for, false when the picture is not the game's. The display
+    // runs it by itself (GameModel.runText)
+    text: shown.text,
     // ★ M6: the writes of port `$FE` the frame's sounds are, `[t, byte, …]`
     // in T states from the frame's start, how long they take together, and
     // how long the frame stays (a tick, or its sound when that is longer)

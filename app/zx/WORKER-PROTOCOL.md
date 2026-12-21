@@ -195,6 +195,7 @@ relace (`GameApp.workerSession`).
 | `beeper` | ★ M6: zápisy na port `$FE` od minulého obrazu – `[t, bajt, …]`, `t` v T-stavech od začátku zvuku snímku (zvuky jdou za sebou) |
 | `beeperT` | kolik T-stavů zvuky snímku trvají dohromady |
 | `holdMs` | jak dlouho snímek stojí: jeho tik, nebo jeho zvuk, když je delší |
+| `text` | ? běžící text, o který rutina místnosti od minulého obrazu žádala (`$D39D` – ať už ho originál pustil, nebo mu jiný ještě běží): `{id, glyphs}` – číslo textu tabulky `$D2A7` a osm bajtů fontu ROM na znak (bez 15 mezer konce; mezera prázdná); `null` = nikdo nežádá; `false` = snímek není obraz hry (závěr, obrazovka konce). Zobrazení text originálu ze snímku maže a pouští ho samo entitou (`GameModel.runText`) |
 | `music` | ★ hudba ve hře je zapnutá (bit 7 `($F6FA)` = 0) |
 
 ## Test flight (`initData.flight`)
