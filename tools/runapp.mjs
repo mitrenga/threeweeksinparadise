@@ -214,7 +214,7 @@ check(okScreens, 'úvod: každá fáze je skladatelova obrazovka bez SPECIAL KEY
   const texts = main.desktopEntity.entities.filter((entity) => entity.id == 'TextEntity' || entity.constructor.name == 'TextEntity');
   const at = (entity) => [entity.x/8, entity.y/8, entity.width/8, entity.text, entity.options.align].join('|');
   check(texts.length == 8 && texts.every((entity) => entity.fonts === app.fonts.zxFonts8x8Bold && entity.height == 8)
-        && texts.map(at).join(' ') == '0|19|7|SPECIAL|left 1|20|5|KEYS:|left 0|21|4|ESC:|right 5|21|27|PAUSE THE GAME.|left 0|22|4|S:|right 5|22|27|TURN SOUND IN GAME ON/OFF.|left 0|23|4|M:|right 5|23|27|TURN TUNE IN GAME ON/OFF.|left',
+        && texts.map(at).join(' ') == '0|19|7|SPECIAL|left 1|20|5|KEYS:|left 2|21|4|ESC:|right 6.5|21|25.5|PAUSE THE GAME.|left 2|22|4|S:|right 6.5|22|25.5|TURN SOUND IN GAME ON/OFF.|left 2|23|4|M:|right 6.5|23|25.5|TURN MUSIC IN GAME ON/OFF.|left',
         'SPECIAL KEYS remaku: '+texts.map(at).join(' '));
   check(texts[0].penColor === ZXColor.color(15) && texts[1].penColor === texts[0].penColor && texts.slice(2).every((entity) => entity.penColor === ZXColor.color(13)) && main.keyEntities.length == 3
         && main.keyEntities.every((entity, i) => entity === texts[2+2*i]),

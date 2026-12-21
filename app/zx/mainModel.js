@@ -193,17 +193,17 @@ export class MainModel extends AbstractModel {
         return ZXColor.color((attribute & 0x07)+((attribute & 0x40) ? 8 : 0));
       };
       var fonts = this.app.fonts.zxFonts8x8Bold;
-      var text = (column, row, width, words, align) => {
-        var entity = new TextEntity(this.desktopEntity, fonts, column*8, row*8, width*8, 8, words, colour(row, align == 'right' ? column+width-1 : column), false, {align: align});
+      var text = (column, row, width, words, align, shift = 0) => {
+        var entity = new TextEntity(this.desktopEntity, fonts, column*8+shift, row*8, width*8-shift, 8, words, colour(row, align == 'right' ? column+width-1 : column), false, {align: align});
         this.desktopEntity.addEntity(entity);
         return entity;
       };
       var keys = MainModel.SPECIAL_KEYS;
       keys.heading.forEach((line, index) => text(index, rows[0]+index, line.length, line, 'left'));
       keys.lines.forEach((line, index) => {
-        // ★ the key ends at the colon in the column 3, the text begins in the column 5
-        this.keyEntities.push(text(0, rows[0]+keys.heading.length+index, 4, line.key+':', 'right'));
-        text(5, rows[0]+keys.heading.length+index, 27, line.text, 'left');
+        // ★ the key ends at the colon in the column 5, the text begins 4 points before the column 7
+        this.keyEntities.push(text(2, rows[0]+keys.heading.length+index, 4, line.key+':', 'right'));
+        text(7, rows[0]+keys.heading.length+index, 25, line.text, 'left', -4);
       });
     }
   } // show
@@ -362,7 +362,7 @@ MainModel.SPECIAL_KEYS = {
   lines: [
     {key: 'ESC', text: 'PAUSE THE GAME.'},
     {key: 'S', text: 'TURN SOUND IN GAME ON/OFF.'},
-    {key: 'M', text: 'TURN TUNE IN GAME ON/OFF.'}
+    {key: 'M', text: 'TURN MUSIC IN GAME ON/OFF.'}
   ]
 };
 
