@@ -1,3 +1,5 @@
+![](/images/app-icon-256x256.png)
+
 Three Weeks in Paradise
 =====================
 The 1986 ZX Spectrum game, being rebuilt for modern web browsers.
