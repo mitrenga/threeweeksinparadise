@@ -155,6 +155,14 @@ TRUE`, hudba 48K při `COLOURS: ORIGINAL`):
 
 `runapp.mjs` od té doby drží i volbu hudby podle `COLOURS` (173 kontrol / 0) včetně návratu k hudbě 48K bez AudioWorkletu.
 
+Ohledání místností varianty ZX 128K (2026-12-21; jen podklad pro rozhodnutí
+operátora o místnostech 128K navíc – nic se neporovnává, remake z toho nic
+nebere):
+
+| nástroj | co dělá |
+|---|---|
+| `rooms128.py` | obrázky místností originálu 128K → `build/rooms128/room<nn>-128k.png`: originál (`tw128lib.py`, kód bez záplat, stránkování portem `$7FFD`) běží v simulátoru od startu hry `$8EE8`, na zastávce `$8EFA` před stavbou místnosti se zápisem do dat přepíše místnost `($6CD8)` a hlavní smyčka `$8DD4` udělá tři průchody bez kláves – s rutinami místností, tedy i se zvířaty a zařízeními; obraz je videopaměť po posledním průchodu. Bez argumentů místnosti 24 a 31–36, jinak čísla místností (0–36); `--wally x,y` postaví Wallyho jinam, `--48` udělá totéž nad variantou 48K (místnosti 0–30, `room<nn>-48k.png`) pro srovnání |
+
 ## Verze Amstrad CPC – `tools/cpc/`
 
 CPC-M0 až CPC-M6 (2026-12-18). Stroj je `app/svision/tools/retro/cpc/cpcemu.py`
