@@ -305,6 +305,45 @@ await sleep(ScreenLayout.PASS_MS*3+40);
 check(game.fps.lastPass >= 2 && game.fps.lastPass <= 4, 'the worker ticks by itself: pass '+game.fps.lastPass);
 for (let i = 0; i < game.fps.lastPass; i++) { originalWrites(STAND.passes[i].writes); }
 check(same(area.memory, visible(original)), 'a pass is the original\'s pass: Wally standing in the room');
+{
+  // ? SCROLLING: SMOOTH — the running text goes by points of mode 0: a frame whose text has moved is
+  // shown three points back and comes to its place while it stays; 116 points of it from the point 6
+  check(JSON.stringify(app.controlsOptions.display.rows) == JSON.stringify([{id: 'scrolling', label: 'SCROLLING', values: ['smooth', 'steps']}])
+        && app.displayOptions.scrolling == 'smooth' && game.gameAreaEntity.smooth === null, 'SETTINGS > DISPLAY: SCROLLING, SMOOTH by default');
+  const entity = game.gameAreaEntity, kept = {memory: area.memory, before: entity.before, text: entity.text};
+  const clock = entity.constructor.now;
+  let now = 1000;
+  entity.constructor.now = () => now;
+  const line = 0x1580, frames = [new Uint8Array(0x4000), new Uint8Array(0x4000), new Uint8Array(0x4000)];
+  frames[0][line+12] = 0xC0;
+  frames[1][line+10] = 0xC0; frames[1][line+58] = 0xC0; frames[1][line+61] = 0x40;
+  frames[2][line+8] = 0xC0; frames[2][line+56] = 0xC0; frames[2][line+59] = 0x40;
+  const show = (at, text, more) => entity.setFrame(Object.assign({video: frames[at].slice(), mode: 0, text: text, holdMs: 80}, more || {}));
+  const lit = () => { const points = []; for (let i = 0; i < 64; i++) { if (area.memory[line+i] & 0xAA) { points.push(2*i); } if (area.memory[line+i] & 0x55) { points.push(2*i+1); } } return points.join(); };
+  show(0, false);
+  check(same(area.memory, frames[0]) && entity.text === null, 'a frame whose text has not moved is shown as it is');
+  show(1, true);
+  check(lit() == [29, 30].join(), 'the text that has moved starts three points back, 6 points in; the new character is past the window: '+lit());
+  now += 45;
+  check(entity.animate() === true && lit() == [27, 28].join() && entity.animate() === false, 'after 45 ms of 80 two points on, the new character still past the window: '+lit());
+  now += 200;
+  check(entity.animate() === true && lit() == [26, 27].join() && entity.text === null, 'at the end of its time the text is the frame\'s, the place of the newest character hidden: '+lit());
+  show(2, true);
+  check(lit() == [25, 26, 121].join(), 'the next frame: the character comes in by a point: '+lit());
+  show(2, true, {ending: 'gameOver'});
+  check(same(area.memory, frames[2]), 'the screen of the end does not move');
+  show(1, true);
+  check(same(area.memory, frames[1]) && entity.text === null, 'a frame that is not the one before two bytes to the left is shown at once');
+  app.displayOptions.scrolling = 'steps';
+  show(1, false);
+  show(2, true);
+  check(same(area.memory, frames[2]) && entity.text === null && entity.before === null, 'SCROLLING: STEPS: the frame as the original has it');
+  app.displayOptions.scrolling = 'smooth';
+  entity.constructor.now = clock;
+  area.setMemory(kept.memory);
+  entity.before = kept.before;
+  entity.text = kept.text;
+}
 // the controls: only the configured keys, the whole state on a change
 const controlsSent = () => app.worker.posted.filter((message) => message.id == 'controls');
 let before = controlsSent().length;

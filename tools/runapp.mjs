@@ -367,7 +367,44 @@ check(game.borderEntity.bkColor === ZXColor.color(5) && ZXColor.color(5) !== ZXC
   app.worker.onmessage({data: {id: 'frame', session: app.workerSession, pass: 2, screen: picture.slice(), border: 5, room: 0, wally: {cells: [0x1800+5, 0x44], points: wally.points}}});
   check(same(ram.bytes, picture), 'COLOURS: ORIGINAL – videopaměť snímku beze změny');
   app.displayOptions.colours = 'no clash';
-  check(JSON.stringify(app.controlsOptions.display.rows) == JSON.stringify([{id: 'colours', label: 'COLOURS', values: ['no clash', 'original']}]), 'SETTINGS > DISPLAY má jen řádek COLOURS');
+  check(JSON.stringify(app.controlsOptions.display.rows) == JSON.stringify([{id: 'colours', label: 'COLOURS', values: ['no clash', 'original']}, {id: 'scrolling', label: 'SCROLLING', values: ['smooth', 'steps']}]), 'SETTINGS > DISPLAY má řádky COLOURS a SCROLLING');
+}
+{
+  // ? SCROLLING: SMOOTH – běžící text jde po bodech: snímek s posunutým textem je nejdřív o 7 bodů zpět
+  // a během své doby dojde na místo; hodiny dosazené
+  const entity = game.gameAreaEntity, ram = entity.videoRAM;
+  const clock = entity.constructor.now;
+  let now = 1000;
+  entity.constructor.now = () => now;
+  const line = 0x11C0, frames = [new Uint8Array(6912), new Uint8Array(6912), new Uint8Array(6912)];
+  frames[0][line+11] = 0xF0;
+  frames[1][line+10] = 0xF0; frames[1][line+29] = 0x3C; frames[1][line+30] = 0x81;
+  frames[2][line+9] = 0xF0; frames[2][line+28] = 0x3C; frames[2][line+29] = 0x81;
+  const send = (pass, text, more) => app.worker.onmessage({data: Object.assign({id: 'frame', session: app.workerSession, pass: pass, screen: frames[pass-10].slice(), border: 5, room: 0, text: text, holdMs: 80}, more || {})});
+  check(app.displayOptions.scrolling == 'smooth' && entity.smooth === null, 'výchozí SCROLLING: SMOOTH');
+  send(10, false);
+  check(same(ram.bytes, frames[0]) && entity.text === null, 'snímek bez posunu textu je vidět celý hned');
+  send(11, true);
+  check(ram.bytes[line+10] === 0x01 && ram.bytes[line+11] === 0xE0 && ram.bytes[line+29] === 0x00 && ram.bytes[line+30] === 0x79, 'posunutý text začíná o 7 bodů zpět: '+[10, 11, 29, 30].map((i) => ram.bytes[line+i].toString(16)));
+  check(game.loopModel(app.now) === undefined && ram.bytes[line+11] === 0xE0, 'beze změny času se text nehýbe');
+  now += 35;
+  drawn = 0;
+  game.needDraw = false;
+  game.loopModel(app.now);
+  check(ram.bytes[line+10] === 0x0F && ram.bytes[line+11] === 0x00 && ram.bytes[line+29] === 0x03 && ram.bytes[line+30] === 0xC8 && drawn == 1, 'po 35 ms z 80 je o 4 body dál a smyčka kreslí: '+[10, 11, 29, 30].map((i) => ram.bytes[line+i].toString(16))+' kresleno '+drawn);
+  now += 200;
+  game.loopModel(app.now);
+  check(same(ram.bytes, frames[1]) && entity.text === null, 'na konci doby snímku je text na místě snímku');
+  send(12, true, {ending: 'gameOver'});
+  check(same(ram.bytes, frames[2]), 'obrazovka konce se neposouvá');
+  send(11, true);
+  check(same(ram.bytes, frames[1]) && entity.text === null, 'snímek, který není předchozí o bajt vlevo, je vidět hned');
+  app.displayOptions.scrolling = 'steps';
+  send(11, false);
+  send(12, true);
+  check(same(ram.bytes, frames[2]) && entity.text === null && entity.before === null, 'SCROLLING: STEPS – snímek jako originál');
+  app.displayOptions.scrolling = 'smooth';
+  entity.constructor.now = clock;
 }
 {
   // ★ M6: zvuk snímku jde do čipu Beeper – zápisy v T-stavech od místa snímku na hodinách hry

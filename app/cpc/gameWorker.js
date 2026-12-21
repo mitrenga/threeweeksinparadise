@@ -173,7 +173,12 @@ function picture(blocking, ms) {
   var ay = state.ay;
   var shown = {video: state.logic.screen(), blocking: blocking,
                ms: ms === undefined ? (blocking ? state.blockingMs : state.passMs) : ms,
-               ending: false, ay: ay.writes, ayT: ay.t};
+               ending: false,
+               // ? the running text has moved a character's half since the
+               // last picture: the display moves it there by points
+               text: state.logic.scrolled > 0 && !state.logic.ending && !state.logic.ended,
+               ay: ay.writes, ayT: ay.t};
+  state.logic.scrolled = 0;
   ay.writes = [];
   ay.t = 0;
   return shown;
@@ -198,6 +203,8 @@ function soundBefore(shown, before) {
     }
   }
   if (before) {
+    // ? and so does its word that the running text has moved
+    shown.text = shown.text || before.text;
     shown.ayT += before.ayT;
   }
   return shown;
@@ -348,6 +355,10 @@ function post() {
   var message = {id: 'frame', session: state.session, pass: state.pass, room: memory[ROOM],
                  blocking: shown.blocking, ending: shown.ending,
                  video: shown.video, mode: display.mode, inks: display.inks,
+                 // ? the running text of the panel has moved 4 points of
+                 // mode 0 to the left since the last frame (`$4924`):
+                 // SCROLLING: SMOOTH moves it by points
+                 text: shown.text,
                  border: display.border, crtc: display.crtc,
                  x: memory[WALLY], y: memory[WALLY+1], lives: memory[LIVES],
                  solved: memory[SOLVED],

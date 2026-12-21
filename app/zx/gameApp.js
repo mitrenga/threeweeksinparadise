@@ -203,9 +203,13 @@ export class GameApp extends AbstractApp {
       // Pyjamarama's; ZADANI chap. 10, gameAreaEntity.js). ? The row
       // chooses the intro's tune too: NO CLASH the AY tune of the 128K
       // variant, ORIGINAL the beeper's of the 48K (mainModel.js)
+      // ? SCROLLING: SMOOTH moves the running text of the panel by points —
+      // the default; STEPS by half a character a pass, as the original
+      // does (the operator, 2026-12-21; gameAreaEntity.js)
       display: {
         rows: [
-          {id: 'colours', label: 'COLOURS', values: ['no clash', 'original']}
+          {id: 'colours', label: 'COLOURS', values: ['no clash', 'original']},
+          {id: 'scrolling', label: 'SCROLLING', values: ['smooth', 'steps']}
         ]
       }
     };
@@ -213,6 +217,7 @@ export class GameApp extends AbstractApp {
     // the player's display options: kept in cookies (R-062), changed in SETTINGS > DISPLAY
     this.displayOptions = {
       colours: Tool.readCookie('colours', 'no clash') == 'original' ? 'original' : 'no clash',
+      scrolling: Tool.readCookie('scrolling', 'smooth') == 'steps' ? 'steps' : 'smooth',
       // ? the tune of the game (the original's key 5): always on — it is
       // not a setting of the display (the operator, 2026-12-20); the worker
       // still takes it (`initData.music`, the message `music`)

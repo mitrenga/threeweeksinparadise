@@ -103,6 +103,9 @@ class GameLogic extends RoomRenderer {
     this.ay = null;
     // false, 'gameOver' or 'menu'
     this.ended = false;
+    // ? how many times the running text has moved (`$4924`) since the
+    // worker last asked: the display moves it by points in between
+    this.scrolled = 0;
   } // constructor
 
   static newControls() {
@@ -1526,6 +1529,8 @@ class GameLogic extends RoomRenderer {
    */
   scroll4924() {
     var memory = this.memory;
+    // the remake's own: the display moves the text by points (gameWorker.js)
+    this.scrolled++;
     for (var line = 0; line < 0x0E; line++) {
       var to = this.word(0x5E74+2*line);
       var from = (to & 0xFF00) | ((to+2) & 0xFF);
