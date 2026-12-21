@@ -710,33 +710,4 @@ await sleep(150);
 check(w.take().length === 0, 'reset: hodiny stojí');
 
 counter.section('reset a hodiny');
-
-{
-  // ? SCROLLING: SMOOTH – snímek říká, že se běžící text posunul (`text`), a jeho pruh je předchozí o bajt vlevo
-  const lines = [0x11C0, 0x12C0, 0x13C0, 0x14C0, 0x15C0, 0x16C0, 0x17C0, 0x10E0, 0x11E0, 0x12E0, 0x13E0, 0x14E0, 0x15E0, 0x16E0];
-  const moved = (before, frame) => lines.every((line) => { for (let i = 1; i <= 28; i++) { if (frame.screen[line+i] !== before.screen[line+i+1]) { return false; } } return true; });
-  const lit = (frame) => lines.some((line) => frame.screen.subarray(line+1, line+31).some((value) => value !== 0));
-  let worker = newWorker();
-  worker.send({id: 'init', session: 1, initData: init({})});
-  let before = worker.take()[0], quiet = 0;
-  for (let i = 0; i < 5; i++) { const frame = tick(worker); quiet += frame.text === false ? 1 : 0; }
-  check(before.text === false && quiet == 5, 'bez běžícího textu snímky posun nehlásí');
-  // první text tabulky `$D2A7` (42 znaků od `$D2BA`)
-  worker = newWorker();
-  worker.send({id: 'init', session: 1, initData: init({pokes: [[0xF6C5, 42], [0xB937, 0xBA], [0xB938, 0xD2], [0xB936, 0x00]]})});
-  before = worker.take()[0];
-  // ★ první snímky jsou stírání místnosti (blokující sekvence), posun hlásí až snímky průchodů
-  let said = 0, held = 0, seen = 0;
-  for (let i = 0; i < 140; i++) {
-    const frame = tick(worker);
-    if (frame.text) {
-      said++;
-      held += moved(before, frame) ? 1 : 0;
-    }
-    seen += lit(frame) ? 1 : 0;
-    before = frame;
-  }
-  check(said == 83 && held == said && seen >= 80 && !lit(before) && before.text === false, 'běžící text: '+said+' snímků hlásí posun, v '+held+' je pruh předchozí o bajt vlevo, pak je okno prázdné a posun se nehlásí');
-}
-counter.section('běžící text');
 counter.done();

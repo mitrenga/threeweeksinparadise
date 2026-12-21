@@ -95,10 +95,6 @@ export class GameModel extends AbstractModel {
 
     this.gameAreaEntity = new GameAreaEntity(this.desktopEntity, 0, 0);
     this.desktopEntity.addEntity(this.gameAreaEntity);
-    // ? the running text by points: SCROLLING in SETTINGS > DISPLAY;
-    // `?devSmooth=0` / `=1` goes over the setting
-    var smooth = Tool.devParam('devSmooth', null);
-    this.gameAreaEntity.smooth = smooth === null ? null : String(smooth) !== '0';
 
     // R-045: the indicator is in the border, the picture stays the game's
     this.fpsEnabled = typeof this.app.devModeName === 'string';
@@ -577,10 +573,6 @@ export class GameModel extends AbstractModel {
     // R-045: counted before the needDraw branch; R-037: the loop draws only
     // when no worker message has drawn since its last pass
     this.updateFps(timestamp);
-    // ? the running text moves by points between the worker's frames
-    if (this.gameAreaEntity && this.gameAreaEntity.animate()) {
-      this.needDraw = true;
-    }
     if (this.needDraw) {
       this.fps.loopDraws++;
       this.drawModel();

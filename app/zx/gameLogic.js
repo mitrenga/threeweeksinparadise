@@ -109,9 +109,6 @@ class GameLogic extends RoomRenderer {
     this.printed = new Map();
     // ? a room is being built (`$D53F`): its pictures have no layers
     this.building = false;
-    // ? how many times the running text has moved (`$D284`) since the
-    // worker last asked: the display moves it by points in between
-    this.scrolled = 0;
   } // constructor
 
   static newControls() {
@@ -2092,8 +2089,6 @@ class GameLogic extends RoomRenderer {
     if (memory[0xF6C5] === 0) {
       return;
     }
-    // the remake's own: the display moves the text by points (gameWorker.js)
-    this.scrolled++;
     for (var ix = 0xA41F; ix < 0xA41F+0x0E*2; ix += 2) {
       var line = this.word(ix);
       var to = (line & 0xFF00) | ((line+1) & 0xFF);

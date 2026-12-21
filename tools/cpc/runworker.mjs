@@ -533,26 +533,5 @@ check(BLOCKING_MS === 80, 'tik blokující sekvence 80 ms');
   worker.send({id: 'reset'});
 }
 
-{
-  // ? SCROLLING: SMOOTH — the frame says the running text has moved (`text`): ★ `$4924` runs every pass, and
-  // the line is the one before two bytes to the left
-  const lines = [0x1580, 0x1D80, 0x2580, 0x2D80, 0x3580, 0x3D80, 0x05C0, 0x0DC0, 0x15C0, 0x1DC0, 0x25C0, 0x2DC0, 0x35C0, 0x3DC0];
-  const moved = (before, frame) => lines.every((line) => { for (let i = 0; i < 58; i++) { if (frame.video[line+i] !== before.video[line+i+2]) { return false; } } return true; });
-  const lit = (frame) => lines.some((line) => frame.video.subarray(line, line+62).some((value) => value !== 0));
-  // the first text of the table `$4A1B` (42 characters from `$4966`), started by a write into the data
-  const TEXT = [0x4966, 42];
-  const [w, first] = start({pokes: [[0x005A, TEXT[1]], [0x2E7E, TEXT[0] & 0xFF], [0x2E7F, TEXT[0] >> 8], [0x2E7D, 0x00]]});
-  let before = first, said = 0, held = 0, seen = 0;
-  for (let i = 0; i < 100; i++) {
-    const frame = tick(w);
-    said += frame.text === true ? 1 : 0;
-    held += moved(before, frame) ? 1 : 0;
-    seen += lit(frame) ? 1 : 0;
-    before = frame;
-  }
-  check(first.text === false && said == 100 && held == 100 && seen >= 70 && !lit(before), 'the running text: '+said+' frames of 100 say it has moved, in '+held+' the line is the one before two bytes to the left, '+seen+' with a text');
-  w.send({id: 'reset'});
-}
-
 console.log('runworker (CPC): '+checks+' kontrol, **'+diffs+' rozdílů**');
 process.exit(diffs ? 1 : 0);

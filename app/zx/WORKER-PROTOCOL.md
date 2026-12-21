@@ -195,7 +195,6 @@ relace (`GameApp.workerSession`).
 | `beeper` | ★ M6: zápisy na port `$FE` od minulého obrazu – `[t, bajt, …]`, `t` v T-stavech od začátku zvuku snímku (zvuky jdou za sebou) |
 | `beeperT` | kolik T-stavů zvuky snímku trvají dohromady |
 | `holdMs` | jak dlouho snímek stojí: jeho tik, nebo jeho zvuk, když je delší |
-| `text` | ? běžící text panelu se od minulého snímku posunul (`$D284`, o bajt vlevo) – `SCROLLING: SMOOTH` ho na místo dovede po bodech během `holdMs` (`GameAreaEntity.animate`); obrazovka konce a závěr ho nemají |
 | `music` | ★ hudba ve hře je zapnutá (bit 7 `($F6FA)` = 0) |
 
 ## Test flight (`initData.flight`)

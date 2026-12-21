@@ -274,11 +274,7 @@ function picture(blocking, ms) {
   var shown = {screen: state.logic.screen(), wally: state.logic.wallyShown(),
                sprites: state.logic.spritesShown(), scenery: state.logic.sceneryShown(), blocking: blocking,
                ms: ms === undefined ? (blocking ? state.blockingMs : state.passMs) : ms, ending: false,
-               // ? the running text has moved a character's half since the
-               // last picture: the display moves it there by points
-               text: state.logic.scrolled > 0 && !state.logic.ending && !state.logic.ended,
                beeper: beeper.writes, beeperT: beeper.t, beeperTune: beeper.tune};
-  state.logic.scrolled = 0;
   beeper.writes = [];
   beeper.tune = [];
   beeper.t = 0;
@@ -303,8 +299,6 @@ function soundBefore(shown, before) {
     shown.beeper = before.beeper;
   }
   if (before) {
-    // ? and so does its word that the running text has moved
-    shown.text = shown.text || before.text;
     shown.beeperT += before.beeperT;
   }
   return shown;
@@ -351,9 +345,6 @@ function frame(shown) {
     sprites: shown.sprites,
     // ? the scenery shown without the clash (GameLogic.sceneryShown), or null
     scenery: shown.scenery,
-    // ? the running text of the panel has moved 8 points to the left since
-    // the last frame (`$D284`): SCROLLING: SMOOTH moves it by points
-    text: shown.text,
     // ★ M6: the writes of port `$FE` the frame's sounds are, `[t, byte, …]`
     // in T states from the frame's start, how long they take together, and
     // how long the frame stays (a tick, or its sound when that is longer)

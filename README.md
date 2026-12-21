@@ -35,10 +35,6 @@ hall of fame takes the percentage.
   layer of his own colour, without the attribute clash (`COLOURS: NO CLASH /
   ORIGINAL` in SETTINGS > DISPLAY); the tune in the game is always on (the
   original's key `5` is not there).
-- **Both versions** — the running text of the panel moves by points
-  (`SCROLLING: SMOOTH / STEPS` in SETTINGS > DISPLAY): the game steps half
-  a character a pass as the original does, the display makes the places
-  in between.
 - **Amstrad CPC** (CPC 464, mode 0) — the original does not call the
   firmware; it writes straight to the AY chip, and so does the remake, with
   the times in microseconds. The title plays the original's three-voice
