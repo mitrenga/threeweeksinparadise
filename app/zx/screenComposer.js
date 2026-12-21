@@ -450,6 +450,19 @@ export class ScreenComposer {
   } // sceneryBBA5
 
   /**
+   * ? The remake's: some of the scenery of the original's menu only — the
+   * screen cleared and the streams of the table `$BA4F` with the numbers
+   * given (the about screen: {@link ScreenComposer.PALM_AND_GRASS}).
+   * @param {number[]} numbers - The entries of the table, 0-14.
+   */
+  sceneryParts(numbers) {
+    var table = this.data.menu.scenery.table;
+    this.clearA4C9();
+    numbers.forEach((number) => this.tableA43D(table+4*number, 1, 0));
+    this.c = 0;
+  } // sceneryParts
+
+  /**
    * ★ `$BAD1`: the four items of the menu, 16 x 16. The colour of an item
    * is the byte before its text; `$BB0D` writes them when a key chooses.
    * @param {string} [choice] - 'sinclair', 'kempston' or 'keyboard'; the
@@ -468,6 +481,9 @@ export class ScreenComposer {
   } // itemsBAD1
 
 } // ScreenComposer
+
+/** ★ the table `$BA4F`: the palm's trunk in the columns 30-31 (the entries 8-12), its leaves in the columns 25-29 of the rows 0-3 (13) and the grass on the row 23 (14) */
+ScreenComposer.PALM_AND_GRASS = [8, 9, 10, 11, 12, 13, 14];
 
 /** ★ the video memory */
 ScreenComposer.SCREEN = 0x4000;

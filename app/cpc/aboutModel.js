@@ -4,6 +4,8 @@ const { BorderEntity } = await import('./borderEntity.js?ver='+window.srcVersion
 const { TextEntity } = await import('../svision/js/platform/canvas2D/textEntity.js?ver='+window.srcVersion);
 const { ButtonEntity } = await import('../svision/js/platform/canvas2D/buttonEntity.js?ver='+window.srcVersion);
 const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.js?ver='+window.srcVersion);
+const { ScreenComposer } = await import('./screenComposer.js?ver='+window.srcVersion);
+const { GameAreaEntity } = await import('./gameAreaEntity.js?ver='+window.srcVersion);
 // begin code
 
 /**
@@ -30,22 +32,22 @@ export class AboutModel extends AbstractModel {
     this.copyrightEntity = null;
     this.aboutEntity = null;
 
-    // the about panel under the title, 32 cells in the middle of the 40:
-    // its heading one empty row below the title (row 3), one more empty
-    // row, the text from row 5, the buttons on rows 21-22 above the
-    // copyright line on row 24 — all of it in the proportional ROM font
+
+    // ? the grass and the palm of the title's scenery are behind the
+    // screen (operator 2026-12-21): the grass on the picture's row 23, the
+    // palm's leaves from its column 25, the trunk in the columns 30-31. The
+    // panel keeps clear of them: the 25 columns left of the leaves, from
+    // the top edge down to the grass
+    this.sceneryEntity = null;
     this.panelX = 4*8;
-    this.panelY = 3*8;
-    this.panelWidth = 32*8;
-    this.panelHeight = 20*8;
+    this.panelY = 0;
+    // as wide as the text: under the leaves up to the trunk
+    this.panelWidth = AboutModel.TEXT_WIDTH;
+    this.panelHeight = 23*8;
     this.panelBkColor = CPCColor.black;
 
-    this.aboutText = 'Three Weeks in Paradise is a remake of the 1986 game written by David Perry and published by ' +
-                    'Mikro-Gen, here in its Amstrad␣CPC version.\n' +
-                    'Wally is all alone in the jungle, looking for his loved ones, Wilma and Herbert. To rescue ' +
-                    'them from the Can Nibbles, the tribe who live on the island, he must find and use the ' +
-                    'objects he comes across on his trek.\n' +
-                    'The results are kept in the hall of fame on the server.';
+    // in capitals only (operator 2026-12-21)
+    this.aboutText = AboutModel.ABOUT_TEXT.toUpperCase();
     this.statsText = 'error:\nstatistics data not available!';
     this.clickCounter = 0;
   } // constructor
@@ -61,7 +63,7 @@ export class AboutModel extends AbstractModel {
     this.borderEntity.bkColor = CPCColor.black;
     this.desktopEntity.bkColor = CPCColor.black;
 
-    this.initData({});
+    this.loadDataFiles(['cpc/screen'], (files, error) => this.initData(files, error));
   } // init
 
   /**
@@ -79,26 +81,35 @@ export class AboutModel extends AbstractModel {
     }
     // the head of the remake's screens: the title on row 1 and the
     // copyright line on row 24
-    this.titleEntity = new TextEntity(this.desktopEntity, this.app.fonts.cpcFonts8x8, 0, 1*8, this.desktopWidth, 8, 'THREE WEEKS IN PARADISE', CPCColor.brightCyan, false, {align: 'center'});
-    this.desktopEntity.addEntity(this.titleEntity);
-    this.copyrightEntity = new TextEntity(this.desktopEntity, this.app.fonts.cpcFonts8x8, 0, 24*8, this.desktopWidth, 8, '(C) 1986 MIKRO-GEN', CPCColor.brightWhite, false, {align: 'center'});
-    this.desktopEntity.addEntity(this.copyrightEntity);
+    if (files && files['cpc/screen']) {
+      var composer = new ScreenComposer(files['cpc/screen']);
+      composer.sceneryParts(ScreenComposer.PALM_AND_GRASS);
+      this.sceneryEntity = new GameAreaEntity(this.desktopEntity, 0, 0);
+      this.sceneryEntity.setFrame(composer.shown());
+      this.desktopEntity.addEntity(this.sceneryEntity);
+    }
 
     // the about text and the buttons, over the middle of the frame
     this.aboutEntity = new AbstractEntity(this.desktopEntity, this.panelX, this.panelY, this.panelWidth, this.panelHeight, false, false);
     this.desktopEntity.addEntity(this.aboutEntity);
     var w = this.panelWidth, h = this.panelHeight;
     var fonts = this.app.fonts.cpcFonts8x8Proportional;
-    this.aboutEntity.addEntity(new ButtonEntity(this.aboutEntity, fonts, 0, 0, w, 8, 'ABOUT GAME', {id: 'clickLabel'}, [], CPCColor.orange, false, {align: 'center', member: 'titleBar', hoverColor: CPCColor.black, clickColor: CPCColor.black}));
-    this.aboutEntity.addEntity(new TextEntity(this.aboutEntity, fonts, 0, 2*8, w, h-5*8, this.aboutText, CPCColor.brightWhite, false, {align: 'justify', textWrap: true, member: 'aboutText'}));
+    // the title widget is only as wide as its longest text (the three titles
+    // it shows), so its hover background stays off the palm leaves
+    var title = new ButtonEntity(this.aboutEntity, fonts, 0, 8, AboutModel.TEXT_WIDTH, 8, 'ABOUT GAME', {id: 'clickLabel'}, [], CPCColor.orange, false, {align: 'center', member: 'titleBar', hoverColor: CPCColor.black, clickColor: CPCColor.black});
+    title.width = Math.max(title.lineWidth('ABOUT GAME'), title.lineWidth('GAME STATS'), title.lineWidth('SYSTEM INFO'));
+    title.x = Math.floor((AboutModel.TEXT_WIDTH-title.width)/2);
+    this.aboutEntity.addEntity(title);
+    this.aboutEntity.addEntity(new TextEntity(this.aboutEntity, fonts, 0, 4*8, AboutModel.TEXT_WIDTH, h-8*8, this.aboutText, CPCColor.brightWhite, false, {align: 'center', textWrap: true, member: 'aboutText'}));
     // the buttons as CANCEL / OK of the player name dialog draw them
     // (PlayerNameEntity): the font's height plus 8, the text 4 px down, 2 px
     // over the bottom edge
     var buttonHeight = fonts.charsHeight+8;
-    var buttonY = h-buttonHeight-2;
+    // a row over the grass (operator 2026-12-21)
+    var buttonY = h-buttonHeight-2-8;
     var topMargin = Math.floor((buttonHeight-fonts.charsHeight)/2);
-    this.aboutEntity.addEntity(new ButtonEntity(this.aboutEntity, fonts, 0, buttonY, 76, buttonHeight, 'MORE INFO', {id: 'openAboutURL'}, ['Enter', 'GamepadOK'], CPCColor.brightWhite, CPCColor.green, {align: 'center', topMargin: topMargin}));
-    this.aboutEntity.addEntity(new ButtonEntity(this.aboutEntity, fonts, w-52, buttonY, 52, buttonHeight, 'CLOSE', {id: 'closeAbout'}, ['Escape', 'GamepadExit'], CPCColor.brightWhite, CPCColor.blue, {align: 'center', topMargin: topMargin}));
+    this.aboutEntity.addEntity(new ButtonEntity(this.aboutEntity, fonts, 8, buttonY, 82, buttonHeight, 'MORE INFO', {id: 'openAboutURL'}, ['Enter', 'GamepadOK'], CPCColor.brightWhite, CPCColor.green, {align: 'center', topMargin: topMargin}));
+    this.aboutEntity.addEntity(new ButtonEntity(this.aboutEntity, fonts, AboutModel.TEXT_WIDTH-52-8, buttonY, 52, buttonHeight, 'CLOSE', {id: 'closeAbout'}, ['Escape', 'GamepadExit'], CPCColor.brightWhite, CPCColor.blue, {align: 'center', topMargin: topMargin}));
 
     this.fetchData('stats.db', false, {});
 
@@ -205,3 +216,20 @@ export class AboutModel extends AbstractModel {
   } // loopModel
 
 } // AboutModel
+
+/** the text is wider than the panel: under the palm's leaves it runs up to the trunk, 4 px short of it */
+AboutModel.TEXT_WIDTH = 30*8-4;
+
+/**
+ * The text of the panel: the original and its authors, and the story.
+ * ? The credits beyond David Perry are those of the archives (the music and
+ * sound by Nick Jones, who also made the Amstrad CPC version; Neil
+ * Strudwick; Chris Hinsley among the developers on Wikipedia) — the game
+ * itself names nobody.
+ */
+AboutModel.ABOUT_TEXT =
+  'A remake of the fifth and final game in the Wally Week series by Mikro-Gen (1986), originally ' +
+  'developed for the ZX␣Spectrum by David Perry and adapted for the Amstrad␣CPC by Nick Jones.\n' +
+  'Wally is all alone in the jungle and must rescue Wilma and Herbert from the Can Nibbles using ' +
+  'the objects he finds along the way.';
+

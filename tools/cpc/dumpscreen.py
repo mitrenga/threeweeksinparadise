@@ -12,9 +12,7 @@ míří na znak 8 × 8 (`$6153`) nebo 16 × 16 (`$2DD4`).
 Co v souboru je:
 
 - `title` – **čísla z operandů instrukcí** (tabulka kulisy, proudy, polohy,
-  barvy, mazání), čtená s kontrolou operačních kódů; `letters` – malá
-  znaková sada nápisů (adresa, prázdný znak, první a poslední písmeno) –
-  celá abeceda je v úsecích kvůli fontu menu remaku; `mode`, `inks`,
+  barvy, mazání), čtená s kontrolou operačních kódů; `mode`, `inks`,
   `border`, `crtc` – režim, 16 per, rámeček a obraz, jak je nastavil zavaděč
   kazety (program je nenastavuje nikdy), čísla barev firmwaru
 - `vectors`, `operands` – stav v operandech instrukcí (vektor znaku `$04E8`,
@@ -134,17 +132,6 @@ def main():
     whole = [(LINES[0], LINES[0] + 2 * LINES[1], 'adresy 192 řádků obrazu'),
              (MASKS[0], MASKS[0] + MASKS[1], 'masky 16 per režimu 0'),
              (FONTS[0], FONTS[0] + 2 * FONTS[1], 'tabulka znakových sad kódu $FB')]
-    # ? všechna písmena malé sady nápisů (`$FB n` na začátku proudu textu): úvodní
-    # obrazovka z ní čte 13 písmen, remake z ní dělá font menu (GameApp.letterFont)
-    stream = title['text']['stream']
-    if MEM[stream] != 0xFB:
-        raise SystemExit('proud textu $%04X nezačíná volbou znakové sady' % stream)
-    letters = word(FONTS[0] + ((MEM[stream + 1] << 1) & 0xFF))
-    # ★ sada končí písmenem Y: na místě Z už leží tabulka adres řádků `$5D10`
-    if letters + 0x5A * 16 != LINES[0]:
-        raise SystemExit('malá znaková sada nekončí před tabulkou řádků')
-    title['letters'] = {'set': letters, 'blank': 0x40, 'first': 0x41, 'last': 0x59}
-    whole.append((letters + 0x40 * 16, letters + 0x5A * 16, 'malá znaková sada: prázdný znak a písmena A–Y'))
     for lo, hi, what in whole:
         reads -= set(range(lo, hi))
     for y in range(LINES[1]):

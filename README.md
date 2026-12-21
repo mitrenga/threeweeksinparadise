@@ -6,7 +6,9 @@ The 1986 ZX Spectrum game, being rebuilt for modern web browsers.
 
 ## About
 Three Weeks in Paradise was written in 1986 by David Perry and published by
-Mikro-Gen — the fifth and last game of the Wally Week series. This is a
+Mikro-Gen — the fifth and last game of the Wally Week series. The music and
+the sound are by Nick Jones, who also made the Amstrad CPC version; Neil
+Strudwick and Chris Hinsley are credited as well. This is a
 faithful remake based on the original tapes — not an emulator and not a
 binary copy. It is built on the [svision](https://github.com/mitrenga/svision)
 library.

@@ -14,8 +14,13 @@ class AboutPage extends AbstractAboutPage {
         [
           'heading' => 'The original game (1986)',
           'html' =>
-            '<p>Three Weeks in Paradise was written in 1986 for the ZX Spectrum by David Perry and published by '.
-            'Mikro-Gen.</p>',
+            '<p>Three Weeks in Paradise was published by Mikro-Gen in 1986 for the ZX Spectrum (48K and 128K) and '.
+            'the Amstrad CPC. It is the fifth and last game of the Wally Week series, after Automania, '.
+            'Pyjamarama, Everyone&rsquo;s a Wally and Herbert&rsquo;s Dummy Run.</p>'.
+            '<p>The game was written by David Perry, who programmed and designed the ZX Spectrum versions. '.
+            'Nicholas (Nick) Jones wrote the music and the sound effects and made the Amstrad CPC version. '.
+            'Neil Strudwick is credited as a co-author, and Wikipedia also lists Chris Hinsley among the '.
+            'developers; what exactly either of them did is not documented.</p>',
         ],
         [
           'heading' => 'This remake',
@@ -25,10 +30,25 @@ class AboutPage extends AbstractAboutPage {
             '<p>It runs directly in your browser — nothing to install, nothing to download. Keyboard '.
             '(keys of your own choice), touch controls and gamepads are supported.</p>'.$this->installNote(),
         ],
+        [
+          'heading' => 'Other games',
+          'html' =>
+            '<p>This remake is one of a growing collection of classic games from the 8-bit and 16-bit era '.
+            '— ZX Spectrum, Commodore 64, arcade and more — rebuilt faithfully on the same library and '.
+            'playable in your browser, free of charge. Browse the whole collection at '.
+            '<a href="https://retrogames.free/" target="_blank" rel="noopener">retrogames.free</a>.</p>',
+        ],
       ],
-      'links' => [],
+      'links' => [
+        ['label' => 'Three Weeks in Paradise on Wikipedia', 'url' => 'https://en.wikipedia.org/wiki/Three_Weeks_in_Paradise'],
+        ['label' => 'David Perry on Wikipedia', 'url' => 'https://en.wikipedia.org/wiki/David_Perry_(game_developer)'],
+        ['label' => 'Mikro-Gen on Wikipedia', 'url' => 'https://en.wikipedia.org/wiki/Mikro-Gen'],
+        ['label' => 'Three Weeks in Paradise at World of Spectrum', 'url' => 'https://worldofspectrum.org/archive/software/games/three-weeks-in-paradise-mikro-gen-ltd'],
+      ],
       'footer' =>
-        '<p>An unofficial fan remake. The original game and its artwork belong to their respective owners.</p>',
+        '<p>An unofficial fan remake. The original game and its artwork belong to their authors. '.
+        'Remake source code is available on <a href="https://github.com/mitrenga/threeweeksinparadise" target="_blank" rel="noopener">GitHub</a> '.
+        'under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.</p>',
     ];
   } // aboutData
 

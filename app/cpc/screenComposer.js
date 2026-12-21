@@ -401,6 +401,20 @@ export class ScreenComposer {
   } // scenery305A
 
   /**
+   * ? The remake's: some of the title's scenery only — the screen cleared
+   * and the streams of the table `$2EFE` with the numbers given (the about
+   * screen: {@link ScreenComposer.PALM_AND_GRASS}).
+   * @param {number[]} numbers - The entries of the table, 0-16.
+   */
+  sceneryParts(numbers) {
+    var scenery = this.data.title.scenery, printer = this.data.title.printer;
+    this.clear5ED3();
+    this.setWord(printer.operand, printer.title);
+    numbers.forEach((number) => this.table5E90(scenery.table+4*number, 1, scenery.colour));
+    this.setWord(printer.operand, printer.game);
+  } // sceneryParts
+
+  /**
    * ★ `$2F86`: the title's texts over the scenery — `PARADISE` 16 x 16 and
    * `THREE WEEKS`, `IN`, `PRESS A KEY TO START` in the small set.
    */
@@ -445,6 +459,9 @@ ScreenComposer.MASKS = 0x6199;
 ScreenComposer.FONT = 0x617C;
 /** ★ `LD DE,$2B5E` at `$5F34`: the table of the character sets of the code `$FB` */
 ScreenComposer.FONTS = 0x2B5E;
+/** ★ the table `$2EFE`: the palm's trunk in the columns 30-31 (the entries 7-14), its leaves in the columns 25-30 of the rows 0-2 (15) and the grass on the row 23 (16) */
+ScreenComposer.PALM_AND_GRASS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+
 /** ★ `LD DE,$6DFA` at `$2DFA`: the font 16 x 16, less its codes that are no characters */
 ScreenComposer.BIG_FONT = 0x6DFA;
 /** ★ `LD HL,$48DB` at `$04F1`: the table of words of `$04EA` */

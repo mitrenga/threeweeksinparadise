@@ -98,6 +98,7 @@ export class GameApp extends AbstractApp {
 
     this.fonts.zxFonts8x8.addSpace('␣', {width: 3, breaking: false, stretch: false});
     this.fonts.zxFonts8x8.addSpace('▭', {width: 4, breaking: false, stretch: false});
+    this.fonts.zxFonts8x8Menu.addSpace('␣', {width: 3, breaking: false, stretch: false});
 
     // The remake's defaults are the arrow keys, SPACE to jump and the keys
     // 1 and 2 for the pockets (getControls()), and **every key comes from SETTINGS** — nothing is

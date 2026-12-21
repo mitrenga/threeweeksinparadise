@@ -85,11 +85,6 @@ export class GameApp extends AbstractApp {
     this.fonts = {
       cpcFonts8x8: new CPCFonts8x8(this, false),
       cpcFonts8x8Proportional: new CPCFonts8x8(this, true),
-      // ? the font of the menu's items (operator 2026-12-21): the letters
-      // of the game's own small set, the one the title prints PRESS A KEY
-      // TO START with — laid in by letterFont() when the title's data are
-      // there; the firmware's set until then and for everything else
-      cpcFonts8x8Menu: new CPCFonts8x8(this, true),
       fonts5x5: new Fonts5x5(this),
       fonts3x3: new Fonts3x3(this)
     };
@@ -527,49 +522,3 @@ export class GameApp extends AbstractApp {
   } // showErrorMessage
 
 } // GameApp
-
-/**
- * ? The game's small character set as the letters of the menu's font, made
- * once (operator 2026-12-21). ★ The set has a blank and the capitals A to Y
- * only (the table of the screen's lines lies where a Z would be),
- * 16 bytes a character: eight lines of two bytes, four points of the mode 0
- * a line (`$6153`). A point of the mode 0 is two points of the font; the
- * small letters get the capitals; ? the Z is the remake's own, drawn in the
- * set's style; the digits and the rest stay the firmware's.
- * @param {CPCFonts8x8} fonts - The font to lay the letters into.
- * @param {Uint8Array} memory - The memory with the set (ScreenComposer).
- * @param {Object} letters - `title.letters` of data/cpc/screen.json.
- * @returns {boolean} False when the letters are already there.
- */
-GameApp.letterFont = function(fonts, memory, letters) {
-  if (fonts.gameLetters) {
-    return false;
-  }
-  var lay = (code, hex) => {
-    var row = code >> 5, at = (code & 31)*16;
-    fonts.fontsData[row] = fonts.fontsData[row].substring(0, at)+hex+fonts.fontsData[row].substring(at+16);
-  };
-  for (var code = letters.first; code <= letters.last; code++) {
-    var from = letters.set+code*16, hex = '';
-    for (var line = 0; line < 8; line++) {
-      var left = memory[(from+line*2) & 0xFFFF], right = memory[(from+line*2+1) & 0xFFFF];
-      var bits = ((left & 0xAA) ? 0xC0 : 0) | ((left & 0x55) ? 0x30 : 0) | ((right & 0xAA) ? 0x0C : 0) | ((right & 0x55) ? 0x03 : 0);
-      hex += (bits+0x100).toString(16).substring(1).toUpperCase();
-    }
-    lay(code, hex);
-    lay(code+0x20, hex);
-  }
-  lay(0x5A, GameApp.LETTER_Z);
-  lay(0x7A, GameApp.LETTER_Z);
-  // ? a small `v` for the version line (operator 2026-12-21)
-  lay(0x76, GameApp.LETTER_SMALL_V);
-  fonts.glyphs = new Array(fonts.glyphs.length);
-  fonts.gameLetters = true;
-  return true;
-};
-
-/** ? the letter Z the game's small set does not have: three points of the mode 0 wide and seven lines high, as its letters are */
-GameApp.LETTER_Z = 'FC0C0C30C0C0FC00';
-
-/** ? the small `v` of the version line, in the set's style: five lines high, on the base line */
-GameApp.LETTER_SMALL_V = '0000CCCCCCCC3000';
