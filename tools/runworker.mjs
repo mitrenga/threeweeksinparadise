@@ -712,9 +712,10 @@ check(w.take().length === 0, 'reset: hodiny stojí');
 counter.section('reset a hodiny');
 
 {
-  // ? snímek nese text, o který rutina místnosti žádá (`text`: číslo a bajty fontu ROM
-  // po znacích). Kontrola proti obrazu originálu: text, který worker sám posouvá ve videopaměti, je výřez
-  // pruhu složeného z těch bajtů tak, jak tiskne `$A7F1` (tučně, bod i linka dvakrát; posouvají se linky 1–14)
+  // ? snímek nese text, o který rutina místnosti žádá (`text`: číslo a znaky).
+  // Kontrola proti obrazu originálu: text, který worker sám posouvá ve videopaměti, je výřez
+  // pruhu složeného z bajtů fontu těch znaků tak, jak tiskne `$A7F1` (tučně, bod i linka dvakrát; posouvají se linky 1–14)
+  const glyphsOf = (text) => Array.from(text).flatMap((char) => { const code = char == '£' ? 0x60 : (char == '©' ? 0x7F : char.charCodeAt(0)); return Array.from(FONT.slice((code-32)*8, (code-32)*8+8)); });
   const lines = [0x11C0, 0x12C0, 0x13C0, 0x14C0, 0x15C0, 0x16C0, 0x17C0, 0x10E0, 0x11E0, 0x12E0, 0x13E0, 0x14E0, 0x15E0, 0x16E0];
   const WINDOW = 224;
   const stripOf = (glyphs) => {
@@ -745,13 +746,13 @@ counter.section('reset a hodiny');
     asking++;
     const text = texts[0].text;
     ids.add(text.id);
-    shaped += texts.every((frame) => frame.text.id === text.id && frame.text.glyphs.length === text.glyphs.length && text.glyphs.length % 8 === 0 && text.glyphs.length >= 32) ? 1 : 0;
-    const strip = stripOf(text.glyphs);
+    shaped += texts.every((frame) => frame.text.id === text.id && frame.text.text === text.text && typeof text.text == 'string' && text.text.length >= 4 && !('glyphs' in text)) ? 1 : 0;
+    const strip = stripOf(glyphsOf(text.text));
     const windows = frames.slice(20).map(windowOf);
     lit += windows.some((window) => window.some((row) => row.some((value) => value))) ? 1 : 0;
     held += windows.every((window) => found(strip, window)) ? 1 : 0;
   }
-  const texts = 'běžící texty: '+asking+' místností žádá hned po startu ('+ids.size+' různých textů), ve všech je text originálu výřez pruhu z bajtů snímku ('+held+'), '+silent+' místností nežádá';
+  const texts = 'běžící texty: '+asking+' místností žádá hned po startu ('+ids.size+' různých textů), ve všech je text originálu výřez pruhu ze znaků snímku ('+held+'), '+silent+' místností nežádá';
   check(asking >= 5 && shaped == asking && held == asking && lit == asking && silent == 31-asking, texts);
   console.log('  '+texts);
 }

@@ -657,35 +657,27 @@ export class GameModel extends AbstractModel {
     }
     if (data.text && !entity.rolling) {
       if (!this.textStrips[data.text.id]) {
-        this.textStrips[data.text.id] = GameModel.textStrip(data.text.glyphs);
+        this.textStrips[data.text.id] = GameModel.textStrip(this.app.fonts.zxFonts8x8Bold, data.text.text);
       }
       entity.roll(this.textStrips[data.text.id]);
     }
   } // runText
 
   /**
-   * ★ A text as the original prints it (`$A7F1`): every byte of the ROM's
-   * font made bold (`bits | bits << 1`), every point two wide and every
-   * line twice. `$D284` moves the lines 1 to 14 of the 16 only — the first
-   * and the last stay where the character was printed, out of sight.
-   * @param {number[]} glyphs - Eight bytes of the font a character.
+   * ★ A text as the original prints it (`$A7F1`): the ROM's font made bold
+   * (the application's font made for it, GameApp.boldFont), every point two
+   * wide and every line twice. `$D284` moves the lines 1 to 14 of the 16
+   * only — the first and the last stay where the character was printed,
+   * out of sight.
+   * @param {ZXFonts8x8} fonts - The bold font, not proportional.
+   * @param {string} text - The text.
    * @returns {Object} {width, height, bits} of ScrollTextEntity.
    */
-  static textStrip(glyphs) {
-    var width = glyphs.length*2, bits = new Uint8Array(width*16);
-    for (var i = 0; i < glyphs.length; i++) {
-      var bold = (glyphs[i] | (glyphs[i] << 1)) & 0xFF;
-      var x = (i >> 3)*16, row = i & 7;
-      for (var bit = 0; bit < 8; bit++) {
-        if (bold & (0x80 >> bit)) {
-          for (var line = Math.max(1, row*2); line < row*2+2 && line < 15; line++) {
-            bits[line*width+x+bit*2] = 1;
-            bits[line*width+x+bit*2+1] = 1;
-          }
-        }
-      }
-    }
-    return {width: width, height: 16, bits: bits};
+  static textStrip(fonts, text) {
+    var strip = ScrollTextEntity.textStrip(fonts, text, 2, 16);
+    strip.bits.fill(0, 0, strip.width);
+    strip.bits.fill(0, 15*strip.width);
+    return strip;
   } // textStrip
 
   loopModel(timestamp) {

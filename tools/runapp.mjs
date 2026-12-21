@@ -129,7 +129,7 @@ check(empty(scenery.screen, menu.remakeEntity.x, menu.remakeEntity.y, menu.remak
 // se dvěma platformami přibude PLATFORM
 window.appPlatforms = ['zx', 'cpc'];
 const two = new MenuModel(app, 'showAbout');
-check(two.menuItems.length == 9 && two.menuItems[6].event.id == 'switchPlatform' && two.getMenuData(two, 't2', 6) == 'ZX SPECTRUM', 'dvě platformy: PLATFORM je sedmá z devíti');
+check(two.menuItems.length == 9 && two.menuItems[6].event.id == 'switchPlatform' && two.menuItems[6].t1 == 'SWITCH TO AMSTRAD CPC' && !two.getMenuData(two, 't2', 6), 'dvě platformy: SWITCH TO AMSTRAD CPC je sedmá z devíti: '+two.menuItems[6].t1);
 check(two.menuItems[two.menuOptions.selection].event.id == 'showAbout', 'výběr podle události položky');
 check(two.menuOptions.itemPitch*9 <= MenuModel.MENU_HEIGHT && menu.menuOptions.itemPitch*8 <= MenuModel.MENU_HEIGHT, 'osm i devět položek se vejde do menu');
 check(menu.versionEntity.x == menu.menuEntity.x+menu.menuOptions.leftMargin+menu.menuOptions.t1LeftMargin && menu.versionEntity.fonts === menu.menuOptions.fonts, 'verze začíná, kde text položek, a má font menu');
@@ -191,6 +191,8 @@ const heardIntro = [];
     return send(delay, event);
   };
 }
+// ? SPECIAL KEYS originálu (řádky 19–23) v obraze nejsou – remake je píše vlastní entitami
+const keyless = (screen) => { const copy = screen.slice(); for (let row = 19; row <= 23; row++) { for (let line = 0; line < 8; line++) { const at = (row >> 3)*0x800+(row & 7)*32+line*0x100; copy.fill(0, at, at+32); } } return copy; };
 const start = app.now;
 const times = [];
 let last = Buffer.from(shown(main)).toString('hex'), phases = 0, okScreens = true;
@@ -201,12 +203,23 @@ for (let t = 0; t < 30000; t += 1) {
     phases = main.round*2+main.phase-1;
     times.push(app.now-start);
     wanted.titlePhaseF7AF(main.phase);
-    okScreens = okScreens && same(shown(main), wanted.screen);
+    okScreens = okScreens && same(shown(main), keyless(wanted.screen)) && !same(shown(main), wanted.screen);
     last = now;
   }
 }
 check(times.length > 2*ScreenLayout.TITLE_ROUNDS+20, 'úvod: gorila běží i po 18 kolech originálu, fází je '+times.length);
-check(okScreens, 'úvod: každá fáze je skladatelova obrazovka');
+check(okScreens, 'úvod: každá fáze je skladatelova obrazovka bez SPECIAL KEYS originálu');
+{
+  // texty remaku tučným fontem ROM v barvách a na místech originálu: dvojtečka ve sloupci 3, text od sloupce 5
+  const texts = main.desktopEntity.entities.filter((entity) => entity.id == 'TextEntity' || entity.constructor.name == 'TextEntity');
+  const at = (entity) => [entity.x/8, entity.y/8, entity.width/8, entity.text, entity.options.align].join('|');
+  check(texts.length == 8 && texts.every((entity) => entity.fonts === app.fonts.zxFonts8x8Bold && entity.height == 8)
+        && texts.map(at).join(' ') == '0|19|7|SPECIAL|left 1|20|5|KEYS:|left 0|21|4|ESC:|right 5|21|27|PAUSE THE GAME.|left 0|22|4|S:|right 5|22|27|TURN SOUND IN GAME ON/OFF.|left 0|23|4|M:|right 5|23|27|TURN TUNE IN GAME ON/OFF.|left',
+        'SPECIAL KEYS remaku: '+texts.map(at).join(' '));
+  check(texts[0].penColor === ZXColor.color(15) && texts[1].penColor === texts[0].penColor && texts.slice(2).every((entity) => entity.penColor === ZXColor.color(13)) && main.keyEntities.length == 3
+        && main.keyEntities.every((entity, i) => entity === texts[2+2*i]),
+        'SPECIAL KEYS remaku: nadpis jasně bílý, řádky jasně azurové jako originál; klávesy mají své entity: '+texts.map((entity) => entity.penColor).join(' '));
+}
 check(Math.abs(times[0]-ScreenLayout.TITLE_FIRST_MS) <= 2, 'úvod: první fáze po '+ScreenLayout.TITLE_FIRST_MS+' ms, je '+times[0]);
 let cadence = true;
 for (let i = 1; i < times.length; i++) {
@@ -375,8 +388,12 @@ check(game.borderEntity.bkColor === ZXColor.color(5) && ZXColor.color(5) !== ZXC
   const line = 0x11C0, picture = new Uint8Array(6912);
   picture[line+1] = 0xFF; picture[line+15] = 0x3C; picture[line+30] = 0xFF; picture[line+31] = 0x81; picture[line] = 0x42;
   picture[0x1800+22*32+2] = 0x44;
-  // dva znaky: plný blok a jediný bod vlevo ve 2. řádku fontu (★ tučnění `bits | bits << 1` jde doleva – bod 7 se nerozšíří)
-  const text = {id: 3, glyphs: [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]};
+  // ? worker posílá znaky; pruh je z připraveného tučného fontu ROM (GameApp.boldFont)
+  const text = {id: 3, text: 'Ag ©'};
+  const bold = app.fonts.zxFonts8x8Bold, rom = app.fonts.zxFonts8x8Mono;
+  check(bold && !bold.proportional && app.fonts.zxFonts8x8Menu.proportional && bold.fontsData === app.fonts.zxFonts8x8Menu.fontsData && bold.fontsData !== rom.fontsData
+        && Array.from(' Ag£©~').every((char) => Array.from(bold.glyphBytes(char)).every((bits, i) => bits === ((rom.glyphBytes(char)[i] | (rom.glyphBytes(char)[i] << 1)) & 0xFF))),
+        'tučný font ROM je připravený předem: `bits | bits << 1`, týž pro menu (proporcionální) i běžící text');
   let pass = 20;
   const send = (word) => app.worker.onmessage({data: {id: 'frame', session: app.workerSession, pass: pass++, screen: picture.slice(), border: 5, room: 0, text: word}});
   const loop = (ms) => { for (let t = 0; t < ms; t += 20) { app.now += 20; game.loopModel(app.now); } };
@@ -389,21 +406,31 @@ check(game.borderEntity.bkColor === ZXColor.color(5) && ZXColor.color(5) !== ZXC
         'text originálu je z obrazu pryč (sloupce 1–30 jeho 14 linek), okolí zůstává');
   send(text);
   const strip = entity.strip;
-  check(entity.rolling && strip && strip.width == 32 && strip.height == 16 && entity.penColor === ZXColor.color(12),
-        'text, o který snímek žádá, se rozběhne: pruh 2 znaků, jasně zelený: '+(strip && strip.width)+' '+entity.penColor);
-  const row = (y) => Array.from(strip.bits.subarray(y*32, y*32+32)).join('');
-  check(strip && row(0) == '0'.repeat(32) && row(1) == '1'.repeat(16)+'0'.repeat(16) && row(2) == '1'.repeat(16)+'11'+'0'.repeat(14) && row(3) == row(2)
-        && row(4) == row(1) && row(14) == row(1) && row(15) == row(0),
-        'pruh jako tisk originálu: tučně, každý bod dvakrát, linky 1–14 ze 16');
+  check(entity.rolling && strip && strip.width == 64 && strip.height == 16 && entity.penColor === ZXColor.color(12),
+        'text, o který snímek žádá, se rozběhne: pruh 4 znaků, jasně zelený: '+(strip && strip.width)+' '+entity.penColor);
+  {
+    // pruh spočítaný tady z bajtů fontu ROM pravidlem originálu (★ tučnění jde doleva, linky 0 a 15 se neposouvají)
+    const wanted = new Uint8Array(64*16);
+    Array.from(text.text).forEach((char, at) => rom.glyphBytes(char).forEach((bits, line) => {
+      const wide = (bits | (bits << 1)) & 0xFF;
+      for (let bit = 0; bit < 8; bit++) {
+        if (wide & (0x80 >> bit)) { for (const y of [line*2, line*2+1]) { if (y >= 1 && y <= 14) { wanted.fill(1, y*64+at*16+bit*2, y*64+at*16+bit*2+2); } } }
+      }
+    }));
+    let lit = 0;
+    for (const value of wanted) { lit += value; }
+    check(strip && lit > 100 && same(strip.bits, wanted) && !strip.bits.subarray(0, 64).some((v) => v) && !strip.bits.some((v, i) => v && (i % 64) >= 32 && (i % 64) < 48),
+          'pruh jako tisk originálu: tučně, každý bod dvakrát, linky 1–14 ze 16, mezera prázdná ('+lit+' bodů)');
+  }
   drawn = 0;
   game.needDraw = false;
   loop(40);
   check(entity.rolling && Math.abs(entity.position-2) < 0.001 && drawn == 2, 'smyčka text posouvá (20 ms = 2 body) a kreslí: '+entity.position+' kresleno '+drawn);
-  send({id: 4, glyphs: text.glyphs.slice(0, 8)});
+  send({id: 4, text: 'B'});
   check(entity.strip === strip, 'jiný text za běhu se nebere');
   send(null);
   check(entity.rolling, 'bez žádosti běžící text dobíhá');
-  loop((224+32)*10);
+  loop((224+64)*10);
   check(!entity.rolling, 'po šířce okna a pruhu text doběhl a další sám nezačne');
   send(text);
   check(entity.rolling && entity.strip === strip && entity.position === 0, 'místnost žádá dál – text běží znovu od pravého okraje (pruh z mezipaměti)');

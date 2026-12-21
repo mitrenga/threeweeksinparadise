@@ -96,6 +96,7 @@ const { AudioManager } = await import(new URL('audioManager.js', dir));
 const { MainModel } = await import(new URL('mainModel.js', dir));
 const { TapeLoadingModel } = await import(new URL('tapeLoadingModel.js', dir));
 const { ScreenLayout } = await import(new URL('screenLayout.js', dir));
+const { ScreenComposer } = await import(new URL('screenComposer.js', dir));
 const { CPCColor } = await import(ROOT+'app/svision/js/platform/canvas2D/cpc/cpcColor.js');
 const json = (file) => JSON.parse(fs.readFileSync(ROOT+file, 'utf8'));
 const bytesOf = (text) => Uint8Array.from(Buffer.from(text, 'base64'));
@@ -149,7 +150,7 @@ const menu = app.model;
 check(menu.id == 'MenuModel', 'menu after the boot: '+menu.id);
 const events = menu.menuItems.map((item) => item.event.id);
 check(events.join() == 'startGame,setPlayerName,showHallOfFame,setSounds,setMusic,setSettings,switchPlatform,startTapeLoading,showAbout', 'the items: '+events.join());
-check(menu.getMenuData(menu, 't1', 6) == 'PLATFORM' && menu.getMenuData(menu, 't2', 6) == 'AMSTRAD CPC', 'platform label');
+check(menu.getMenuData(menu, 't1', 6) == 'SWITCH TO ZX SPECTRUM' && !menu.getMenuData(menu, 't2', 6), 'the item of the other version: '+menu.getMenuData(menu, 't1', 6));
 check(menu.getMenuData(menu, 'numberOfItems') == 9, 'numberOfItems');
 check(menu.menuEntity.menuEntities.length == 9, 'nine rows built');
 // ★ the scenery of the original's title under the menu, and nothing of it
@@ -160,6 +161,25 @@ check(scenery && scenery.mode === 0 && scenery.columns === 32 && scenery.rows ==
 const lastY = menu.menuEntity.y+menu.menuEntity.itemY(8)+menu.menuEntity.options.itemHeight;
 check(lastY <= MenuModel.MENU_HEIGHT && MenuModel.MENU_HEIGHT <= menu.versionEntity.y, 'the menu ends above the version line: '+lastY);
 check(menu.versionEntity.x == menu.menuEntity.x+menu.menuOptions.t1LeftMargin && menu.versionEntity.fonts === menu.menuOptions.fonts && menu.menuEntity.x == ScreenLayout.PICTURE_X && menu.menuEntity.y == 0, 'the menu from the picture\'s corner, the version where the items\' text begins, in the menu\'s font');
+{
+  // ? the menu's font: the letters of the game's small set (the one PRESS A KEY TO START is printed with), made once;
+  // a point of the mode 0 is two points of the font, the small letters are the capitals, the rest is the firmware's
+  const font = app.fonts.cpcFonts8x8Menu, firmware = app.fonts.cpcFonts8x8Proportional, letters = SCREEN.title.letters;
+  const composer = new ScreenComposer(SCREEN);
+  const wanted = (code) => { const rows = []; for (let line = 0; line < 8; line++) { let bits = 0; for (let point = 0; point < 4; point++) { const byte = composer.memory[letters.set+code*16+line*2+(point >> 1)]; if (byte & (point & 1 ? 0x55 : 0xAA)) { bits |= 0xC0 >> (point*2); } } rows.push(bits); } return rows; };
+  let ok = menu.menuOptions.fonts === font && font.proportional && font.gameLetters === true && letters.first == 0x41 && letters.last == 0x59, lit = 0;
+  for (let code = 0x41; code <= 0x59; code++) {
+    const rows = wanted(code);
+    lit += rows.reduce((sum, bits) => sum+bits, 0) > 0 ? 1 : 0;
+    ok = ok && same(font.glyphBytes(code), rows) && (code == 0x56 || same(font.glyphBytes(code+0x20), rows)) && rows[7] === (code == 0x51 ? rows[7] : 0);
+  }
+  check(ok && lit == 25, 'the menu\'s font: the 25 letters A to Y of the game\'s small set, the small letters the same: '+lit);
+  check(same(font.glyphBytes(0x5A), [0xFC, 0x0C, 0x0C, 0x30, 0xC0, 0xC0, 0xFC, 0x00]) && same(font.glyphBytes(0x7A), font.glyphBytes(0x5A)), 'the menu\'s font: the Z, which the set does not have, is the remake\'s own');
+  check(Array.from('0123456789%.: ').every((char) => same(font.glyphBytes(char.charCodeAt(0)), firmware.glyphBytes(char.charCodeAt(0)))) && !firmware.gameLetters
+        && !same(firmware.glyphBytes(0x41), font.glyphBytes(0x41)), 'the menu\'s font: the digits and the rest are the firmware\'s; the firmware\'s font itself is untouched');
+  check(same(font.glyphBytes(0x76), [0x00, 0x00, 0xCC, 0xCC, 0xCC, 0xCC, 0x30, 0x00]) && menu.versionEntity.text.startsWith('v'), 'the menu\'s font: a small v of the remake\'s own for the version line');
+  check(app.constructor.letterFont(font, composer.memory, letters) === false, 'the menu\'s font is made once');
+}
 const texts = [menu.menuEntity, menu.versionEntity, menu.remakeEntity];
 check(texts.every((entity) => entity && entity.x >= ScreenLayout.PICTURE_X && entity.x+entity.width <= ScreenLayout.PICTURE_X+ScreenLayout.PICTURE_WIDTH), 'the menu is inside the picture');
 let covered = 0;
@@ -504,7 +524,7 @@ zxApp.setModel('MenuModel');
 const zxMenu = zxApp.model;
 const at = zxMenu.menuItems.findIndex((item) => item.event.id == 'switchPlatform');
 check(zxMenu.id == 'MenuModel' && at >= 0, 'the ZX menu has PLATFORM: '+at);
-check(at >= 0 && zxMenu.getMenuData(zxMenu, 't2', at) == 'ZX SPECTRUM', 'the ZX menu names its platform');
+check(at >= 0 && zxMenu.menuItems[at].t1 == 'SWITCH TO AMSTRAD CPC', 'the ZX menu names the version it goes to');
 const zxLast = zxMenu.menuEntity ? zxMenu.menuEntity.y+zxMenu.menuEntity.itemY(zxMenu.menuItems.length-1)+zxMenu.menuEntity.options.itemHeight : -1;
 check(zxMenu.menuEntity && zxMenu.menuEntity.menuEntities.length == zxMenu.menuItems.length && zxLast <= 22*8, 'the ZX menu with PLATFORM fits: '+zxMenu.menuItems.length+' items, to row '+zxLast);
 await switchFrom(zxMenu, zxApp, 'zx', 'cpc');

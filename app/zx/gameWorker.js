@@ -102,7 +102,6 @@ var IMMORTAL = 0xF6F6;        // ★ the hidden option: the lives are not taken
 var MUSIC = 0xF6FA;           // ★ bit 7: the tune is off (key 5)
 var TEXTS = 0xD2A7;           // the table of the running texts
 var TEXT_BLANKS = 15;         // the blanks that roll a text out are in its length
-var ROM_FONT = 0x3C00;        // the ROM's font: the code times eight from here
 // ★ the 48K's Z80: 3.5 MHz
 var T_PER_MS = 3500;
 
@@ -269,7 +268,7 @@ function readControls() {
  * picture, for the display that runs it by itself: the
  * table `$D2A7` — the length, 15 blanks of its end included, and the
  * characters — and the eight bytes of the ROM's font of each character.
- * @returns {Object|null|boolean} {id, glyphs}; null when no text was asked
+ * @returns {Object|null|boolean} {id, text}; null when no text was asked
  *          for; false when the picture is not the game's (the end).
  */
 function textShown() {
@@ -284,16 +283,13 @@ function textShown() {
   }
   var at = (TEXTS+asked*2) & 0xFFFF;
   var text = memory[at] | (memory[(at+1) & 0xFFFF] << 8);
-  var glyphs = [];
+  var chars = '';
   for (var i = 0; i < memory[text]-TEXT_BLANKS; i++) {
+    // the ROM's character set: the pound and the copyright sign are its own
     var code = memory[(text+1+i) & 0xFFFF];
-    var from = ROM_FONT+code*8;
-    for (var line = 0; line < 8; line++) {
-      // ★ a blank is not printed, whatever the font has at its place
-      glyphs.push(code === 0x20 ? 0x00 : memory[(from+line) & 0xFFFF]);
-    }
+    chars += code === 0x60 ? '£' : (code === 0x7F ? '©' : String.fromCharCode(code));
   }
-  return glyphs.length > 0 ? {id: asked, glyphs: glyphs} : null;
+  return chars.length > 0 ? {id: asked, text: chars} : null;
 } // textShown
 
 /**
@@ -385,7 +381,7 @@ function frame(shown) {
     sprites: shown.sprites,
     // ? the scenery shown without the clash (GameLogic.sceneryShown), or null
     scenery: shown.scenery,
-    // ? the running text a room's routine asks for (`$D39D`): {id, glyphs}
+    // ? the running text a room's routine asks for (`$D39D`): {id, text}
     // — eight bytes of the ROM's font a character; null when none is asked
     // for, false when the picture is not the game's. The display
     // runs it by itself (GameModel.runText)

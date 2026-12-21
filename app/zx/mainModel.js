@@ -4,6 +4,7 @@ const { ScreenComposer } = await import('./screenComposer.js?ver='+window.srcVer
 const { ZXVideoRAMEntity } = await import('../svision/js/platform/canvas2D/zx/zxVideoRAMEntity.js?ver='+window.srcVersion);
 const { ZXColor } = await import('../svision/js/platform/canvas2D/zx/zxColor.js?ver='+window.srcVersion);
 const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion);
+const { TextEntity } = await import('../svision/js/platform/canvas2D/textEntity.js?ver='+window.srcVersion);
 // begin code
 
 /**
@@ -34,6 +35,13 @@ const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion
  * left out, the tune starts with the first phase and goes round and round,
  * and the gorilla keeps changing its two phases in the original's times
  * for as long as the intro stays — not just for the original's 18 rounds.
+ *
+ * ? **SPECIAL KEYS are the remake's** (the operator, 2026-12-21): the
+ * original lists its keys 3, 4 and 5 there, which the remake does not
+ * have. The original's lines are taken out of the picture and the remake's
+ * own are written over it with text entities (MainModel.SPECIAL_KEYS) — in
+ * the original's letters (the ROM's made bold, GameApp.boldFont), colours
+ * and places: the colon in the column 3, the text from the column 5.
  *
  * **The end of LOAD TAPE** (`new MainModel(app, true)`, the application's
  * `TapeTitleModel`) is the same intro, but a key goes back to the menu, and
@@ -75,6 +83,9 @@ export class MainModel extends AbstractModel {
     this.phase = 1;
     // ? the tune is the 128K variant's (COLOURS: NO CLASH and its data there)
     this.tune128 = false;
+    // ? the remake's SPECIAL KEYS: the keys' entities, a line each (the
+    // keys of the settings will go there one day)
+    this.keyEntities = [];
     // the tune has started; the end of LOAD TAPE is on its way
     this.tuned = false;
     this.ending = false;
@@ -116,7 +127,7 @@ export class MainModel extends AbstractModel {
     // ★ `$F6A6`: the screen cleared and the grass
     this.composer = new ScreenComposer(files['zx/screen']);
     this.composer.titleF6A6();
-    this.screenEntity.restore(this.composer.screen);
+    this.show();
 
     this.app.stack.flashState = false;
     this.sendEvent(330, {id: 'changeFlashState'});
@@ -149,7 +160,7 @@ export class MainModel extends AbstractModel {
       this.round++;
     }
     this.composer.titlePhaseF7AF(this.phase);
-    this.screenEntity.restore(this.composer.screen);
+    this.show();
     // ? the tune from the first picture (★ the original: `$F7D6`, `$F7ED`
     // the effect 7 after each picture, `$F813` the tune over the last one)
     if (!this.tuned) {
@@ -158,6 +169,44 @@ export class MainModel extends AbstractModel {
     // ? the gorilla goes on for as long as the intro stays (★ 18 rounds)
     this.sendEvent(ScreenLayout.TITLE_PHASE_MS[this.phase], {id: 'titlePhase'});
   } // nextPhase
+
+  /**
+   * The composer's picture on the screen — ? less the original's SPECIAL
+   * KEYS (the rows 19 to 23, which hold nothing else), over which the
+   * remake's own are written once the original has printed its (the first
+   * phase), in the colours the original gave the cells.
+   */
+  show() {
+    var screen = this.composer.screen.slice();
+    var rows = MainModel.KEYS_ROWS;
+    for (var row = rows[0]; row <= rows[1]; row++) {
+      // a third of the screen 2048 bytes, a row of cells 32 bytes in each of its 8 lines
+      var at = (row >> 3)*0x800+(row & 7)*32;
+      for (var line = 0; line < 8; line++) {
+        screen.fill(0, at+line*0x100, at+line*0x100+32);
+      }
+    }
+    this.screenEntity.restore(screen);
+    if (this.round > 0 && this.keyEntities.length == 0) {
+      var colour = (row, column) => {
+        var attribute = screen[0x1800+row*32+column];
+        return ZXColor.color((attribute & 0x07)+((attribute & 0x40) ? 8 : 0));
+      };
+      var fonts = this.app.fonts.zxFonts8x8Bold;
+      var text = (column, row, width, words, align) => {
+        var entity = new TextEntity(this.desktopEntity, fonts, column*8, row*8, width*8, 8, words, colour(row, align == 'right' ? column+width-1 : column), false, {align: align});
+        this.desktopEntity.addEntity(entity);
+        return entity;
+      };
+      var keys = MainModel.SPECIAL_KEYS;
+      keys.heading.forEach((line, index) => text(index, rows[0]+index, line.length, line, 'left'));
+      keys.lines.forEach((line, index) => {
+        // ★ the key ends at the colon in the column 3, the text begins in the column 5
+        this.keyEntities.push(text(0, rows[0]+keys.heading.length+index, 4, line.key+':', 'right'));
+        text(5, rows[0]+keys.heading.length+index, 27, line.text, 'left');
+      });
+    }
+  } // show
 
   /**
    * ★ `$F813`: the tune — its first note, a rest, and then the round of
@@ -299,5 +348,22 @@ export class MainModel extends AbstractModel {
 
 /** how long the intro stays at the end of LOAD TAPE before the menu comes back by itself when the tune's data are missing, in ms */
 MainModel.TAPE_END_MS = 4000;
+
+/** ★ the rows of the original's SPECIAL KEYS: two of the heading and a line a key */
+MainModel.KEYS_ROWS = [19, 23];
+
+/**
+ * ? The remake's SPECIAL KEYS in place of the original's (`3: TURN WALLY'S
+ * COLOUR ON/OFF.`, `4: PAUSE THE GAME.`, `5: TURN TUNE IN GAME ON/OFF.`).
+ * The keys are not the settings' yet.
+ */
+MainModel.SPECIAL_KEYS = {
+  heading: ['SPECIAL', 'KEYS:'],
+  lines: [
+    {key: 'ESC', text: 'PAUSE THE GAME.'},
+    {key: 'S', text: 'TURN SOUND IN GAME ON/OFF.'},
+    {key: 'M', text: 'TURN TUNE IN GAME ON/OFF.'}
+  ]
+};
 
 export default MainModel;

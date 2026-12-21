@@ -34,7 +34,7 @@ const { DialogTheme } = await import('../svision/js/platform/canvas2D/dialogs/di
  * original's are, the selected one on a white bar.
  *
  * **The platform** (R-065): when the server says the game has more than one
- * version (`window.appPlatforms`), the menu gets the item PLATFORM; choosing
+ * version (`window.appPlatforms`), the menu gets the item SWITCH TO <the other version>; choosing
  * it writes the cookie and restarts the page (AbstractApp.switchPlatform).
  * With one version the item is not there.
  *
@@ -65,25 +65,30 @@ export class MenuModel extends AbstractModel {
     // only when there is something to choose from
     this.platforms = Array.isArray(window.appPlatforms) ? window.appPlatforms : [];
     if (this.platforms.length > 1) {
-      this.menuItems.splice(6, 0, {t1: 'PLATFORM', event: {id: 'switchPlatform'}, penColor: choice, t2: 'platform'});
+      // the item names the version it goes to (operator 2026-12-21; it
+      // was PLATFORM with the running version at the right)
+      this.menuItems.splice(6, 0, {t1: 'SWITCH TO '+MenuModel.platformLabel(this.nextPlatform()), event: {id: 'switchPlatform'}, penColor: choice});
     }
     this.menuOptions = {
-      // the menu's own font (GameApp.MENU_FONT); the version line, the
-      // dialogs and the other screens stay in the ROM's
+      // the game's letters — the ROM's made bold (GameApp.boldFont); the
+      // version line, the dialogs and the other screens stay in the ROM's
       fonts: this.app.fonts.zxFonts8x8Menu,
       // the selection bar from the very left edge to x 199, 1 px short of
       // the leaves (they begin at x 201)
       leftMargin: 0,
       rightMargin: 1,
       topMargin: 0,
-      // eight items of 15 px, or nine of 13 with PLATFORM: 120 px at most
-      itemHeight: this.menuItems.length > 8 ? 13 : 15,
+      // eight items of 15 px, or nine of 13 with SWITCH TO: 120 px at most;
+      // the selection bar a point lower than the pitch (operator
+      // 2026-12-21): the same margin above the letters and below them
+      itemHeight: this.menuItems.length > 8 ? 12 : 14,
       // MenuEntity's own pitch is 16: without this the items run over the
       // version line
       itemPitch: this.menuItems.length > 8 ? 13 : 15,
       t1LeftMargin: 3,
       t1TopMargin: this.menuItems.length > 8 ? 2 : 3,
-      t2Width: 96,
+      // wide enough for ZX SPECTRUM in the bold font
+      t2Width: 112,
       t2RightMargin: 3,
       t2TopMargin: this.menuItems.length > 8 ? 2 : 3,
       textColor: ZXColor.brightGreen,
@@ -357,8 +362,6 @@ export class MenuModel extends AbstractModel {
             return self.volumeText(self.app.audioManager.volume.sounds);
           case 'music':
             return self.volumeText(self.app.audioManager.volume.music);
-          case 'platform':
-            return MenuModel.platformLabel(window.appPlatformName);
         }
         break;
 
@@ -505,8 +508,7 @@ export class MenuModel extends AbstractModel {
       case 'switchPlatform':
         // the next version in the server's order; the page restarts and
         // boots on it (R-065)
-        var index = this.platforms.indexOf(window.appPlatformName);
-        this.app.switchPlatform(this.platforms[(index+1)%this.platforms.length]);
+        this.app.switchPlatform(this.nextPlatform());
         return true;
 
       case 'showAbout':
@@ -546,6 +548,15 @@ export class MenuModel extends AbstractModel {
 
     this.drawModel();
   } // loopModel
+
+  /**
+   * The version the item SWITCH TO goes to: the next one in the server's
+   * order.
+   * @returns {string} 'zx' or 'cpc'.
+   */
+  nextPlatform() {
+    return this.platforms[(this.platforms.indexOf(window.appPlatformName)+1)%this.platforms.length];
+  } // nextPlatform
 
   /**
    * How the menu names a version of the game.

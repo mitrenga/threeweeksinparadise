@@ -66,6 +66,12 @@
    "hsync": 42,
    "rows": 24,
    "vsync": 30
+  },
+  "letters": {
+   "set": 22384,
+   "blank": 64,
+   "first": 65,
+   "last": 89
   }
  },
  "vectors": {
@@ -155,51 +161,9 @@
   },
   {
    "address": 23408,
-   "length": 32,
-   "what": "proudy kulisy a znaky",
-   "bytes": "AAAAAAAAAAAAAAAAAAAAAP+qqqqqqv+qqqqqqqqqAAA="
-  },
-  {
-   "address": 23488,
-   "length": 16,
-   "what": "proudy kulisy a znaky",
-   "bytes": "/6qqAKoA/wCqAKoA/6oAAA=="
-  },
-  {
-   "address": 23536,
-   "length": 32,
-   "what": "proudy kulisy a znaky",
-   "bytes": "qqqqqqqq/6qqqqqqqqoAAP+qVQBVAFUAVQBVAP+qAAA="
-  },
-  {
-   "address": 23584,
-   "length": 16,
-   "what": "proudy kulisy a znaky",
-   "bytes": "qqqqqqqq/wCqqqqqqqoAAA=="
-  },
-  {
-   "address": 23632,
-   "length": 48,
-   "what": "proudy kulisy a znaky",
-   "bytes": "qqqqqv+q/6r/qqqqqqoAAP+qqqqqqqqqqqqqqv+qAAD/qqqqqqr/qqoAqgCqAAAA"
-  },
-  {
-   "address": 23696,
-   "length": 48,
-   "what": "proudy kulisy a znaky",
-   "bytes": "/6qqqqqq/wCqqqqqqqoAAP+qqqqqAP+qAKqqqv+qAAD/qlUAVQBVAFUAVQBVAAAA"
-  },
-  {
-   "address": 23776,
-   "length": 16,
-   "what": "proudy kulisy a znaky",
-   "bytes": "qqqqqqqqqqr/qv+qqqoAAA=="
-  },
-  {
-   "address": 23808,
-   "length": 16,
-   "what": "proudy kulisy a znaky",
-   "bytes": "qqqqqqqqVQBVAFUAVQAAAA=="
+   "length": 416,
+   "what": "malá znaková sada: prázdný znak a písmena A–Y",
+   "bytes": "AAAAAAAAAAAAAAAAAAAAAP+qqqqqqv+qqqqqqqqqAAD/qqqqqqr/AKqqqqr/qgAA/6qqqqoAqgCqAKqq/6oAAP8Aqqqqqqqqqqqqqv8AAAD/qqoAqgD/AKoAqgD/qgAA/6qqAKoA/wCqAKoAqgAAAP+qqqqqAP+qqqqqqv+qAACqqqqqqqr/qqqqqqqqqgAA/6pVAFUAVQBVAFUA/6oAAP+qVQBVAFUAVQBVAP8AAACqqqqqqqr/AKqqqqqqqgAAqgCqAKoAqgCqAKoA/6oAAKqq/6r/qqqqqqqqqqqqAACqqqqq/6r/qv+qqqqqqgAA/6qqqqqqqqqqqqqq/6oAAP+qqqqqqv+qqgCqAKoAAAD/qqqqqqqqqqqqqqr/AACq/6qqqqqq/wCqqqqqqqoAAP+qqqqqAP+qAKqqqv+qAAD/qlUAVQBVAFUAVQBVAAAAqqqqqqqqqqqqqqqq/6oAAKqqqqqqqqqqqqqqqlUAAACqqqqqqqqqqv+q/6qqqgAAqqqqqqqqVQCqqqqqqqoAAKqqqqqqqlUAVQBVAFUAAAA="
   },
   {
    "address": 23824,

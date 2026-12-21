@@ -27,7 +27,7 @@ const { VolumeControl } = await import('../svision/js/platform/canvas2D/dialogs/
  * original's title (mainModel.js), where a key starts the game.
  *
  * **The platform** (R-065): when the server says the game has more than one
- * version (`window.appPlatforms`), the menu gets the item PLATFORM; choosing
+ * version (`window.appPlatforms`), the menu gets the item SWITCH TO <the other version>; choosing
  * it writes the cookie and restarts the page (AbstractApp.switchPlatform).
  * With one version the item is not there.
  *
@@ -61,14 +61,17 @@ export class MenuModel extends AbstractModel {
     // only when there is something to choose from
     this.platforms = Array.isArray(window.appPlatforms) ? window.appPlatforms : [];
     if (this.platforms.length > 1) {
-      this.menuItems.splice(6, 0, {t1: 'PLATFORM', event: {id: 'switchPlatform'}, penColor: choice, t2: 'platform'});
+      // the item names the version it goes to (operator 2026-12-21; it
+      // was PLATFORM with the running version at the right)
+      this.menuItems.splice(6, 0, {t1: 'SWITCH TO '+MenuModel.platformLabel(this.nextPlatform()), event: {id: 'switchPlatform'}, penColor: choice});
     }
-    // eight items 15 px apart, or nine with PLATFORM 13 px apart: 120 px at
+    // eight items 15 px apart, or nine with SWITCH TO 13 px apart: 120 px at
     // most (initData)
     var pitch = this.menuItems.length > 8 ? 13 : 15;
     this.menuOptions = {
-      // the firmware's set (lower case for the player's name), proportional
-      fonts: this.app.fonts.cpcFonts8x8Proportional,
+      // ? the letters of the game's small set (GameApp.letterFont, laid in
+      // by initData), the rest the firmware's; proportional
+      fonts: this.app.fonts.cpcFonts8x8Menu,
       leftMargin: 0,
       // the bar ends 1 px short of the palm tree's leaves
       rightMargin: 1,
@@ -140,6 +143,10 @@ export class MenuModel extends AbstractModel {
     // 25 on the rows 0-2, the sign, the lion and the grass from the row 15
     if (files && files['cpc/screen']) {
       var composer = new ScreenComposer(files['cpc/screen']);
+      // the menu's font: the game's letters, before the items are made
+      if (files['cpc/screen'].title.letters) {
+        this.app.constructor.letterFont(this.app.fonts.cpcFonts8x8Menu, composer.memory, files['cpc/screen'].title.letters);
+      }
       composer.scenery305A();
       this.sceneryEntity = new GameAreaEntity(this.desktopEntity, 0, 0);
       this.sceneryEntity.setFrame(composer.shown());
@@ -153,7 +160,7 @@ export class MenuModel extends AbstractModel {
     // the version in the menu's font, at the left where the items' text
     // begins, half way between the items and the green plant; still a
     // button, because a newer version on the server turns it into UPGRADE !
-    this.versionEntity = new ButtonEntity(this.desktopEntity, this.app.fonts.cpcFonts8x8Proportional, MenuModel.VERSION_X, MenuModel.VERSION_Y, MenuModel.VERSION_WIDTH, 8, 'v'+this.app.version, {id: 'upgradeApp'}, [], CPCColor.white, CPCColor.black, {align: 'left'});
+    this.versionEntity = new ButtonEntity(this.desktopEntity, this.app.fonts.cpcFonts8x8Menu, MenuModel.VERSION_X, MenuModel.VERSION_Y, MenuModel.VERSION_WIDTH, 8, 'v'+this.app.version, {id: 'upgradeApp'}, [], CPCColor.white, CPCColor.black, {align: 'left'});
     this.desktopEntity.addEntity(this.versionEntity);
     // suppress the hover/click colors resolved in init(), so the button always
     // looks like plain text
@@ -205,8 +212,6 @@ export class MenuModel extends AbstractModel {
             return self.volumeText(self.app.audioManager.volume.sounds);
           case 'music':
             return self.volumeText(self.app.audioManager.volume.music);
-          case 'platform':
-            return MenuModel.platformLabel(window.appPlatformName);
         }
         break;
 
@@ -330,8 +335,7 @@ export class MenuModel extends AbstractModel {
       case 'switchPlatform':
         // the next version in the server's order; the page restarts and
         // boots on it (R-065)
-        var index = this.platforms.indexOf(window.appPlatformName);
-        this.app.switchPlatform(this.platforms[(index+1)%this.platforms.length]);
+        this.app.switchPlatform(this.nextPlatform());
         return true;
 
       case 'showAbout':
@@ -366,6 +370,15 @@ export class MenuModel extends AbstractModel {
 
     this.drawModel();
   } // loopModel
+
+  /**
+   * The version the item SWITCH TO goes to: the next one in the server's
+   * order.
+   * @returns {string} 'zx' or 'cpc'.
+   */
+  nextPlatform() {
+    return this.platforms[(this.platforms.indexOf(window.appPlatformName)+1)%this.platforms.length];
+  } // nextPlatform
 
   /**
    * How the menu names a version of the game.

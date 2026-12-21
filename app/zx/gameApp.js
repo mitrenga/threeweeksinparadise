@@ -80,20 +80,19 @@ export class GameApp extends AbstractApp {
     this.fonts = {
       zxFonts8x8Mono: new ZXFonts8x8(this, false),
       zxFonts8x8: new ZXFonts8x8(this, true),
-      // the font of the menu's items (operator 2026-12-21): the game has no
-      // letters of its own, so one of the zx-fonts vault, set below;
-      // proportional. ★ It has no lower case — the capitals are there
-      // twice, so a player's name shows in capitals
+      // ★ the game's own letters are the ROM's made bold (`$A795`: each
+      // byte ORed with itself shifted left; `$A7F1` prints them twice the
+      // size). ? That font, made once here (operator 2026-12-21): the
+      // proportional one is the font of the menu's items, the other the
+      // font of the panel's running text (GameModel.runText)
       zxFonts8x8Menu: new ZXFonts8x8(this, true),
+      zxFonts8x8Bold: new ZXFonts8x8(this, false),
       fonts5x5: new Fonts5x5(this),
       fonts3x3: new Fonts3x3(this)
     };
-    // ../zxfonts/upstream/ch8/Short's Fuse (1985)(Firebird Software)#53500.ch8
-    this.fonts.zxFonts8x8Menu.setFontsData(GameApp.MENU_FONT);
-    // the font has capitals in place of the lower case; the remake draws a
-    // small `v` of its own in its style for the version line (operator
-    // 2026-12-21): five lines high, on the base line
-    this.fonts.zxFonts8x8Menu.addGlyphs('v', '000000D8D8707020');
+    var bold = GameApp.boldFont(this.fonts.zxFonts8x8Mono);
+    this.fonts.zxFonts8x8Menu.setFontsData(bold);
+    this.fonts.zxFonts8x8Bold.setFontsData(bold);
     // Hard/short spaces live in the game (svision core fonts have the normal space only).
     this.fonts.fonts5x5.addSpace('␣', {width: 2, breaking: false, stretch: true});
 
@@ -471,8 +470,19 @@ export class GameApp extends AbstractApp {
 } // GameApp
 
 /**
- * The font of the menu's items: Short's Fuse (Firebird Software 1985) out of
- * the ZX Spectrum font vault (github.com/ZXSpectrumVault/zx-fonts) — 96
- * glyphs of 8 bytes, codes 32-127, as svision's ZXFonts8x8 keeps them.
+ * ★ The ROM's font as the game prints it (`$A795`, `$A7F1`): every byte
+ * ORed with itself shifted a point to the left.
+ * @param {ZXFonts8x8} fonts - The ROM's font.
+ * @returns {string} The 96 characters of the font's base table, as
+ *          ZXFonts8x8.setFontsData takes them.
  */
-GameApp.MENU_FONT = '00000000000000001818181800181800363636000000000066FFFF6666FFFF66083C483C0A4A3C080062640810264600001028102A443A00000810000000000008101010101010081008080808080810000014083E0814000808087F080808000000000000080810000000007E00000000000000000018180002060C18306000007CFEC6C6C6FE7C001838581818183C007CFE067CC0FEFE00FEFC081C06FEFC000C1C3C6CFE0C0C00FEFEC0FC06FE7C007CFEC0FCC6FE7C00FEFC0C18183030007CFEC67CC6FE7C007CFEC67E06FE7C000030300000303000E616161616E700000000FCFC000000FFFFFFC3C3FFFFFF000000F0F0000000000000C0C000000000000000000000000038386C7CEEEEC600FCFEE6FCE6FEFC003C7EF8E0F87E3C00F8FCFEC6FEFCF800F8F8E0FCE0FEFE00FEFEE0FCE0E0E0003C7EF8E0FE7E3A00EEEEFEFEFEEEEE007C7C3838387C7C000E0E0E0EEE7C3800EEECF8F8F8ECEE00E0E0E0E0FEFEFE0082EEFEFED6D6D6008ECEEEFEEEE6E200387CFEEEFE7C3800FCFEE6FEFCE0E000387CFEEEFE7C3E00FCFEE6FEFCECEE007CFEF07C1EFE7C00FEFEFE3838383800EEEEEEEEFEFE7C00EEEE6C7C38381000D6D6D6FEFEEE8200EEEE6C386CEEEE00EE6C7C3838383800FEFCF8103E7EFE003EB1B1BEB2B1003C4047443705040002060A9E22804F207D81492F49890000000C0C0C0C0CEF00000F18188818D8000038386C7CEEEEC600FCFEE6FCE6FEFC003C7EF8E0F87E3C00F8FCFEC6FEFCF800F8F8E0FCE0FEFE00FEFEE0FCE0E0E0003C7EF8E0FE7E3A00EEEEFEFEFEEEEE007C7C3838387C7C000E0E0E0EEE7C3800EEECF8F8F8ECEE00E0E0E0E0FEFEFE0082EEFEFED6D6D6008ECEEEFEEEE6E200387CFEEEFE7C3800FCFEE6FEFCE0E000387CFEEEFE7C3E00FCFEE6FEFCECEE007CFEF07C1EFE7C00FEFEFE3838383800EEEEEEEEFEFE7C00EEEE6C7C38381000D6D6D6FEFEEE8200EEEE6C386CEEEE00EE6C7C3838383800FEFCF8103E7EFE181CFEFFFE1C180018387FFF7F381800081C3E7F7F1C1C1C1C1C1C7F7F3E1C087F417112244F417F';
+GameApp.boldFont = function(fonts) {
+  var data = '';
+  for (var i = 0; i < fonts.baseCharsCount; i++) {
+    var bytes = fonts.glyphBytes(fonts.fontsChars[i]);
+    for (var line = 0; line < 8; line++) {
+      data += (((bytes[line] | (bytes[line] << 1)) & 0xFF)+0x100).toString(16).substring(1).toUpperCase();
+    }
+  }
+  return data;
+};
