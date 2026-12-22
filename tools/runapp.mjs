@@ -200,6 +200,14 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
     app.audioManager.closeBus = closeBus;
     check(closed.join() == bus, title+': CLOSE zavře sběrnici ukázky');
     for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
+  } else if (id == 'HallOfFameModel') {
+    // ? HALL OF FAME je obrazovka nad kulisou: nadpis na řádku 1, deset míst od řádku 4 na panelu, CLOSE na řádku tlačítek
+    const model = app.model, panel = model.panelEntity;
+    model.setData({data: {a: {name: 'Wally', score: 100}, b: {name: 'Wilma', score: 42}}});
+    const texts = panel.entities.map((e) => e.text+'@'+e.y);
+    check(model.sceneryEntity && panel.entities.some((e) => e.text == 'HALL OF FAME' && e.y == 8) && ['1ST@32', '100 %@32', 'Wally@32', '2ND@44', '42 %@44', 'Wilma@44', '10TH@140', 'CLOSE@158'].every((t) => texts.includes(t))
+          && model.nameEntities.length == 10 && model.nameEntities.every((e) => e.x+e.width == model.panelWidth) && app.hiScore == 100, 'HALL OF FAME: '+texts.join(' '));
+    model.handleEvent({id: 'closeHallOfFame'});
   } else {
   app.model.handleEvent({id: id == 'AboutModel' ? 'closeAbout' : 'closeHallOfFame'});
   }
