@@ -35,13 +35,13 @@ export class SettingsModel extends SceneryModel {
       fonts: 'zxFonts8x8Menu',
       // no margins: the panel is the screen, not a window
       theme: {labelFont: 'zxFonts8x8Menu', buttonFont: 'zxFonts8x8Menu', settingsMargin: 0},
-      remapKeys: {x: 0, y: -SettingsModel.TOP, width: w, height: h, fonts: 'zxFonts8x8Menu', theme: {labelFont: 'zxFonts8x8Menu', buttonFont: 'zxFonts8x8Menu'}},
+      remapKeys: {x: 0, y: -SettingsModel.TOP, width: w, height: h-SceneryModel.FOOT, fonts: 'zxFonts8x8Menu', theme: {labelFont: 'zxFonts8x8Menu', buttonFont: 'zxFonts8x8Menu'}},
       selectingGamepad: {fonts: 'zxFonts8x8Menu', theme: {labelFont: 'zxFonts8x8Menu'}}
     });
     // the heading as ABOUT GAME has it, on the row 1; the panel under it
     this.addTitle(['SETTINGS'], false);
     var top = SettingsModel.TOP;
-    this.settingsEntity = new ZXSettingsEntity(panel, 0, top, w, h-top, this.app.controlsOptions, properties);
+    this.settingsEntity = new ZXSettingsEntity(panel, 0, top, w, h-top-SceneryModel.FOOT, this.app.controlsOptions, properties);
     // the scenery shows through
     this.settingsEntity.bkColor = false;
     panel.addEntity(this.settingsEntity);

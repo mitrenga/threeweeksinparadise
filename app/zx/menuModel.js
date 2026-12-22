@@ -2,7 +2,6 @@ const { SceneryModel } = await import('./sceneryModel.js?ver='+window.srcVersion
 const { TextEntity } = await import('../svision/js/platform/canvas2D/textEntity.js?ver='+window.srcVersion);
 const { ButtonEntity } = await import('../svision/js/platform/canvas2D/buttonEntity.js?ver='+window.srcVersion);
 const { MenuEntity } = await import('../svision/js/platform/canvas2D/menuEntity.js?ver='+window.srcVersion);
-const { ZXPlayerNameEntity } = await import('../svision/js/platform/canvas2D/zx/zxPlayerNameEntity.js?ver='+window.srcVersion);
 const { ZXVolumeEntity } = await import('../svision/js/platform/canvas2D/zx/zxVolumeEntity.js?ver='+window.srcVersion);
 const { ZXSettingsEntity } = await import('../svision/js/platform/canvas2D/zx/zxSettingsEntity.js?ver='+window.srcVersion);
 const { ZXWaitForAudioEventEntity } = await import('../svision/js/platform/canvas2D/zx/zxWaitForAudioEventEntity.js?ver='+window.srcVersion);
@@ -104,12 +103,9 @@ export class MenuModel extends SceneryModel {
 
     this.subtitleEntity = null;
     this.versionEntity = null;
-    this.copyrightEntity = null;
     this.remakeEntity = null;
     this.menuEntity = null;
     this.newVersionAvailable = false;
-    // the window of the dialog open from the menu (openDialog), while it lasts
-    this.dialogEntity = null;
     this.gameInfoEntity = null;
   } // constructor
 
@@ -291,10 +287,6 @@ export class MenuModel extends SceneryModel {
     // looks like plain text
     this.versionEntity.hoverColor = false;
     this.versionEntity.clickColor = false;
-    // the copyright line of the original under an open dialog (openDialog),
-    // on row 23 as the about screen and the hall of fame have it
-    this.copyrightEntity = new TextEntity(this.desktopEntity, this.app.fonts.zxFonts8x8Mono, 0, 23*8, this.desktopWidth, 8, '©1986 Mikro-Gen', ZXColor.white, false, {align: 'center', hide: true});
-    this.desktopEntity.addEntity(this.copyrightEntity);
     this.checkServerVersion();
     // the remake's own line: up the screen (turned by 90 degrees, read from
     // the bottom) in the 5x5 font, white without BRIGHT as the version is
@@ -315,11 +307,7 @@ export class MenuModel extends SceneryModel {
       setData: (data) => {
         if (data.data.version && data.data.version !== 'unknown' && data.data.version !== this.app.version) {
           this.newVersionAvailable = true;
-          // not over the copyright line of an open dialog; showVersion() puts
-          // UPGRADE ! there when the dialog closes
-          if (this.dialogEntity === null) {
-            this.showVersion();
-          }
+          this.showVersion();
         }
       },
       errorData: () => {}
@@ -365,44 +353,13 @@ export class MenuModel extends SceneryModel {
   } // volumeText
 
   /**
-   * Opens a dialog from the menu: the window with the title (ZXDialogEntity)
-   * over the black screen below the panel, placed and coloured by the dialog
-   * properties, and the contents the factory makes for it, as the modal of
-   * the desktop.
-   * @param {string} title - The text of the title bar.
-   * @param {Function} contentFactory - Called with the window, returns the contents entity.
-   */
-  openDialog(title, contentFactory, properties) {
-    var p = properties || this.dialogProperties;
-    this.dialogEntity = new ZXDialogEntity(this.desktopEntity, p.x, p.y, p.width, p.height, title, p, contentFactory);
-    this.desktopEntity.addModalEntity(this.dialogEntity);
-    // while the dialog is open the bottom band shows the copyright line of the
-    // original's screen on row 23, like the hall of fame and the about
-    // screen do, and the version is away; it comes back when the dialog
-    // closes (handleEvent, 'destroy' of the window; showVersion)
-    this.versionEntity.hide = true;
-    this.copyrightEntity.hide = false;
-    this.remakeEntity.hide = true;
-    // the dialogs would cut the scenery and the items in pieces, so both
-    // go away with them: a dialog is on a black screen
-    if (this.sceneryEntity) {
-      this.sceneryEntity.hide = true;
-    }
-    this.menuEntity.hide = true;
-  } // openDialog
-
-  /**
    * Puts the version back on the bottom band: the version number, or UPGRADE !
    * in red when the server has a newer one.
    */
   showVersion() {
-    this.versionEntity.hide = false;
-    this.copyrightEntity.hide = true;
-    this.remakeEntity.hide = false;
-    if (this.sceneryEntity) {
-      this.sceneryEntity.hide = false;
+    if (!this.versionEntity) {
+      return;
     }
-    this.menuEntity.hide = false;
     if (this.newVersionAvailable) {
       this.versionEntity.setText('UPGRADE !');
       this.versionEntity.setPenColor(ZXColor.brightRed);
@@ -424,12 +381,6 @@ export class MenuModel extends SceneryModel {
   } // openWaitForAudioEvent
 
   handleEvent(event) {
-    // the dialog's window closing — the desktop removes it in super.handleEvent
-    // and returns true, so the version has to come back before that
-    if (event.id == 'destroy' && event.entity === this.dialogEntity) {
-      this.dialogEntity = null;
-      this.showVersion();
-    }
     if (super.handleEvent(event)) {
       return true;
     }
@@ -437,7 +388,8 @@ export class MenuModel extends SceneryModel {
     switch (event.id) {
       case 'startGame':
         if (!this.app.playerName.length) {
-          this.openDialog('PLAYER NAME', (dialog) => new ZXPlayerNameEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, true, this.playerNameProperties), this.playerNameProperties);
+          // a screen of its own (PlayerNameModel), OK there starts the game
+          this.app.setModel('NewPlayerModel');
           return true;
         } else {
           if (this.app.inputEventsManager.needEventForAudio()) {
@@ -452,7 +404,8 @@ export class MenuModel extends SceneryModel {
         return true;
 
       case 'setPlayerName':
-        this.openDialog('PLAYER NAME', (dialog) => new ZXPlayerNameEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, false, this.playerNameProperties), this.playerNameProperties);
+        // a screen of its own (PlayerNameModel)
+        this.app.setModel('PlayerNameModel');
         return true;
 
       case 'showHallOfFame':

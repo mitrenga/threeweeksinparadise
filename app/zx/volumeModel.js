@@ -44,7 +44,7 @@ export class VolumeModel extends SceneryModel {
     // the heading as ABOUT GAME has it, on the row 1; the panel under it
     this.addTitle([this.kind.title], false);
     var top = VolumeModel.TOP;
-    this.volumeEntity = new ZXVolumeEntity(panel, 0, top, w, h-top, this.kind.bus, this.kind.cookie, this.kind.sample, properties);
+    this.volumeEntity = new ZXVolumeEntity(panel, 0, top, w, h-top-SceneryModel.FOOT, this.kind.bus, this.kind.cookie, this.kind.sample, properties);
     // the scenery shows through
     this.volumeEntity.bkColor = false;
     panel.addEntity(this.volumeEntity);

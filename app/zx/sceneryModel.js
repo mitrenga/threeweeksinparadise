@@ -155,7 +155,7 @@ export class SceneryModel extends AbstractModel {
   /**
    * A button on the panel's row of buttons — a row over the grass, the
    * font's height plus 8 high, the text in the middle of it.
-   * @param {number} x - Its left edge; negative = so far from the right edge of the panel.
+   * @param {number|string} x - Its left edge; negative = so far from the right edge of the panel, 'right' = on it.
    * @param {number} width - Its width.
    * @param {string} text - Its text.
    * @param {Object} event - Its event.
@@ -166,8 +166,10 @@ export class SceneryModel extends AbstractModel {
   addButton(x, width, text, event, keys, bkColor) {
     var fonts = this.panelFonts();
     var height = fonts.charsHeight+8;
-    var y = this.panelHeight-height-2-8;
-    if (x < 0) {
+    var y = this.panelHeight-height-2-SceneryModel.FOOT;
+    if (x === 'right') {
+      x = this.panelWidth-width;
+    } else if (x < 0) {
       x = this.panelWidth+x-width;
     }
     var button = new ButtonEntity(this.panelEntity, fonts, x, y, width, height, text, event, keys, ZXColor.brightWhite, bkColor, {align: 'center', topMargin: Math.floor((height-fonts.charsHeight)/2)});
@@ -219,5 +221,13 @@ SceneryModel.PANEL_WIDTH = 30*8-4;
 
 /** … and from the top edge down to the grass */
 SceneryModel.PANEL_HEIGHT = 23*8;
+
+/**
+ * the gap under the panel's row of buttons, over the grass: the buttons end
+ * at 174 (2 px over it). The panels of svision (SETTINGS, SOUNDS, MUSIC,
+ * PLAYER NAME) end that much over the grass too, so their bottom buttons
+ * are on the same row (operator 2026-12-22)
+ */
+SceneryModel.FOOT = 8;
 
 export default SceneryModel;

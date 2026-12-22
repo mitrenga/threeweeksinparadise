@@ -11,12 +11,14 @@ const { AboutModel } = await import('./aboutModel.js?ver='+window.srcVersion);
 const { HallOfFameModel } = await import('./hallOfFameModel.js?ver='+window.srcVersion);
 const { SettingsModel } = await import('./settingsModel.js?ver='+window.srcVersion);
 const { VolumeModel } = await import('./volumeModel.js?ver='+window.srcVersion);
+const { PlayerNameModel } = await import('./playerNameModel.js?ver='+window.srcVersion);
 const { GameModel } = await import('./gameModel.js?ver='+window.srcVersion);
 const { GameOverModel } = await import('./gameOverModel.js?ver='+window.srcVersion);
 const { TapeLoadingModel } = await import('./tapeLoadingModel.js?ver='+window.srcVersion);
 const { ZXErrorEntity } = await import('../svision/js/platform/canvas2D/zx/zxErrorEntity.js?ver='+window.srcVersion);
 const { Tool } = await import('../svision/js/tool.js?ver='+window.srcVersion);
 const { ZXColor } = await import('../svision/js/platform/canvas2D/zx/zxColor.js?ver='+window.srcVersion);
+const { MENU_FONT } = await import('./menuFont.js?ver='+window.srcVersion);
 // begin code
 
 /**
@@ -84,16 +86,21 @@ export class GameApp extends AbstractApp {
       zxFonts8x8: new ZXFonts8x8(this, true),
       // ★ the game's own letters are the ROM's made bold (`$A795`: each
       // byte ORed with itself shifted left; `$A7F1` prints them twice the
-      // size). ? That font, made once here (operator 2026-12-21): the
-      // proportional one is the font of the menu's items, the other the
-      // font of the panel's running text (GameModel.runText)
+      // size). ? That font, made once here (operator 2026-12-21), is the
+      // font of the panel's running text (GameModel.runText) and of the
+      // intro's SPECIAL KEYS: zxFonts8x8Bold. The proportional
+      // zxFonts8x8Menu is the font of the remake's own screens (below)
       zxFonts8x8Menu: new ZXFonts8x8(this, true),
       zxFonts8x8Bold: new ZXFonts8x8(this, false),
       fonts5x5: new Fonts5x5(this),
       fonts3x3: new Fonts3x3(this)
     };
     var bold = GameApp.boldFont(this.fonts.zxFonts8x8Mono);
-    this.fonts.zxFonts8x8Menu.setFontsData(bold);
+    // ? the font of the remake's own screens — the menu, ABOUT GAME,
+    // SETTINGS, SOUNDS, MUSIC, PLAYER NAME — is the character set of
+    // Labyrinth Games (menuFont.js; operator 2026-12-22): the same bold
+    // capitals and digits, and small letters drawn to go with them
+    this.fonts.zxFonts8x8Menu.setFontsData(GameApp.menuFont(this.fonts.zxFonts8x8Menu, bold));
     // ? a point between the letters instead of the two of svision's
     // proportional font: the bold letters are nearly all 7 points wide, so
     // with two the font looked fixed and the labels of SETTINGS did not fit
@@ -335,6 +342,8 @@ export class GameApp extends AbstractApp {
         selectionItem = 'setSettings';
       } else if (this.model.id in VolumeModel.KINDS) {
         selectionItem = VolumeModel.KINDS[this.model.id].menuEvent;
+      } else if (this.model.id in PlayerNameModel.KINDS) {
+        selectionItem = PlayerNameModel.KINDS[this.model.id].menuEvent;
       }
       this.model.shutdown();
       needResizeApp = true;
@@ -362,6 +371,11 @@ export class GameApp extends AbstractApp {
       case 'MusicModel':
         // one screen for both volumes (volumeModel.js)
         this.model = new VolumeModel(this, model);
+        break;
+      case 'PlayerNameModel':
+      case 'NewPlayerModel':
+        // one screen for both ways in (playerNameModel.js)
+        this.model = new PlayerNameModel(this, model);
         break;
       case 'MainModel':
         this.model = new MainModel(this);
@@ -506,3 +520,25 @@ GameApp.boldFont = function(fonts) {
   }
   return data;
 };
+
+/**
+ * The font of the remake's own screens: the character set of Labyrinth
+ * Games (menuFont.js). ★ That game keeps pieces of its frames in the
+ * characters it does not print (GameApp.MENU_FONT_GRAPHICS) — those are
+ * taken from the bold ROM font, which the set's capitals are.
+ * @param {ZXFonts8x8} fonts - A font, for the order of the characters.
+ * @param {string} bold - The bold ROM font (GameApp.boldFont).
+ * @returns {string} The 96 characters of the font's base table, as
+ *          ZXFonts8x8.setFontsData takes them.
+ */
+GameApp.menuFont = function(fonts, bold) {
+  var data = '';
+  for (var i = 0; i < fonts.baseCharsCount; i++) {
+    var source = GameApp.MENU_FONT_GRAPHICS.includes(fonts.fontsChars[i]) ? bold : MENU_FONT;
+    data += source.substring(i*16, i*16+16);
+  }
+  return data;
+};
+
+/** the characters Labyrinth Games has graphics in */
+GameApp.MENU_FONT_GRAPHICS = '!#$%&\'@\\_';

@@ -30,12 +30,12 @@ export class SettingsModel extends SceneryModel {
       clipsChildren: false,
       // no margins: the panel is the screen, not a window
       theme: {settingsMargin: 0},
-      remapKeys: {x: 0, y: -SettingsModel.TOP, width: w, height: h}
+      remapKeys: {x: 0, y: -SettingsModel.TOP, width: w, height: h-SceneryModel.FOOT}
     });
     // the heading as ABOUT GAME has it, on the row 1; the panel under it
     this.addTitle(['SETTINGS'], false);
     var top = SettingsModel.TOP;
-    this.settingsEntity = new CPCSettingsEntity(panel, 0, top, w, h-top, this.app.controlsOptions, properties);
+    this.settingsEntity = new CPCSettingsEntity(panel, 0, top, w, h-top-SceneryModel.FOOT, this.app.controlsOptions, properties);
     // the scenery shows through
     this.settingsEntity.bkColor = false;
     panel.addEntity(this.settingsEntity);

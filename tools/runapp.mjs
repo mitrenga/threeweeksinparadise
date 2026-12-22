@@ -137,22 +137,37 @@ check(menu.getMenuData(menu, 't2', 4) == menu.volumeText(app.audioManager.volume
 window.appPlatforms = ['zx'];
 
 const pump = (ms) => { app.now += ms || 10; app.model.loopModel(app.now); };
-// --- dialogy
-for (const [event, id] of [['setPlayerName', 'ZXPlayerNameEntity']]) {
-  let failed = false;
-  try { menu.handleEvent({id: event}); } catch (e) { failed = e; }
-  const d = menu.desktopEntity.modalEntity;
-  check(!failed && d && d.contentEntity && d.contentEntity.id == id, event+' otevře '+id+(failed ? ': '+failed.stack.split('\n').slice(0, 3).join(' | ') : ' ('+(d && d.contentEntity && d.contentEntity.id)+')'));
-  check(menu.sceneryEntity.hide === true && menu.menuEntity.hide === true && menu.remakeEntity.hide === true, event+': kulisa a položky pod dialogem schované');
-  check(menu.versionEntity.hide === true && menu.copyrightEntity.hide === false && menu.copyrightEntity.text == '©1986 Mikro-Gen', event+': místo verze řádek originálu');
-  if (d) { d.close(); }
-  pump();
-  check(!menu.desktopEntity.modalEntity && menu.dialogEntity === null && menu.sceneryEntity.hide === false && menu.menuEntity.hide === false && menu.versionEntity.hide === false && menu.copyrightEntity.hide === true, event+': zavřeno, kulisa a verze zpět');
+// --- PLAYER NAME je obrazovka jako SETTINGS: panel jména svision vyplní panel modelu
+for (const [event, id, auto, back] of [['setPlayerName', 'PlayerNameModel', false, 'setPlayerName'], ['startGame', 'NewPlayerModel', true, 'startGame']]) {
+  app.playerName = auto ? '' : 'TESTER';
+  app.model.handleEvent({id: event});
+  check(app.model.id == id, event+' -> '+app.model.id);
+  for (let i = 0; i < 5; i++) { pump(); }
+  const model = app.model, entity = model.playerNameEntity;
+  check(entity && entity.id == 'ZXPlayerNameEntity' && entity.autoStartGame === auto && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && entity.bkColor === false
+        && model.panelEntity.entities.some((e) => e.text == 'PLAYER NAME' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity, id+': heading on the row 1, the name panel under it down to the grass');
+  entity.handleEvent({id: 'closePlayerName'});
+  for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
+  check(app.model.id == 'MenuModel' && app.model.menuItems[app.model.menuOptions.selection].event.id == back, id+': CANCEL back to the menu on its item');
 }
+// OK: the menu's item keeps the name and goes back, START GAME goes on to the original's title
+app.playerName = 'TESTER';
+app.inputEventsManager.needEventForAudio = () => false;
+app.model.handleEvent({id: 'setPlayerName'});
+for (let i = 0; i < 5; i++) { pump(); }
+app.model.playerNameEntity.inputEntity.value = 'WALLY';
+app.model.playerNameEntity.handleEvent({id: 'savePlayerName'});
+for (let i = 0; i < 3 && app.model.id != 'MenuModel'; i++) { pump(); }
+check(app.model.id == 'MenuModel' && app.playerName == 'WALLY' && app.model.menuItems[app.model.menuOptions.selection].event.id == 'setPlayerName', 'PLAYER NAME: OK keeps the name');
 app.playerName = '';
-menu.handleEvent({id: 'startGame'});
-check(menu.desktopEntity.modalEntity && menu.desktopEntity.modalEntity.contentEntity.id == 'ZXPlayerNameEntity', 'START GAME bez jména: PLAYER NAME');
-menu.desktopEntity.modalEntity.close(); pump();
+app.model.handleEvent({id: 'startGame'});
+for (let i = 0; i < 5; i++) { pump(); }
+app.model.playerNameEntity.inputEntity.value = 'TESTER';
+app.model.playerNameEntity.handleEvent({id: 'savePlayerName'});
+for (let i = 0; i < 5 && app.model.id != 'MainModel'; i++) { pump(); }
+check(app.model.id == 'MainModel' && app.playerName == 'TESTER', 'START GAME without a name: OK starts the game: '+app.model.id);
+app.setModel('MenuModel');
+menu = app.model;
 app.playerName = 'TESTER';
 app.inputEventsManager.needEventForAudio = () => true;
 menu.handleEvent({id: 'startGame'});
@@ -169,7 +184,7 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
   if (id == 'SettingsModel') {
     // ? SETTINGS je obrazovka: panel svision vyplní panel modelu (od 0, 0, celá šířka, výška až k trávě)
     const model = app.model, entity = model.settingsEntity;
-    check(entity && entity.id == 'ZXSettingsEntity' && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight && model.panelHeight == 23*8 && model.panelEntity.entities.some((e) => e.text == 'SETTINGS' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
+    check(entity && entity.id == 'ZXSettingsEntity' && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && model.panelHeight == 23*8 && model.panelEntity.entities.some((e) => e.text == 'SETTINGS' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
           'SETTINGS: nadpis na řádku 1, panel svision pod ním přes celou šířku až k trávě');
     entity.handleEvent({id: 'closeSettings'});
     for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
@@ -177,7 +192,7 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
     // ? SOUNDS a MUSIC jsou obrazovky jako SETTINGS: panel hlasitosti svision vyplní panel modelu
     const model = app.model, entity = model.volumeEntity, title = id == 'SoundsModel' ? 'SOUNDS' : 'MUSIC', bus = title.toLowerCase();
     check(entity && entity.id == 'ZXVolumeEntity' && entity.bus == bus && entity.control.cookie == (bus == 'sounds' ? 'audioBusSoundsLevel' : 'audioBusMusicLevel') && entity.control.sampleSound == (bus == 'sounds' ? 'volumeSample' : 'musicSample')
-          && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight && entity.bkColor === false && model.panelEntity.entities.some((e) => e.text == title && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
+          && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && entity.bkColor === false && model.panelEntity.entities.some((e) => e.text == title && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
           title+': nadpis na řádku 1, panel hlasitosti svision pod ním přes celou šířku až k trávě');
     const closed = [], closeBus = app.audioManager.closeBus;
     app.audioManager.closeBus = (b) => { closed.push(b); };
@@ -412,9 +427,15 @@ check(game.borderEntity.bkColor === ZXColor.color(5) && ZXColor.color(5) !== ZXC
   // ? worker posílá znaky; pruh je z připraveného tučného fontu ROM (GameApp.boldFont)
   const text = {id: 3, text: 'Ag ©'};
   const bold = app.fonts.zxFonts8x8Bold, rom = app.fonts.zxFonts8x8Mono;
-  check(bold && !bold.proportional && app.fonts.zxFonts8x8Menu.proportional && bold.fontsData === app.fonts.zxFonts8x8Menu.fontsData && bold.fontsData !== rom.fontsData
+  check(bold && !bold.proportional && app.fonts.zxFonts8x8Menu.proportional && bold.fontsData !== rom.fontsData
         && Array.from(' Ag£©~').every((char) => Array.from(bold.glyphBytes(char)).every((bits, i) => bits === ((rom.glyphBytes(char)[i] | (rom.glyphBytes(char)[i] << 1)) & 0xFF))),
-        'tučný font ROM je připravený předem: `bits | bits << 1`, týž pro menu (proporcionální) i běžící text');
+        'tučný font ROM je připravený předem: `bits | bits << 1`, font běžícího textu');
+  // ? font vlastních obrazovek remaku je sada Labyrinth Games: velká písmena a číslice jako tučný font ROM (o bod vpravo), malá písmena vlastní, grafika hry nahrazená tučným fontem ROM
+  const menuFont = app.fonts.zxFonts8x8Menu;
+  check(Array.from('AEGSZ0189').every((char) => Array.from(menuFont.glyphBytes(char)).every((bits, i) => bits === bold.glyphBytes(char)[i] >> 1))
+        && Array.from('aegk').every((char) => Array.from(menuFont.glyphBytes(char)).some((bits, i) => bits !== bold.glyphBytes(char)[i] && bits !== bold.glyphBytes(char)[i] >> 1))
+        && Array.from('!#$%&\'@\\_').every((char) => Array.from(menuFont.glyphBytes(char)).every((bits, i) => bits === bold.glyphBytes(char)[i])) && menuFont.charsSpacing == 1,
+        'font menu: Labyrinth Games – velká a číslice tučný font ROM, malá vlastní, znaky s grafikou z tučného fontu ROM');
   let pass = 20;
   const send = (word) => app.worker.onmessage({data: {id: 'frame', session: app.workerSession, pass: pass++, screen: picture.slice(), border: 5, room: 0, text: word}});
   const loop = (ms) => { for (let t = 0; t < ms; t += 20) { app.now += 20; game.loopModel(app.now); } };

@@ -19,8 +19,9 @@ export class AboutModel extends SceneryModel {
     super(app);
     this.id = 'AboutModel';
 
-    // in capitals only (operator 2026-12-21)
-    this.aboutText = AboutModel.ABOUT_TEXT.toUpperCase();
+    // as written, small letters too: the menu's font has its own (operator
+    // 2026-12-22; in capitals only before)
+    this.aboutText = AboutModel.ABOUT_TEXT;
     this.statsText = 'error:\nstatistics data not available!';
     this.clickCounter = 0;
   } // constructor
@@ -29,8 +30,8 @@ export class AboutModel extends SceneryModel {
     // an empty row, the heading, two empty rows, the text centred, the buttons
     this.addTitle(['ABOUT GAME', 'GAME STATS', 'SYSTEM INFO'], {id: 'clickLabel'}, {member: 'titleBar'});
     panel.addEntity(new TextEntity(panel, this.panelFonts(), 0, 4*8, w, h-8*8, this.aboutText, ZXColor.brightWhite, false, {align: 'center', textWrap: true, member: 'aboutText'}));
-    this.addButton(8, 82, 'MORE INFO', {id: 'openAboutURL'}, ['Enter', 'GamepadOK'], ZXColor.green);
-    this.addButton(-8, 52, 'CLOSE', {id: 'closeAbout'}, ['Escape', 'GamepadExit'], ZXColor.blue);
+    this.addButton(0, 82, 'MORE INFO', {id: 'openAboutURL'}, ['Enter', 'GamepadOK'], ZXColor.green);
+    this.addButton('right', 52, 'CLOSE', {id: 'closeAbout'}, ['Escape', 'GamepadExit'], ZXColor.blue);
 
     this.fetchData('stats.db', false, {});
   } // initPanel

@@ -145,7 +145,7 @@ store['tw.cpc/loading'] = JSON.stringify(LOADING);
 for (const name of GAME_DATA) { store['tw.'+name] = fs.readFileSync(ROOT+'data/'+name+'.json', 'utf8'); }
 app.fetchData = () => '';
 app.bootDone();
-const menu = app.model;
+let menu = app.model;
 check(menu.id == 'MenuModel', 'menu after the boot: '+menu.id);
 const events = menu.menuItems.map((item) => item.event.id);
 check(events.join() == 'startGame,setPlayerName,showHallOfFame,setSounds,setMusic,setSettings,switchPlatform,startTapeLoading,showAbout', 'the items: '+events.join());
@@ -179,17 +179,37 @@ check(covered === 0 && menu.remakeEntity.options.rotation == 90 && menu.versionE
 check(MenuModel.platformLabel('zx') == 'ZX SPECTRUM' && MenuModel.platformLabel('cpc') == 'AMSTRAD CPC' && MenuModel.platformLabel('msx') == 'MSX', 'labels');
 
 const pump = () => { app.now += 10; app.model.loopModel(app.now); };
-// --- the dialogs open and close
-const dialogs = [['setPlayerName', 'CPCPlayerNameEntity']];
-for (const [event, id] of dialogs) {
-  let failed = false;
-  try { menu.handleEvent({id: event}); } catch (e) { failed = e; }
-  const d = menu.desktopEntity.modalEntity;
-  check(!failed && d && d.id == 'DialogEntity' && d.contentEntity && d.contentEntity.id == id, event+' opens '+id+(failed ? ': '+failed.stack.split('\n').slice(0, 3).join(' | ') : ''));
-  if (d) { d.close(); }
-  pump();
-  check(!menu.desktopEntity.modalEntity && menu.dialogEntity === null, event+': closed');
+// --- PLAYER NAME je obrazovka jako SETTINGS: panel jména svision vyplní panel modelu
+for (const [event, id, auto, back] of [['setPlayerName', 'PlayerNameModel', false, 'setPlayerName'], ['startGame', 'NewPlayerModel', true, 'startGame']]) {
+  app.playerName = auto ? '' : 'TESTER';
+  app.model.handleEvent({id: event});
+  check(app.model.id == id, event+' -> '+app.model.id);
+  for (let i = 0; i < 5; i++) { pump(); }
+  const model = app.model, entity = model.playerNameEntity;
+  check(entity && entity.id == 'CPCPlayerNameEntity' && entity.autoStartGame === auto && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && entity.bkColor === false
+        && model.panelEntity.entities.some((e) => e.text == 'PLAYER NAME' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity, id+': heading on the row 1, the name panel under it down to the grass');
+  entity.handleEvent({id: 'closePlayerName'});
+  for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
+  check(app.model.id == 'MenuModel' && app.model.menuItems[app.model.menuOptions.selection].event.id == back, id+': CANCEL back to the menu on its item');
 }
+// OK: the menu's item keeps the name and goes back, START GAME goes on to the original's title
+app.playerName = 'TESTER';
+app.inputEventsManager.needEventForAudio = () => false;
+app.model.handleEvent({id: 'setPlayerName'});
+for (let i = 0; i < 5; i++) { pump(); }
+app.model.playerNameEntity.inputEntity.value = 'WALLY';
+app.model.playerNameEntity.handleEvent({id: 'savePlayerName'});
+for (let i = 0; i < 3 && app.model.id != 'MenuModel'; i++) { pump(); }
+check(app.model.id == 'MenuModel' && app.playerName == 'WALLY' && app.model.menuItems[app.model.menuOptions.selection].event.id == 'setPlayerName', 'PLAYER NAME: OK keeps the name');
+app.playerName = '';
+app.model.handleEvent({id: 'startGame'});
+for (let i = 0; i < 5; i++) { pump(); }
+app.model.playerNameEntity.inputEntity.value = 'TESTER';
+app.model.playerNameEntity.handleEvent({id: 'savePlayerName'});
+for (let i = 0; i < 5 && app.model.id != 'MainModel'; i++) { pump(); }
+check(app.model.id == 'MainModel' && app.playerName == 'TESTER', 'START GAME without a name: OK starts the game: '+app.model.id);
+app.setModel('MenuModel');
+menu = app.model;
 // the controls SETTINGS offers are the six of the game
 const keys = app.controlsOptions.keyboard.keys.map((k) => k.action);
 check(keys.join() == 'left,right,jump,action,pick1,pick2', 'six controls: '+keys.join());
@@ -220,7 +240,7 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
   if (id == 'SettingsModel') {
     // ? SETTINGS je obrazovka: panel svision vyplní panel modelu (od 0, 0, celá šířka, výška až k trávě)
     const model = app.model, entity = model.settingsEntity;
-    check(entity && entity.id == 'CPCSettingsEntity' && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight && model.panelHeight == 23*8 && model.panelEntity.entities.some((e) => e.text == 'SETTINGS' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
+    check(entity && entity.id == 'CPCSettingsEntity' && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && model.panelHeight == 23*8 && model.panelEntity.entities.some((e) => e.text == 'SETTINGS' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
           'SETTINGS: the heading on the row 1, the panel of svision under it, all the width, down to the grass');
     entity.handleEvent({id: 'closeSettings'});
     for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
@@ -228,7 +248,7 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
     // ? SOUNDS a MUSIC jsou obrazovky jako SETTINGS: panel hlasitosti svision vyplní panel modelu
     const model = app.model, entity = model.volumeEntity, title = id == 'SoundsModel' ? 'SOUNDS' : 'MUSIC', bus = title.toLowerCase();
     check(entity && entity.id == 'CPCVolumeEntity' && entity.bus == bus && entity.control.cookie == (bus == 'sounds' ? 'audioBusSoundsLevel' : 'audioBusMusicLevel') && entity.control.sampleSound == (bus == 'sounds' ? 'volumeSample' : 'musicSample')
-          && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight && entity.bkColor === false && model.panelEntity.entities.some((e) => e.text == title && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
+          && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && entity.bkColor === false && model.panelEntity.entities.some((e) => e.text == title && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
           title+': the heading on the row 1, the volume panel of svision under it, all the width, down to the grass');
     const closed = [], closeBus = app.audioManager.closeBus;
     app.audioManager.closeBus = (b) => { closed.push(b); };
@@ -242,7 +262,7 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
   check(app.model.id == 'MenuModel' && app.model.menuItems[app.model.menuOptions.selection].event.id == event, id+' back to the menu on its item');
 }
 app.setModel('AboutModel');
-check(/AMSTRAD.CPC/.test(app.model.aboutText) && app.model.aboutText === app.model.aboutText.toUpperCase() && /NICK JONES/.test(app.model.aboutText) && /1986/.test(app.model.aboutText), 'about text of this version');
+check(/Amstrad.CPC/.test(app.model.aboutText) && app.model.aboutText !== app.model.aboutText.toUpperCase() && /Nick Jones/.test(app.model.aboutText) && /1986/.test(app.model.aboutText), 'about text of this version');
 for (let i = 0; i < 10; i++) { app.model.handleEvent({id: 'clickLabel'}); }
 check(app.model.clickCounter == 10, 'about: system info after ten clicks');
 app.setModel('MenuModel');
@@ -277,11 +297,6 @@ check(app.audioManager.volumeLevel(0) === 0 && app.audioManager.volumeLevel(10) 
 
 
 // --- START GAME: the player's name first, then the original's title
-app.playerName = '';
-app.model.handleEvent({id: 'startGame'});
-check(app.model.id == 'MenuModel' && app.model.desktopEntity.modalEntity && app.model.desktopEntity.modalEntity.contentEntity.id == 'CPCPlayerNameEntity', 'START GAME without a name asks for it');
-app.model.desktopEntity.modalEntity.close();
-pump();
 app.playerName = 'TESTER';
 app.inputEventsManager.needEventForAudio = () => false;
 app.model.handleEvent({id: 'startGame'});

@@ -2,7 +2,6 @@ const { SceneryModel } = await import('./sceneryModel.js?ver='+window.srcVersion
 const { TextEntity } = await import('../svision/js/platform/canvas2D/textEntity.js?ver='+window.srcVersion);
 const { ButtonEntity } = await import('../svision/js/platform/canvas2D/buttonEntity.js?ver='+window.srcVersion);
 const { MenuEntity } = await import('../svision/js/platform/canvas2D/menuEntity.js?ver='+window.srcVersion);
-const { CPCPlayerNameEntity } = await import('../svision/js/platform/canvas2D/cpc/cpcPlayerNameEntity.js?ver='+window.srcVersion);
 const { CPCSettingsEntity } = await import('../svision/js/platform/canvas2D/cpc/cpcSettingsEntity.js?ver='+window.srcVersion);
 const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.js?ver='+window.srcVersion);
 const { CPCDialogProperties } = await import('../svision/js/platform/canvas2D/cpc/cpcDialogProperties.js?ver='+window.srcVersion);
@@ -27,10 +26,9 @@ const { VolumeControl } = await import('../svision/js/platform/canvas2D/dialogs/
  * it writes the cookie and restarts the page (AbstractApp.switchPlatform).
  * With one version the item is not there.
  *
- * The player's name is svision's CPC contents (CPCPlayerNameEntity) in its
- * window (DialogEntity) over the menu, coloured by
- * `GameApp.dialogProperties`; SOUNDS, MUSIC and SETTINGS are screens of
- * their own (VolumeModel, SettingsModel).
+ * PLAYER NAME, SOUNDS, MUSIC and SETTINGS are screens of their own
+ * (PlayerNameModel, VolumeModel, SettingsModel); the only window over the
+ * menu is the one asking for the browser's gesture for audio.
  *
  * The menu itself never touches the audio buses (R-024).
  */
@@ -99,8 +97,6 @@ export class MenuModel extends SceneryModel {
     this.remakeEntity = null;
     this.menuEntity = null;
     this.newVersionAvailable = false;
-    // the window of the dialog open from the menu (openDialog), while it lasts
-    this.dialogEntity = null;
   } // constructor
 
   init() {
@@ -199,19 +195,6 @@ export class MenuModel extends SceneryModel {
   } // volumeText
 
   /**
-   * Opens a dialog from the menu: svision's window with the title
-   * (DialogEntity), placed and coloured by the dialog properties, and the
-   * contents the factory makes for it, as the modal of the desktop.
-   * @param {string} title - The text of the title bar.
-   * @param {Function} contentFactory - Called with the window, returns the contents entity.
-   */
-  openDialog(title, contentFactory) {
-    var p = this.dialogProperties;
-    this.dialogEntity = new DialogEntity(this.desktopEntity, p.x, p.y, p.width, p.height, title, p, contentFactory);
-    this.desktopEntity.addModalEntity(this.dialogEntity);
-  } // openDialog
-
-  /**
    * The version line: the version number, or UPGRADE ! in red when the
    * server has a newer one.
    */
@@ -241,10 +224,6 @@ export class MenuModel extends SceneryModel {
   } // openWaitForAudioEvent
 
   handleEvent(event) {
-    // the dialog's window closing — the desktop removes it in super.handleEvent
-    if (event.id == 'destroy' && event.entity === this.dialogEntity) {
-      this.dialogEntity = null;
-    }
     if (super.handleEvent(event)) {
       return true;
     }
@@ -252,7 +231,8 @@ export class MenuModel extends SceneryModel {
     switch (event.id) {
       case 'startGame':
         if (!this.app.playerName.length) {
-          this.openDialog('PLAYER NAME', (dialog) => new CPCPlayerNameEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, true, this.dialogProperties));
+          // a screen of its own (PlayerNameModel), OK there starts the game
+          this.app.setModel('NewPlayerModel');
           return true;
         } else {
           if (this.app.inputEventsManager.needEventForAudio()) {
@@ -272,7 +252,8 @@ export class MenuModel extends SceneryModel {
         return true;
 
       case 'setPlayerName':
-        this.openDialog('PLAYER NAME', (dialog) => new CPCPlayerNameEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, false, this.dialogProperties));
+        // a screen of its own (PlayerNameModel)
+        this.app.setModel('PlayerNameModel');
         return true;
 
       case 'showHallOfFame':
