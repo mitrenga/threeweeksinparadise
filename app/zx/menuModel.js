@@ -462,13 +462,13 @@ export class MenuModel extends SceneryModel {
         return true;
 
       case 'setSounds':
-        // the sample is AudioManager.volumeSample
-        this.openDialog('SOUNDS', (dialog) => new ZXVolumeEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, 'sounds', 'audioBusSoundsLevel', 'volumeSample', this.soundsProperties), this.soundsProperties);
+        // a screen of its own (VolumeModel)
+        this.app.setModel('SoundsModel');
         return true;
 
       case 'setMusic':
-        // the sample is the first notes of the title's tune (AudioManager, the bus `music`)
-        this.openDialog('MUSIC', (dialog) => new ZXVolumeEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, 'music', 'audioBusMusicLevel', 'musicSample', this.soundsProperties), this.soundsProperties);
+        // a screen of its own (VolumeModel)
+        this.app.setModel('MusicModel');
         return true;
 
       case 'setSettings':

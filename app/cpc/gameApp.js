@@ -10,6 +10,7 @@ const { MenuModel } = await import('./menuModel.js?ver='+window.srcVersion);
 const { AboutModel } = await import('./aboutModel.js?ver='+window.srcVersion);
 const { HallOfFameModel } = await import('./hallOfFameModel.js?ver='+window.srcVersion);
 const { SettingsModel } = await import('./settingsModel.js?ver='+window.srcVersion);
+const { VolumeModel } = await import('./volumeModel.js?ver='+window.srcVersion);
 const { MainModel } = await import('./mainModel.js?ver='+window.srcVersion);
 const { GameModel } = await import('./gameModel.js?ver='+window.srcVersion);
 const { GameOverModel } = await import('./gameOverModel.js?ver='+window.srcVersion);
@@ -357,6 +358,8 @@ export class GameApp extends AbstractApp {
         selectionItem = 'showHallOfFame';
       } else if (this.model.id == 'SettingsModel') {
         selectionItem = 'setSettings';
+      } else if (this.model.id in VolumeModel.KINDS) {
+        selectionItem = VolumeModel.KINDS[this.model.id].menuEvent;
       }
       this.model.shutdown();
       needResizeApp = true;
@@ -385,6 +388,11 @@ export class GameApp extends AbstractApp {
         break;
       case 'SettingsModel':
         this.model = new SettingsModel(this);
+        break;
+      case 'SoundsModel':
+      case 'MusicModel':
+        // one screen for both volumes (volumeModel.js)
+        this.model = new VolumeModel(this, model);
         break;
       case 'MainModel':
         this.model = new MainModel(this);

@@ -1,0 +1,74 @@
+const { SceneryModel } = await import('./sceneryModel.js?ver='+window.srcVersion);
+const { CPCVolumeEntity } = await import('../svision/js/platform/canvas2D/cpc/cpcVolumeEntity.js?ver='+window.srcVersion);
+const { DialogTheme } = await import('../svision/js/platform/canvas2D/dialogs/dialogTheme.js?ver='+window.srcVersion);
+// begin code
+
+/**
+ * SOUNDS and MUSIC — the volume of one of the two — as a screen of its own
+ * on the background of SceneryModel (the grass and the palm; operator
+ * 2026-12-22), the way SETTINGS is one (settingsModel.js): the volume panel
+ * of svision (CPCVolumeEntity) fills the model's panel under the heading —
+ * all of its width (up to the palm's trunk) and all of its height (down to
+ * the grass). The panel paints no background of its own, so the palm's
+ * leaves stay behind it.
+ *
+ * One class for both: the application makes it as `SoundsModel` (the
+ * volume `sounds`) and as `MusicModel` (the volume `music`), see
+ * VolumeModel.KINDS. CLOSE (Escape, GamepadExit) goes back to the menu.
+ */
+export class VolumeModel extends SceneryModel {
+
+  /**
+   * @param {GameApp} app
+   * @param {string} id - `SoundsModel` or `MusicModel` (VolumeModel.KINDS).
+   */
+  constructor(app, id) {
+    super(app);
+    this.id = id;
+
+    this.kind = VolumeModel.KINDS[id];
+    this.volumeEntity = null;
+  } // constructor
+
+  initPanel(panel, w, h) {
+    // the look of the menu's dialogs
+    var properties = DialogTheme.mergeDeep(this.app.dialogProperties, {
+      // the window of the gesture for audio may reach over the heading
+      clipsChildren: false
+    });
+    // the heading as ABOUT GAME has it, on the row 1; the panel under it
+    this.addTitle([this.kind.title], false);
+    var top = VolumeModel.TOP;
+    this.volumeEntity = new CPCVolumeEntity(panel, 0, top, w, h-top, this.kind.bus, this.kind.cookie, this.kind.sample, properties);
+    // the scenery shows through
+    this.volumeEntity.bkColor = false;
+    panel.addEntity(this.volumeEntity);
+  } // initPanel
+
+  handleEvent(event) {
+    // CLOSE: the panel closes its bus and destroys itself (its
+    // 'contentClosed' goes to its parent entity only, not here) — the model
+    // goes with it
+    if (event.id == 'destroy' && event.entity === this.volumeEntity) {
+      this.app.setModel('MenuModel');
+      return true;
+    }
+    return super.handleEvent(event);
+  } // handleEvent
+
+} // VolumeModel
+
+/** the volume panel begins under the heading: the rows 0-1 are the heading's */
+VolumeModel.TOP = 2*8;
+
+/**
+ * The two screens: the heading, the volume (`audioManager.volume`, also the
+ * bus the sample plays on), its cookie, the sample (AudioManager) and the
+ * menu's item to come back to.
+ */
+VolumeModel.KINDS = {
+  SoundsModel: {title: 'SOUNDS', bus: 'sounds', cookie: 'audioBusSoundsLevel', sample: 'volumeSample', menuEvent: 'setSounds'},
+  MusicModel: {title: 'MUSIC', bus: 'music', cookie: 'audioBusMusicLevel', sample: 'musicSample', menuEvent: 'setMusic'}
+};
+
+export default VolumeModel;

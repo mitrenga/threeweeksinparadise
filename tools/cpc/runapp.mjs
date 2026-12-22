@@ -180,7 +180,7 @@ check(MenuModel.platformLabel('zx') == 'ZX SPECTRUM' && MenuModel.platformLabel(
 
 const pump = () => { app.now += 10; app.model.loopModel(app.now); };
 // --- the dialogs open and close
-const dialogs = [['setSounds', 'CPCVolumeEntity'], ['setMusic', 'CPCVolumeEntity'], ['setPlayerName', 'CPCPlayerNameEntity']];
+const dialogs = [['setPlayerName', 'CPCPlayerNameEntity']];
 for (const [event, id] of dialogs) {
   let failed = false;
   try { menu.handleEvent({id: event}); } catch (e) { failed = e; }
@@ -213,7 +213,7 @@ const switchFrom = async (model, application, from, to) => {
 await switchFrom(menu, app, 'cpc', 'zx');
 
 // --- the screens off the menu
-for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'HallOfFameModel'], ['setSettings', 'SettingsModel']]) {
+for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'HallOfFameModel'], ['setSettings', 'SettingsModel'], ['setSounds', 'SoundsModel'], ['setMusic', 'MusicModel']]) {
   app.model.handleEvent({id: event});
   check(app.model.id == id, event+' -> '+app.model.id);
   for (let i = 0; i < 5; i++) { pump(); }
@@ -223,6 +223,18 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
     check(entity && entity.id == 'CPCSettingsEntity' && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight && model.panelHeight == 23*8 && model.panelEntity.entities.some((e) => e.text == 'SETTINGS' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
           'SETTINGS: the heading on the row 1, the panel of svision under it, all the width, down to the grass');
     entity.handleEvent({id: 'closeSettings'});
+    for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
+  } else if (id == 'SoundsModel' || id == 'MusicModel') {
+    // ? SOUNDS a MUSIC jsou obrazovky jako SETTINGS: panel hlasitosti svision vyplní panel modelu
+    const model = app.model, entity = model.volumeEntity, title = id == 'SoundsModel' ? 'SOUNDS' : 'MUSIC', bus = title.toLowerCase();
+    check(entity && entity.id == 'CPCVolumeEntity' && entity.bus == bus && entity.control.cookie == (bus == 'sounds' ? 'audioBusSoundsLevel' : 'audioBusMusicLevel') && entity.control.sampleSound == (bus == 'sounds' ? 'volumeSample' : 'musicSample')
+          && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight && entity.bkColor === false && model.panelEntity.entities.some((e) => e.text == title && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
+          title+': the heading on the row 1, the volume panel of svision under it, all the width, down to the grass');
+    const closed = [], closeBus = app.audioManager.closeBus;
+    app.audioManager.closeBus = (b) => { closed.push(b); };
+    entity.handleEvent({id: 'closeVolume'});
+    app.audioManager.closeBus = closeBus;
+    check(closed.join() == bus, title+': CLOSE closes the bus of the sample');
     for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
   } else {
   app.model.handleEvent({id: id == 'AboutModel' ? 'closeAbout' : 'closeHallOfFame'});

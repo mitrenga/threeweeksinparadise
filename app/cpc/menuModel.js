@@ -3,7 +3,6 @@ const { TextEntity } = await import('../svision/js/platform/canvas2D/textEntity.
 const { ButtonEntity } = await import('../svision/js/platform/canvas2D/buttonEntity.js?ver='+window.srcVersion);
 const { MenuEntity } = await import('../svision/js/platform/canvas2D/menuEntity.js?ver='+window.srcVersion);
 const { CPCPlayerNameEntity } = await import('../svision/js/platform/canvas2D/cpc/cpcPlayerNameEntity.js?ver='+window.srcVersion);
-const { CPCVolumeEntity } = await import('../svision/js/platform/canvas2D/cpc/cpcVolumeEntity.js?ver='+window.srcVersion);
 const { CPCSettingsEntity } = await import('../svision/js/platform/canvas2D/cpc/cpcSettingsEntity.js?ver='+window.srcVersion);
 const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.js?ver='+window.srcVersion);
 const { CPCDialogProperties } = await import('../svision/js/platform/canvas2D/cpc/cpcDialogProperties.js?ver='+window.srcVersion);
@@ -28,9 +27,10 @@ const { VolumeControl } = await import('../svision/js/platform/canvas2D/dialogs/
  * it writes the cookie and restarts the page (AbstractApp.switchPlatform).
  * With one version the item is not there.
  *
- * The dialogs are svision's CPC contents (CPCPlayerNameEntity,
- * CPCVolumeEntity, CPCSettingsEntity) in its window (DialogEntity) over the
- * menu, coloured by `GameApp.dialogProperties`.
+ * The player's name is svision's CPC contents (CPCPlayerNameEntity) in its
+ * window (DialogEntity) over the menu, coloured by
+ * `GameApp.dialogProperties`; SOUNDS, MUSIC and SETTINGS are screens of
+ * their own (VolumeModel, SettingsModel).
  *
  * The menu itself never touches the audio buses (R-024).
  */
@@ -282,13 +282,13 @@ export class MenuModel extends SceneryModel {
         return true;
 
       case 'setSounds':
-        // the sample is AudioManager.volumeSample
-        this.openDialog('SOUNDS', (dialog) => new CPCVolumeEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, 'sounds', 'audioBusSoundsLevel', 'volumeSample', this.dialogProperties));
+        // a screen of its own (VolumeModel)
+        this.app.setModel('SoundsModel');
         return true;
 
       case 'setMusic':
-        // the sample is the first seconds of the title's tune (AudioManager, the bus `music`)
-        this.openDialog('MUSIC', (dialog) => new CPCVolumeEntity(dialog, dialog.innerX, dialog.innerY, dialog.innerWidth, dialog.innerHeight, 'music', 'audioBusMusicLevel', 'musicSample', this.dialogProperties));
+        // a screen of its own (VolumeModel)
+        this.app.setModel('MusicModel');
         return true;
 
       case 'setSettings':
