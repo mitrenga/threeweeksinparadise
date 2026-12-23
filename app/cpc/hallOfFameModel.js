@@ -36,7 +36,7 @@ export class HallOfFameModel extends SceneryModel {
   } // constructor
 
   initPanel(panel, w, h) {
-    this.addTitle(['HALL OF FAME'], false);
+    this.addTitle(['HALL OF FAME'], false, {penColor: SceneryModel.GAME_COLOR});
     // CLOSE as the dialogs have it (SETTINGS): the theme's colours
     var theme = this.app.dialogProperties.theme;
     this.addButton('right', 52, 'CLOSE', {id: 'closeHallOfFame'}, ['Enter', 'Escape', ' ', 'GamepadOK', 'GamepadExit'], theme.closeButtonColor, theme.buttonPenColor);

@@ -137,16 +137,23 @@ export class SceneryModel extends AbstractModel {
   } // initPanel
 
   /**
-   * The heading on the panel's row 1, centred on the panel. Its widget is
+   * The heading on the panel's row 2, centred on the panel. Its widget is
    * only as wide as the longest of its texts, so its background (when the
    * mouse is over it) stays off the palm's leaves.
    * @param {string[]} texts - The texts it will show, the first one now.
    * @param {Object|false} event - The event of a click on it, or false.
-   * @param {Object} [options] - More options of the entity (member, …).
+   * @param {Object} [options] - More options of the entity (member, …), and
+   *        the screen's own `y` (SceneryModel.HEADING_Y without it) and
+   *        `penColor` (SceneryModel.HEADING_COLOR without it).
    * @returns {ButtonEntity} The heading.
    */
   addTitle(texts, event, options) {
-    var title = new ButtonEntity(this.panelEntity, this.panelFonts(), 0, 8, this.panelWidth, 8, texts[0], event, [], CPCColor.orange, false, Object.assign({align: 'center', hoverColor: CPCColor.black, clickColor: CPCColor.black}, options || {}));
+    var more = Object.assign({}, options || {});
+    var y = 'y' in more ? more.y : SceneryModel.HEADING_Y;
+    var penColor = more.penColor || SceneryModel.HEADING_COLOR;
+    delete more.y;
+    delete more.penColor;
+    var title = new ButtonEntity(this.panelEntity, this.panelFonts(), 0, y, this.panelWidth, 8, texts[0], event, [], penColor, false, Object.assign({align: 'center', hoverColor: CPCColor.black, clickColor: CPCColor.black}, more));
     title.width = Math.max(...texts.map((text) => title.lineWidth(text)));
     title.x = Math.floor((this.panelWidth-title.width)/2);
     this.panelEntity.addEntity(title);
@@ -231,5 +238,24 @@ SceneryModel.PANEL_HEIGHT = 23*8;
  * are on the same row (operator 2026-12-22)
  */
 SceneryModel.FOOT = 8;
+
+/**
+ * the colours of the screens' headings: those of their items in the menu
+ * (menuModel.js; the operator, 2026-12-23, as in Pyjamarama) — PLAYER NAME
+ * and HALL OF FAME as the game's items, SOUNDS, MUSIC and SETTINGS as the
+ * choices, ABOUT GAME as the menu's last item
+ */
+SceneryModel.GAME_COLOR = CPCColor.brightCyan;
+SceneryModel.CHOICE_COLOR = CPCColor.brightYellow;
+SceneryModel.ABOUT_COLOR = CPCColor.brightMagenta;
+
+/** the colour of a heading that names none */
+SceneryModel.HEADING_COLOR = SceneryModel.ABOUT_COLOR;
+
+/** the panel's row of the heading: two empty rows over it, one under it */
+SceneryModel.HEADING_Y = 2*8;
+
+/** where a screen's contents begin under the heading: the panel's row 4 */
+SceneryModel.TOP = 4*8;
 
 export default SceneryModel;

@@ -38,8 +38,8 @@ export class SettingsModel extends SceneryModel {
       remapKeys: {x: 0, y: -SettingsModel.TOP, width: w, height: h-SceneryModel.FOOT, fonts: 'zxFonts8x8Menu', theme: {labelFont: 'zxFonts8x8Menu', buttonFont: 'zxFonts8x8Menu'}},
       selectingGamepad: {fonts: 'zxFonts8x8Menu', theme: {labelFont: 'zxFonts8x8Menu'}}
     });
-    // the heading as ABOUT GAME has it, on the row 1; the panel under it
-    this.addTitle(['SETTINGS'], false);
+    // the heading as ABOUT GAME has it; the panel under it
+    this.addTitle(['SETTINGS'], false, {penColor: SceneryModel.CHOICE_COLOR});
     var top = SettingsModel.TOP;
     this.settingsEntity = new ZXSettingsEntity(panel, 0, top, w, h-top-SceneryModel.FOOT, this.app.controlsOptions, properties);
     // the scenery shows through
@@ -59,7 +59,7 @@ export class SettingsModel extends SceneryModel {
 
 } // SettingsModel
 
-/** the settings panel begins under the heading: the rows 0-1 are the heading's */
-SettingsModel.TOP = 2*8;
+/** the panel begins under the heading and the empty row under it */
+SettingsModel.TOP = SceneryModel.TOP;
 
 export default SettingsModel;

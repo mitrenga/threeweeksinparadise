@@ -36,8 +36,8 @@ export class VolumeModel extends SceneryModel {
       // the window of the gesture for audio may reach over the heading
       clipsChildren: false
     });
-    // the heading as ABOUT GAME has it, on the row 1; the panel under it
-    this.addTitle([this.kind.title], false);
+    // the heading as ABOUT GAME has it; the panel under it
+    this.addTitle([this.kind.title], false, {penColor: SceneryModel.CHOICE_COLOR});
     var top = VolumeModel.TOP;
     this.volumeEntity = new CPCVolumeEntity(panel, 0, top, w, h-top-SceneryModel.FOOT, this.kind.bus, this.kind.cookie, this.kind.sample, properties);
     // the scenery shows through
@@ -58,8 +58,8 @@ export class VolumeModel extends SceneryModel {
 
 } // VolumeModel
 
-/** the volume panel begins under the heading: the rows 0-1 are the heading's */
-VolumeModel.TOP = 2*8;
+/** the panel begins under the heading and the empty row under it */
+VolumeModel.TOP = SceneryModel.TOP;
 
 /**
  * The two screens: the heading, the volume (`audioManager.volume`, also the

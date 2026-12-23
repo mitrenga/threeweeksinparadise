@@ -144,8 +144,8 @@ for (const [event, id, auto, back] of [['setPlayerName', 'PlayerNameModel', fals
   check(app.model.id == id, event+' -> '+app.model.id);
   for (let i = 0; i < 5; i++) { pump(); }
   const model = app.model, entity = model.playerNameEntity;
-  check(entity && entity.id == 'ZXPlayerNameEntity' && entity.autoStartGame === auto && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && entity.bkColor === false
-        && model.panelEntity.entities.some((e) => e.text == 'PLAYER NAME' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity, id+': heading on the row 1, the name panel under it down to the grass');
+  check(entity && entity.id == 'ZXPlayerNameEntity' && entity.autoStartGame === auto && entity.x == 0 && entity.y == 32 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && entity.bkColor === false
+        && model.panelEntity.entities.some((e) => e.text == 'PLAYER NAME' && e.y == 16) && entity.parentEntity === model.panelEntity && model.sceneryEntity, id+': heading on the row 2, the name panel under it down to the grass');
   entity.handleEvent({id: 'closePlayerName'});
   for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
   check(app.model.id == 'MenuModel' && app.model.menuItems[app.model.menuOptions.selection].event.id == back, id+': CANCEL back to the menu on its item');
@@ -184,16 +184,16 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
   if (id == 'SettingsModel') {
     // ? SETTINGS je obrazovka: panel svision vyplní panel modelu (od 0, 0, celá šířka, výška až k trávě)
     const model = app.model, entity = model.settingsEntity;
-    check(entity && entity.id == 'ZXSettingsEntity' && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && model.panelHeight == 23*8 && model.panelEntity.entities.some((e) => e.text == 'SETTINGS' && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
-          'SETTINGS: nadpis na řádku 1, panel svision pod ním přes celou šířku až k trávě');
+    check(entity && entity.id == 'ZXSettingsEntity' && entity.x == 0 && entity.y == 32 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && model.panelHeight == 23*8 && model.panelEntity.entities.some((e) => e.text == 'SETTINGS' && e.y == 16) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
+          'SETTINGS: nadpis na řádku 2, panel svision pod ním přes celou šířku až k trávě');
     entity.handleEvent({id: 'closeSettings'});
     for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
   } else if (id == 'SoundsModel' || id == 'MusicModel') {
     // ? SOUNDS a MUSIC jsou obrazovky jako SETTINGS: panel hlasitosti svision vyplní panel modelu
     const model = app.model, entity = model.volumeEntity, title = id == 'SoundsModel' ? 'SOUNDS' : 'MUSIC', bus = title.toLowerCase();
     check(entity && entity.id == 'ZXVolumeEntity' && entity.bus == bus && entity.control.cookie == (bus == 'sounds' ? 'audioBusSoundsLevel' : 'audioBusMusicLevel') && entity.control.sampleSound == (bus == 'sounds' ? 'volumeSample' : 'musicSample')
-          && entity.x == 0 && entity.y == 16 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && entity.bkColor === false && model.panelEntity.entities.some((e) => e.text == title && e.y == 8) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
-          title+': nadpis na řádku 1, panel hlasitosti svision pod ním přes celou šířku až k trávě');
+          && entity.x == 0 && entity.y == 32 && entity.width == model.panelWidth && entity.y+entity.height == model.panelHeight-8 && entity.bkColor === false && model.panelEntity.entities.some((e) => e.text == title && e.y == 16) && entity.parentEntity === model.panelEntity && model.sceneryEntity,
+          title+': nadpis na řádku 2, panel hlasitosti svision pod ním přes celou šířku až k trávě');
     const closed = [], closeBus = app.audioManager.closeBus;
     app.audioManager.closeBus = (b) => { closed.push(b); };
     entity.handleEvent({id: 'closeVolume'});
@@ -201,11 +201,11 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
     check(closed.join() == bus, title+': CLOSE zavře sběrnici ukázky');
     for (let i = 0; i < 3 && app.model === model; i++) { pump(); }
   } else if (id == 'HallOfFameModel') {
-    // ? HALL OF FAME je obrazovka nad kulisou: nadpis na řádku 1, deset míst od řádku 4 na panelu, CLOSE na řádku tlačítek
+    // ? HALL OF FAME je obrazovka nad kulisou: nadpis na řádku 2, deset míst od řádku 4 na panelu, CLOSE na řádku tlačítek
     const model = app.model, panel = model.panelEntity;
     model.setData({data: {a: {name: 'Wally', score: 100}, b: {name: 'Wilma', score: 42}}});
     const texts = panel.entities.map((e) => e.text+'@'+e.y);
-    check(model.sceneryEntity && panel.entities.some((e) => e.text == 'HALL OF FAME' && e.y == 8) && ['1ST@32', '100 %@32', 'Wally@32', '2ND@44', '42 %@44', 'Wilma@44', '10TH@140', 'CLOSE@158'].every((t) => texts.includes(t))
+    check(model.sceneryEntity && panel.entities.some((e) => e.text == 'HALL OF FAME' && e.y == 16) && ['1ST@32', '100 %@32', 'Wally@32', '2ND@44', '42 %@44', 'Wilma@44', '10TH@140', 'CLOSE@158'].every((t) => texts.includes(t))
           && model.nameEntities.length == 10 && model.nameEntities.every((e) => e.x+e.width == model.panelWidth) && app.hiScore == 100, 'HALL OF FAME: '+texts.join(' '));
     model.handleEvent({id: 'closeHallOfFame'});
   } else {
