@@ -25,8 +25,9 @@ class AboutPage extends AbstractAboutPage {
         [
           'heading' => 'This remake',
           'html' =>
-            '<p>This is a faithful remake, rewritten for the web browser rather than emulated, and checked against '.
-            'the running original byte for byte. It is a work in progress.</p>'.
+            '<p>This is a faithful remake, rewritten for the web browser rather than emulated. It keeps the '.
+            'physics of the original: every step, jump and collision behaves exactly as it did in 1986, and '.
+            'each of them was checked against the original game as it runs.</p>'.
             '<p>It runs directly in your browser — nothing to install, nothing to download. Keyboard '.
             '(keys of your own choice), touch controls and gamepads are supported.</p>'.$this->installNote(),
         ],
