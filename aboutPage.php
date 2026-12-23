@@ -14,7 +14,7 @@ class AboutPage extends AbstractAboutPage {
         [
           'heading' => 'The original game (1986)',
           'html' =>
-            '<p>Three Weeks in Paradise was published by Mikro-Gen in 1986 for the ZX Spectrum (48K and 128K) and '.
+            '<p>Three Weeks in Paradise was published <span style="white-space: nowrap">by Mikro-Gen</span> in 1986 for the ZX Spectrum (48K and 128K) and '.
             'the Amstrad CPC. It is the fifth and last game of the Wally Week series, after Automania, '.
             'Pyjamarama, Everyone&rsquo;s a Wally and Herbert&rsquo;s Dummy Run.</p>'.
             '<p>The game was written by David Perry, who programmed and designed the ZX Spectrum versions. '.
