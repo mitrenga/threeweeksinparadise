@@ -29,7 +29,7 @@ export class AboutModel extends SceneryModel {
   initPanel(panel, w, h) {
     // an empty row, the heading, two empty rows, the text centred, the buttons
     this.addTitle(['ABOUT GAME', 'GAME STATS', 'SYSTEM INFO'], {id: 'clickLabel'}, {member: 'titleBar'});
-    panel.addEntity(new TextEntity(panel, this.panelFonts(), 0, 4*8, w, h-8*8, this.aboutText, ZXColor.brightWhite, false, {align: 'center', textWrap: true, member: 'aboutText'}));
+    panel.addEntity(new TextEntity(panel, this.panelFonts(), 0, 4*8, w, h-8*8, this.aboutText, ZXColor.white, false, {align: 'center', textWrap: true, member: 'aboutText'}));
     this.addButton(0, 82, 'MORE INFO', {id: 'openAboutURL'}, ['Enter', 'GamepadOK'], ZXColor.green);
     this.addButton('right', 52, 'CLOSE', {id: 'closeAbout'}, ['Escape', 'GamepadExit'], ZXColor.blue);
 
