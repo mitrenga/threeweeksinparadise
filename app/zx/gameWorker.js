@@ -302,8 +302,13 @@ function textShown() {
 function picture(blocking, ms) {
   // ★ M6: the sounds since the last picture go with this one
   var beeper = state.beeper;
-  var shown = {screen: state.logic.screen(), wally: state.logic.wallyShown(),
-               sprites: state.logic.spritesShown(), scenery: state.logic.sceneryShown(), blocking: blocking,
+  // ★ the screens of the end are not the game's picture: the layers of
+  // the last pass (Wally's cells, the sprites', the scenery's) would
+  // recolour the text printed over the cleared screen
+  var game = !(state.logic.ending || state.logic.ended);
+  var shown = {screen: state.logic.screen(), wally: game ? state.logic.wallyShown() : null,
+               sprites: game ? state.logic.spritesShown() : null,
+               scenery: game ? state.logic.sceneryShown() : null, blocking: blocking,
                ms: ms === undefined ? (blocking ? state.blockingMs : state.passMs) : ms, ending: false,
                text: textShown(),
                beeper: beeper.writes, beeperT: beeper.t, beeperTune: beeper.tune};
