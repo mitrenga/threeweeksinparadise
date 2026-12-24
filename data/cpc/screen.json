@@ -1,22 +1,21 @@
 {
- "note": "Three Weeks in Paradise (CPC): úvodní obrazovka – čísla z operandů a úseky paměti, které její tisk čte (tools/cpc/dumpscreen.py)",
  "title": {
   "clear": {
    "lines": 192,
    "bytes": 64,
    "pointers": [
-    [
-     12854,
-     12856
-    ],
-    [
-     25863,
-     25865
-    ],
-    [
-     28413,
-     28415
-    ]
+    {
+     "key": "eraseListPointer",
+     "value": 12856
+    },
+    {
+     "key": "clearedPointer2",
+     "value": 25865
+    },
+    {
+     "key": "clearedPointer3",
+     "value": 28415
+    }
    ]
   },
   "printer": {
@@ -73,198 +72,142 @@
   "double": 11732
  },
  "operands": [
-  [
-   1256,
-   83
-  ],
-  [
-   1257,
-   97
-  ],
-  [
-   24956,
-   112
-  ],
-  [
-   24957,
-   87
-  ],
-  [
-   24219,
-   171
-  ],
-  [
-   24220,
-   109
-  ]
+  {
+   "key": "charRoutineLow",
+   "value": 83
+  },
+  {
+   "key": "charRoutineHigh",
+   "value": 97
+  },
+  {
+   "key": "charsetLow",
+   "value": 112
+  },
+  {
+   "key": "charsetHigh",
+   "value": 87
+  },
+  {
+   "key": "streamPrinterLow",
+   "value": 171
+  },
+  {
+   "key": "streamPrinterHigh",
+   "value": 109
+  }
  ],
  "segments": [
   {
-   "address": 1524,
-   "length": 142,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams1",
    "bytes": "+xp7AAABAgMEBQZ2AQcICQoLDA15AfsEpwH/+wAMDXsBDxAREnv/Dv/7AgnzCv/7JQABAgN5AQQFBgd5AQgJCgt5AQwNDg95ARAREhN5ARQVFhf/+y58AwABewECA3sBBAX/+wL0DQnzCvQP//sGAAECAwp3AQQF9QYHC3kBCAn/+wcCA3sBAAF7AQAB/w=="
   },
   {
-   "address": 2097,
-   "length": 28,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams2",
    "bytes": "+wAAAQIDeQEEBQZ6AQgJCgt8/wf/+wX3EBES/w=="
   },
   {
-   "address": 4606,
-   "length": 304,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams3",
    "bytes": "AEMAAQABAAEAAAAABQoLhwAAAAAKAIIABwBDAAMKoYIABQBLAAJBAgUCAYIBAgGlAAAABQACBQIBAgsAgwACAAFDAAEAAAAAAAAAAAUASwoDB1pDhwNDoQMLAdIBBwBDocMDC0uDhwMHQ0sCAwKhAAIAggAAAAAAAAAAAAUKCwcAhwBDAAAAAAAAAAAAAAAAAAMKg4cPQ0sBgwFDAEMA4YOHC0uHg0sDwwIDAAMAUgCDAAIAAAAAAAAAAAAAAAAAAFAA4ACEUITgCEhABISECIQISAyECAwMDAxICAwIDAygAFgADAgIWIAMhAwMWAQICATADEgMUAwADACkAAAAAEgIhASEDAwMWAykDARYAAAM8AwEDOBYgAiEoKQAUAAACABYAAygDAhIWAwMDAgAAA=="
   },
   {
-   "address": 5054,
-   "length": 32,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams4",
    "bytes": "AABVqv8qvyo/gkGCAQIAAgACgkPDQ0ECQQIAAgACAAI="
   },
   {
-   "address": 5630,
-   "length": 64,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams5",
    "bytes": "0bPRc9Gz0XNxs9Fz0bLRczObM2czmzNnM5szZzObM2fRs9FzcbPRc9EAAFFRs9FzM5szZzObM2cAmyIAM4ozZw=="
   },
   {
-   "address": 9102,
-   "length": 384,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams6",
    "bytes": "AAAAVACoAHRUEBCoAHRUEFQAuDC4IDAQMDAwMDAwEDAgIDBUMDAQMDAwMDAwMDAwAAAAACAAVAAAAHQAMKgwAAD8VBAAuFT8ALhUMACoADB0/CAQ/LggVCCaMFQwMBAwuDAAMPwwADCKMBAwMCAwVKggMKggACCouAAgqDAAdAAAEAAAAAAAAAAMAAAABAAIIPwAGCD8ABgI/BB4DHgAcAi4qAAIIKgAqAywAKQMIAAAAAAAAAAAAAj0AFYA/Aj8AAAAAAAAVAD8qLj8uDC4MBAgIBC4MPwwuDBUuFS4VCAwAAAgMCAwIDAgMFQwVDBUAalUqACoVAD8qLiodCC4IPww9DD0MBAwEDBQMFAwADAwMDCoMKgQqCAgICAgICAgMHQwMDC4dBCoMCAwIDAgMDAgMKAwoDAAMABwAHAAIAAAMACwALAAEAAQABAAqFSoICAgICAgICAgIACoVKh0VCAwIDAgMCAwIDAgEDAAECAgAKAAoAAAAAAAAAAgADAA"
   },
   {
-   "address": 10590,
-   "length": 96,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams7",
    "bytes": "AAEAAwAHAQsFBwELBwcLCwIACwAHAAsCBwILBwcDCwsLAwcLCwcDBwsLAwuDB4fDC0sDwwPDB4cDw0PDB8PDwwFLQUsAhwDDAFAAUABQAFDDgsOCwwDDAKAAoACgAKAA"
   },
   {
-   "address": 11102,
-   "length": 118,
-   "what": "tabulka znakových sad kódu $FB",
+   "key": "charsetTable",
    "bytes": "/hEuEy4TfhQA/gD2QPf+FRDvThcA5q4YrhiuGK4YvhkA3h4bHhseGx4bThxg/74dvh0A7gDWvh0Azp4ezh/gzvDWzh8w304hLiKOIxDPDiUAxo4l7iUeJ/DGvideKb4p4OZeK14rXiteK14rXiteK14rXitwVw=="
   },
   {
-   "address": 12030,
-   "length": 136,
-   "what": "tabulka kulisy a proudy nápisů",
+   "key": "titleScenery",
    "bytes": "Fw/0BQIUMQgHFQ8GDBUdBg4RIwYUEUgGGxVXBh4AdQYeA3UGHgZ1Bh4JdQYeDHUGHg91Bh4SdQYeFHUGGgBhBgAXRgj7OvQBVEhSRUVAQFdFRUtTdgL0A0lOcgj0AVBSRVNTQEFAS0VZQFRPQFNUQVJU/1B9AkF9AVJ9AUFEff9Jff9Tff5F/w=="
   },
   {
-   "address": 23408,
-   "length": 32,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams8",
    "bytes": "AAAAAAAAAAAAAAAAAAAAAP+qqqqqqv+qqqqqqqqqAAA="
   },
   {
-   "address": 23488,
-   "length": 16,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams9",
    "bytes": "/6qqAKoA/wCqAKoA/6oAAA=="
   },
   {
-   "address": 23536,
-   "length": 32,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams10",
    "bytes": "qqqqqqqq/6qqqqqqqqoAAP+qVQBVAFUAVQBVAP+qAAA="
   },
   {
-   "address": 23584,
-   "length": 16,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams11",
    "bytes": "qqqqqqqq/wCqqqqqqqoAAA=="
   },
   {
-   "address": 23632,
-   "length": 48,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams12",
    "bytes": "qqqqqv+q/6r/qqqqqqoAAP+qqqqqqqqqqqqqqv+qAAD/qqqqqqr/qqoAqgCqAAAA"
   },
   {
-   "address": 23696,
-   "length": 48,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams13",
    "bytes": "/6qqqqqq/wCqqqqqqqoAAP+qqqqqAP+qAKqqqv+qAAD/qlUAVQBVAFUAVQBVAAAA"
   },
   {
-   "address": 23776,
-   "length": 16,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams14",
    "bytes": "qqqqqqqqqqr/qv+qqqoAAA=="
   },
   {
-   "address": 23808,
-   "length": 16,
-   "what": "proudy kulisy a znaky",
+   "key": "titleStreams15",
    "bytes": "qqqqqqqqVQBVAFUAVQAAAA=="
   },
   {
-   "address": 23824,
-   "length": 384,
-   "what": "adresy 192 řádků obrazu",
+   "key": "screenRows",
    "bytes": "AMAAyADQANgA4ADoAPAA+EDAQMhA0EDYQOBA6EDwQPiAwIDIgNCA2IDggOiA8ID4wMDAyMDQwNjA4MDowPDA+ADBAMkA0QDZAOEA6QDxAPlAwUDJQNFA2UDhQOlA8UD5gMGAyYDRgNmA4YDpgPGA+cDBwMnA0cDZwOHA6cDxwPkAwgDKANIA2gDiAOoA8gD6QMJAykDSQNpA4kDqQPJA+oDCgMqA0oDagOKA6oDygPrAwsDKwNLA2sDiwOrA8sD6AMMAywDTANsA4wDrAPMA+0DDQMtA00DbQONA60DzQPuAw4DLgNOA24DjgOuA84D7wMPAy8DTwNvA48DrwPPA+wDEAMwA1ADcAOQA7AD0APxAxEDMQNRA3EDkQOxA9ED8gMSAzIDUgNyA5IDsgPSA/MDEwMzA1MDcwOTA7MD0wPwAxQDNANUA3QDlAO0A9QD9QMVAzUDVQN1A5UDtQPVA/YDFgM2A1YDdgOWA7YD1gP3AxcDNwNXA3cDlwO3A9cD9"
   },
   {
-   "address": 24985,
-   "length": 16,
-   "what": "masky 16 per režimu 0",
+   "key": "penMasks",
    "bytes": "AMAMzDDwPPwDww/PM/M//w=="
   },
   {
-   "address": 28674,
-   "length": 8,
-   "what": "font 16 × 16: znaky nápisu",
+   "key": "bigFont1",
    "bytes": "ADxmZn5mZmY="
   },
   {
-   "address": 28698,
-   "length": 16,
-   "what": "font 16 × 16: znaky nápisu",
+   "key": "bigFont2",
    "bytes": "AHhsZmZmbHgAfmBgeGBgfg=="
   },
   {
-   "address": 28738,
-   "length": 8,
-   "what": "font 16 × 16: znaky nápisu",
+   "key": "bigFont3",
    "bytes": "ADwYGBgYGDw="
   },
   {
-   "address": 28794,
-   "length": 8,
-   "what": "font 16 × 16: znaky nápisu",
+   "key": "bigFont4",
    "bytes": "AHxmZnxgYGA="
   },
   {
-   "address": 28810,
-   "length": 16,
-   "what": "font 16 × 16: znaky nápisu",
+   "key": "bigFont5",
    "bytes": "AHxmZnxobGYAPGJgPAZGPA=="
   },
   {
-   "address": 54784,
-   "length": 224,
-   "what": "znaková sada ve skryté části videopaměti",
+   "key": "titleCharset1",
    "bytes": "AAAA8FA/UD+1P7U/tT+1P/DwPz8qACqAKoAqgCqAKoDw8D8qPwAqVCr8KhA/AAAA8PAAP6g/qAAwMCAAID8AAPDwPz8/KhUqFSoVKj8qAADw8D8/AD+AP4A/gD+AAIDAAADwAD+gP6A/ej96AHqAerU/tT+1ALVAUABQPwDwAAAqgCqAAIDAgAAAPz8/P/DwgICAgICAwIAAAD8/Pz/w8MCAgICAgICAAAA/QD8A8PDAgICAgIDAgACAwIAAAPDwgICAwICAgMAAAD8/Pz/w8IB6gHoAeoB6AKA/oPAAAAA="
   },
   {
-   "address": 63248,
-   "length": 32,
-   "what": "znaková sada ve skryté části videopaměti",
+   "key": "titleCharset2",
    "bytes": "AgEBAgMBAAIDAQECAgIBAQICAQECAQECAgICAQECAwE="
   },
   {
-   "address": 63296,
-   "length": 192,
-   "what": "znaková sada ve skryté části videopaměti",
+   "key": "titleCharset3",
    "bytes": "AAAAAAAAAAEAAgEBAgcCDwAAAAEBAgIBAQcHDw8PBwcAAwMAAAMDDw8PDwsPCwcDBw8AAQsCAwUCDwIPBQ8FDwABAAIAAgEFAQoBAAAAAAABBQcACgAAAAAAAAAAAAAAAAIAAkEFQQVBBYIPgguCCw8PDwcPBw8HCwoLAAsACgAAQQBBAIIAgkEFQQWCD4cPBQsFBw8CCwoLAAcAAgAAAFuz83Pzs/Nz8wCiUQCzUXPzs/Nz87NRc1Gz0XPRstFz"
   },
   {
-   "address": 65040,
-   "length": 16,
-   "what": "znaková sada ve skryté části videopaměti",
+   "key": "titleCharset4",
    "bytes": "ePC08Hjw8Hh48LTw8PDweA=="
   }
  ]

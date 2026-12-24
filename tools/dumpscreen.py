@@ -212,28 +212,26 @@ def main():
     mem = reads(title, menu, vectors)
     data = mem.data_reads()
     rom = sorted(mem.rom_reads)
-    if rom and not (0x3C00 <= rom[0] and rom[-1] < 0x4000):
+    if rom and not (0x3D00 <= rom[0] and rom[-1] < 0x4000):
         raise SystemExit('rutiny ctou ROM mimo font: $%04X-$%04X' % (rom[0], rom[-1]))
     # stav v operandech, který rutiny čtou: vektor a základ písma
-    operands = [[a, MEM[a]] for a in (VECTOR + 1, VECTOR + 2, FONT, FONT + 1)]
-    known = set(a for a, _ in operands)
+    operands = [('charRoutineLow', VECTOR + 1), ('charRoutineHigh', VECTOR + 2),
+                ('charsetLow', FONT), ('charsetHigh', FONT + 1)]
+    known = set(a for _, a in operands)
     code_reads = sorted(a for a in (mem.reads & mem.code()) - known - set(mem.pcs)
                         if not any(p < a <= p + 3 for p in mem.pcs if a - p <= 3))
     # tabulka adres řádků obrazovky celá (192 slov), ne jen 24 čtených
     data = {a for a in data if not ROWS <= a < ROWS_END} | set(range(ROWS, ROWS_END))
-    parts = [(a, b, 'grafika znaků a proudy') for a, b in S.segments(data)]
-    names = {title['background']['stream']: 'proud trávy', title['heading']['stream']: 'nápis úvodu',
-             title['keys']['stream']: 'SPECIAL KEYS', title['sign']['stream']: 'cedule',
-             title['phases'][0]['stream']: 'gorila, fáze A', title['phases'][1]['stream']: 'gorila, fáze B',
-             menu['scenery']['table']: 'tabulka kulis menu', menu['items']['table']: 'tabulka položek menu',
-             ROWS: 'tabulka adres řádků obrazovky'}
+    parts = [(a, b, 'screenData') for a, b in S.segments(data)]     # grafika znaků a proudy
+    names = {title['background']['stream']: 'grassStream', title['heading']['stream']: 'titleHeading',
+             title['keys']['stream']: 'specialKeys', title['sign']['stream']: 'titleSign',
+             title['phases'][0]['stream']: 'gorillaPhaseA', title['phases'][1]['stream']: 'gorillaPhaseB',
+             menu['scenery']['table']: 'menuScenery', menu['items']['table']: 'menuItems',
+             ROWS: 'screenRows'}
     parts = [(a, b, next((names[k] for k in sorted(names) if a <= k < b), what)) for a, b, what in parts]
-    S.data_file(os.path.join(args.dir, 'screen.json'),
-                'obrazovky originálu mimo hru: čísla z operandů a úseky paměti, které jejich '
-                'rutiny čtou (tools/dumpscreen.py)', parts,
+    S.data_file(os.path.join(args.dir, 'screen.json'), parts,
                 {'clear': clear, 'vectors': vectors, 'title': title, 'menu': menu,
-                 'romFont': {'address': rom[0] if rom else None, 'end': rom[-1] + 1 if rom else None},
-                 'operands': operands})
+                 'operands': S.values(operands, S.SCREEN_MEMORY)}, S.SCREEN_MEMORY)
     print('uvod: %d opakovani, napis $%04X, gorila $%04X / $%04X; menu: %d kulis, %d polozky, vychozi %s'
           % (title['iterations'], title['heading']['stream'], title['phases'][0]['stream'],
              title['phases'][1]['stream'], menu['scenery']['entries'], menu['items']['entries'],

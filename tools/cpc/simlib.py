@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import twipcpclib as L                                            # noqa: E402
 import cpcemu                                                     # noqa: E402
+import datakeys as K                                              # noqa: E402
 from cpcemu import PC, SP, IFF                                    # noqa: E402,F401
 
 PROGRAM = L.PROGRAM
@@ -212,28 +213,47 @@ def segments(addresses):
     return out
 
 
-def data_file(path, note, parts, extra=None):
-    """Zapíše datový soubor z úseků paměti: `parts` = [(začátek, konec, co)].
-    Úsek nesmí zasahovat do instrukcí ani do viditelné videopaměti."""
-    image = L.memory_image()
-    code = code_bytes()
-    segs, total = [], 0
-    for start, end, what in sorted(parts):
-        bad = [a for a in range(start, end) if a in code or (a >= SCREEN and not hidden(a))]
-        if bad:
-            raise SystemExit('úsek $%04X-$%04X (%s) zasahuje do kódu nebo obrazu na $%04X'
-                             % (start, end - 1, what, bad[0]))
-        segs.append({'address': start, 'length': end - start, 'what': what,
-                     'bytes': b64(image[start:end])})
-        total += end - start
-    result = {'note': note}
-    result.update(extra or {})
-    result['segments'] = segs
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w') as f:
-        json.dump(result, f, indent=1, ensure_ascii=False)
-        f.write('\n')
-    print('%d úseků, %d B -> %s' % (len(segs), total, os.path.relpath(path, L.ROOT)))
+# tabulky aplikace klíč → adresa (`svision/tools/retro/datakeys.py`): datové
+# soubory nesou jen klíče; kde úsek v paměti originálu leží, ví jen aplikace
+MEMORY = K.Table(L.ROOT, 'app/cpc/roomRenderer.js', 'RoomRenderer.MEMORY')
+SCREEN_MEMORY = K.Table(L.ROOT, 'app/cpc/screenComposer.js', 'ScreenComposer.MEMORY')
+TUNE_MEMORY = K.Table(L.ROOT, 'app/cpc/titleTune.js', 'TitleTune.MEMORY')
+
+# proměnné hry pod programem, které hra čte dřív, než je zapíše (`variables`)
+VARIABLE_KEYS = {0x0000: 'soundTimer1', 0x0001: 'soundTimer2', 0x0002: 'soundTimer3', 0x0003: 'soundTimer4',
+                 0x0093: 'darkRoomBuilt', 0x0094: 'stripeLine'}
+
+
+def variable_key(address):
+    return VARIABLE_KEYS.get(address, 'variable%02X' % address)
+
+
+def values(pairs, table=MEMORY):
+    """[(klíč, adresa)] → `[{key, value}]` s bajty z obrazu paměti: stav
+    v operandech instrukcí."""
+    return table.values(pairs, L.memory_image())
+
+
+class _NoData:
+    """Kam úsek dat nesmí: instrukce a viditelná videopaměť."""
+
+    def __init__(self):
+        self.code = code_bytes()
+
+    def __contains__(self, a):
+        return a in self.code or (a >= SCREEN and not hidden(a))
+
+
+def data_file(path, parts, extra=None, table=MEMORY):
+    """Zapíše datový soubor z úseků paměti: `parts` = [(začátek, konec, klíč)].
+
+    V souboru je jen klíč a bajty; adresu klíče drží tabulka aplikace
+    a nástroj ji proti ní hlídá. Poznámky v datech nejsou – co úsek je, říká
+    jeho klíč a komentář u něj v nástroji. Úsek nesmí zasahovat do instrukcí
+    ani do viditelné videopaměti."""
+    result = K.write(path, table, L.memory_image(), _NoData(), parts, extra)
+    print('%d úseků, %d B -> %s' % (len(result['segments']), sum(end - start for start, end, _ in parts),
+                                    os.path.relpath(path, L.ROOT)))
     return result
 
 

@@ -27,7 +27,7 @@
  *
  * `TWIP_RENDERER` = kopie převodu se záměrnou chybou.
  */
-import { newRenderer, json, bytes, Counter, RoomRenderer, hex, SCREEN, BUFFER } from './matchlib.mjs';
+import { newRenderer, json, bytes, Counter, RoomRenderer, hex, SCREEN, BUFFER, segmentLength } from './matchlib.mjs';
 
 const counter = new Counter('matchrooms');
 const record = json('build/cpc/rooms/rooms.json');
@@ -139,9 +139,10 @@ counter.section('místnosti: start, stavba, průchod, přechod');
   counter.section(`tisková rutina převodu na ${print.cases.length} umělých proudech`);
 }
 
-const data = json('data/cpc/rooms.json');
-counter.check(rooms.size === data.rooms.length, 'záznam nemá start ve všech místnostech z dat');
-counter.check(changes.size === data.rooms.length, 'záznam nemá přechod do všech místností');
-counter.check(variants >= 2*data.flags.length, 'záznam nemá varianty všech příznaků');
+// místnost = slovo tabulky seznamů; příznaků, na které se seznamy místností ptají, je pět (tools/cpc/dumprooms.py je vypisuje)
+const ROOMS = segmentLength('data/cpc/rooms.json', 'roomListTable')/2, FLAGS = 5;
+counter.check(rooms.size === ROOMS, 'záznam nemá start ve všech místnostech z dat');
+counter.check(changes.size === ROOMS, 'záznam nemá přechod do všech místností');
+counter.check(variants >= 2*FLAGS, 'záznam nemá varianty všech příznaků');
 console.log(`${rooms.size} místností, ${variants} variant příznaků, ${changes.size} přechodů`);
 counter.done();

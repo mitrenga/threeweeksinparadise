@@ -50,14 +50,14 @@ export class TitleSound {
     this.effects = null;
     for (var i = 0; i < data.segments.length; i++) {
       var segment = data.segments[i];
-      if (segment.address <= TitleSound.EFFECTS && TitleSound.EFFECTS+54 <= segment.address+segment.length) {
-        this.effects = TitleSound.bytes(segment.bytes).subarray(TitleSound.EFFECTS-segment.address);
+      if (segment.key == 'effectTable') {
+        this.effects = TitleSound.bytes(segment.bytes);
       }
     }
-    this.table = TitleSound.bytes(data.tune.table.bytes);
-    this.notes = TitleSound.bytes(data.tune.notes.bytes);
+    this.table = TitleSound.bytes(data.tune.table);
+    this.notes = TitleSound.bytes(data.tune.notes);
     // where the tune goes round from, in notes
-    this.loop = (data.tune.notes.loop-data.tune.notes.address)/3;
+    this.loop = data.tune.loop;
   } // constructor
 
   /** base64 → bytes */

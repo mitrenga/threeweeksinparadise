@@ -105,8 +105,9 @@ counter.section('rutiny samy: '+routines.length+' volání ('+alone[EFFECTS]+' �
 // --------------------------------------------------------- 2. hudba titulky
 const tune = json('build/cpc/sound/tune.json');
 const title = new TitleTune(SOUND);
-counter.check(JSON.stringify(SOUND.tune.voices) === JSON.stringify(TitleTune.TITLE_VOICES)
-              && SOUND.tune.jingle === TitleTune.JINGLE_VOICES[0], 'hlasy převodu nejsou hlasy z operandů originálu');
+// hlasy z operandů originálu drží proti konstantám přehrávače tools/cpc/dumpsound.py; tady jen, že leží v datech
+counter.check(Math.min(...TitleTune.TITLE_VOICES) === TitleTune.MEMORY.tuneVoices
+              && TitleTune.JINGLE_VOICES[0] === TitleTune.MEMORY.jingleNotes, 'hlasy převodu nejsou hlasy z operandů originálu');
 counter.check(tune.rounds.length >= 2 && tune.loop !== null, 'hudba titulky: kol '+tune.rounds.length+', opakování od '+tune.loop);
 let tuneWrites = 0;
 const heard = [];

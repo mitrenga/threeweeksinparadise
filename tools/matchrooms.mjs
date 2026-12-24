@@ -27,7 +27,7 @@
  *
  * `TWIP_RENDERER` = kopie převodu se záměrnou chybou.
  */
-import { newRenderer, json, bytes, Counter, RoomRenderer, romFont, hex } from './matchlib.mjs';
+import { newRenderer, json, bytes, Counter, RoomRenderer, romFont, hex, segmentLength } from './matchlib.mjs';
 
 const counter = new Counter('matchrooms');
 const record = json('build/rooms/rooms.json');
@@ -146,9 +146,10 @@ counter.section('místnosti: start, stírání, průchod, přechod');
   counter.section(`tisková rutina převodu na ${print.cases.length} umělých proudech`);
 }
 
-const data = json('data/zx/rooms.json');
-counter.check(rooms.size === data.rooms.length, 'záznam nemá start ve všech místnostech z dat');
-counter.check(changes.size === data.rooms.length, 'záznam nemá přechod do všech místností');
-counter.check(variants >= 2*data.flags.length, 'záznam nemá varianty všech příznaků');
+// místnost = bajt tabulky barev; příznaků, na které se seznamy místností ptají, je šest (tools/dumprooms.py je vypisuje)
+const ROOMS = segmentLength('data/zx/rooms.json', 'roomColours'), FLAGS = 6;
+counter.check(rooms.size === ROOMS, 'záznam nemá start ve všech místnostech z dat');
+counter.check(changes.size === ROOMS, 'záznam nemá přechod do všech místností');
+counter.check(variants >= 2*FLAGS, 'záznam nemá varianty všech příznaků');
 console.log(`${rooms.size} místností, ${variants} variant příznaků, ${changes.size} přechodů`);
 counter.done();

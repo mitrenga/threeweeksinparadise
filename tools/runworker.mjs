@@ -48,7 +48,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { ROOT, json, bytes, hex, romFont, newRules, DATA_FILES, Counter } from './matchlib.mjs';
+import { ROOT, json, bytes, hex, romFont, newRules, DATA_FILES, Counter, segmentLength } from './matchlib.mjs';
 
 const { ScreenLayout } = await import(path.join(ROOT, 'app/zx/screenLayout.js'));
 const FILE = path.resolve(ROOT, process.env.TWIP_WORKER || 'app/zx/gameWorker.js');
@@ -63,8 +63,9 @@ const GLOBAL = json('data/global.json');
 const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
 const DATA = Object.fromEntries(DATA_FILES.concat(['data/zx/game.json', 'data/zx/sound.json']).map((file) => [file.replace(/^data\/|\.json$/g, ''), json(file)]));
 const FONT = Array.from(romFont());
-const ROOMS = json('data/zx/rooms.json').rooms.length;
-const OBJECTS = json('data/zx/panel.json').objects;
+// místnost = bajt tabulky barev, předmět = tři bajty tabulky bod, řádek, místnost
+const ROOMS = segmentLength('data/zx/rooms.json', 'roomColours');
+const OBJECTS = segmentLength('data/zx/rooms.json', 'objectPlaces')/3;
 
 const counter = new Counter('runworker');
 const check = (ok, what) => counter.check(ok, what);

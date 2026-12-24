@@ -45,9 +45,13 @@ export class TitleTune {
       for (var i = 0; i < binary.length; i++) {
         data[i] = binary.charCodeAt(i);
       }
-      return {address: segment.address, data: data};
+      var address = TitleTune.MEMORY[segment.key];
+      if (address === undefined) {
+        throw new Error('TitleTune: no place in the memory for the key '+segment.key);
+      }
+      return {address: address, data: data};
     });
-    this.memory = new Uint8Array(TitleTune.MEMORY);
+    this.memory = new Uint8Array(TitleTune.SIZE);
     this.t = 0;
     this.writes = [];
     this.reset();
@@ -240,7 +244,19 @@ export class TitleTune {
 } // TitleTune
 
 /** the player's memory and data end below this address */
-TitleTune.MEMORY = 0x0600;
+TitleTune.SIZE = 0x0600;
+/**
+ * Where the keys of data/cpc/sound.json lie in the original's memory. The
+ * data carry keys only; tools/cpc/dumpsound.py holds every key against
+ * this table (svision/tools/retro/datakeys.py).
+ */
+TitleTune.MEMORY = {
+  // data/cpc/sound.json (tools/cpc/dumpsound.py)
+  playerMemory: 0x01AC,
+  notePeriods: 0x0332,
+  jingleNotes: 0x0394,
+  tuneVoices: 0x03A3,
+};
 /** ★ the operands `$01D3`, `$01D9`, `$01DF` of the title: the three voices */
 TitleTune.TITLE_VOICES = [0x03A3, 0x0479, 0x040C];
 /** ★ `$61F5`: all three voices on the seven notes of the jingle */

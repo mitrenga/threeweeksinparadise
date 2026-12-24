@@ -28,14 +28,16 @@ sys.path.insert(0, HERE)
 import simlib as S                                                # noqa: E402
 
 PARTS = [
-    (0x6B00, 0x6C00, 'bajty zrcadlově ($E0FE)'),
-    (0x9C6D, 0x9CBD, 'barvy 20 předmětů: čtyři buňky'),
-    (0x9CBD, 0xA2BD, '24 spritů předmětů 16 × 16 s maskou'),
-    (0xA2BD, 0xA43D, 'adresy 192 řádků obrazovky'),
-    (0xB790, 0xB850, 'obličej života a postavy panelu: 6 × 32 B'),
-    (0xE71C, 0xF49C, 'Wally: 18 fází 24 × 32 s maskou, na kazetě zrcadlově'),
+    (0x6B00, 0x6C00, 'mirroredBytes'),      # bajty zrcadlově ($E0FE)
+    (0x9C6D, 0x9CBD, 'objectColours'),      # barvy 20 předmětů: čtyři buňky
+    (0x9CBD, 0xA2BD, 'objectSprites'),      # 24 spritů předmětů 16 × 16 s maskou
+    (0xA2BD, 0xA43D, 'screenRows'),         # adresy 192 řádků obrazovky
+    (0xB790, 0xB850, 'panelSprites'),       # obličej života a postavy panelu: 6 × 32 B
+    (0xE71C, 0xF49C, 'wallySprites'),       # Wally: 18 fází 24 × 32 s maskou, na kazetě zrcadlově
 ]
-OPERANDS = (0xE409, 0xE40A, 0xA46E, 0xA65F, 0xA660, 0xA664)
+# stav v operandech instrukcí: sada spritů, stránka atributů, sloupec a posun
+OPERANDS = [('spriteSetLow', 0xE409), ('spriteSetHigh', 0xE40A), ('attributePage', 0xA46E),
+            ('spriteColumnLow', 0xA65F), ('spriteColumnHigh', 0xA660), ('spriteShift', 0xA664)]
 
 
 def main():
@@ -43,14 +45,7 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--dir', default=os.path.join(S.L.ROOT, 'data', 'zx'))
     args = ap.parse_args()
-    M = S.L.memory_image()
-    S.data_file(os.path.join(args.dir, 'sprites.json'),
-                'sprity: předměty, Wally, panel, tabulka řádků (tools/dumpsprites.py)',
-                PARTS,
-                {'objects': {'address': 0x9CBD, 'count': 24, 'size': 64, 'colours': 0x9C6D},
-                 'wally': {'address': 0xE71C, 'count': 18, 'size': 192, 'mirrored': M[0xB932]},
-                 'panel': {'address': 0xB790, 'count': 6, 'size': 32},
-                 'operands': [[a, M[a]] for a in OPERANDS]})
+    S.data_file(os.path.join(args.dir, 'sprites.json'), PARTS, {'operands': S.values(OPERANDS)})
 
 
 if __name__ == '__main__':

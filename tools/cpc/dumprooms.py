@@ -89,12 +89,12 @@ def main():
     need = set()
     for piece in used:
         need.update((PIECES + 2 * piece, PIECES + 2 * piece + 1))
-    whole = [(TABLE, TABLE + 2 * ROOMS, 'ukazatele na seznamy 31 místností'),
-             (lo, hi, 'seznamy místností'),
-             (PIECES, PIECES + 2 * (max(used) + 1), 'ukazatele na prvky místností'),
-             (OBJECTS, OBJECTS + 60, '20 předmětů: bod, řádek, místnost'),
-             (ROUTINES_AFTER, ROUTINES_AFTER + 2 * ROOMS, 'rutiny místností po Wallym'),
-             (ROUTINES_BEFORE, ROUTINES_BEFORE + 2 * ROOMS, 'rutiny místností před Wallym')]
+    whole = [(TABLE, TABLE + 2 * ROOMS, 'roomListTable'),                       # ukazatele na seznamy 31 místností
+             (lo, hi, 'roomLists'),                                             # seznamy místností
+             (PIECES, PIECES + 2 * (max(used) + 1), 'roomPieces'),              # ukazatele na prvky místností
+             (OBJECTS, OBJECTS + 60, 'objectPlaces'),                           # 20 předmětů: bod, řádek, místnost
+             (ROUTINES_AFTER, ROUTINES_AFTER + 2 * ROOMS, 'roomRoutinesAfter'),     # rutiny místností po Wallym
+             (ROUTINES_BEFORE, ROUTINES_BEFORE + 2 * ROOMS, 'roomRoutinesBefore')]  # rutiny místností před Wallym
     missing = need - (reads | {a for a in range(PIECES, PIECES + 2 * (max(used) + 1))} & load('rooms'))
     if missing:
         raise SystemExit('stavba nečetla %d bajtů ukazatelů na prvky, např. $%04X'
@@ -105,18 +105,12 @@ def main():
     for a, b in S.segments({a for a in reads if not inside(a, whole)}):
         if a >= S.SCREEN:
             hidden += b - a
-            parts.append((a, b, 'znaková sada ve skryté části videopaměti'))
+            parts.append((a, b, 'roomCharset'))             # znaková sada ve skryté části videopaměti
         else:
-            parts.append((a, b, 'proudy prvků, znaky, které tisknou, a stav v programu'))
-    S.data_file(os.path.join(args.dir, 'rooms.json'),
-                'Three Weeks in Paradise (CPC): místnosti – seznamy, prvky, znaky, předměty '
-                '(tools/cpc/dumprooms.py)',
-                parts,
-                {'table': TABLE, 'pieces': PIECES, 'objects': OBJECTS,
-                 'variables': variables,
-                 'flags': [[a, r] for a, r in sorted(flags.items())],
-                 'emptyRoutine': EMPTY,
-                 'rooms': rooms})
+            parts.append((a, b, 'roomStreams'))             # proudy prvků, znaky, které tisknou, a stav v programu
+    S.MEMORY.check([(S.variable_key(a), a) for a, _ in variables])
+    S.data_file(os.path.join(args.dir, 'rooms.json'), parts,
+                {'variables': [{'key': S.variable_key(a), 'value': v} for a, v in variables]})
     print('%d místností, %d seznamů, %d prvků, příznaky %s, ze skryté videopaměti %d B, pod programem %s'
           % (ROOMS, len(lists), len(used), ['$%04X' % a for a in sorted(flags)], hidden,
              ['$%04X=%d' % (a, v) for a, v in variables]))

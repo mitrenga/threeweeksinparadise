@@ -49,7 +49,6 @@ def main():
     expect(ROOM, 0x3E)
     expect(ROOM + 2, 0x32, 0xCD, 0xF6)          # LD ($F6CD),A
     result = {
-        'note': 'výchozí stav hry ze startu $BCCF / $C579 (tools/mkglobal.py)',
         'lives': MEM[LIVES + 1],
         'room': MEM[ROOM + 1],
         'x': MEM[POSITION + 1],

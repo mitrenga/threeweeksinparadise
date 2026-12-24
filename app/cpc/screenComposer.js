@@ -41,18 +41,32 @@ export class ScreenComposer {
 
   /**
    * Fills a memory out of a data file: its segments, then the state the
-   * original keeps in the operands of its instructions.
+   * original keeps in the operands of its instructions. The data name
+   * both by keys; where a key lies is in `ScreenComposer.MEMORY`.
    * @param {Uint8Array} memory - 64 KB.
    * @param {Object} data - A data file with `segments` and `operands`.
    */
   static load(memory, data) {
     data.segments.forEach((segment) => {
-      memory.set(ScreenComposer.base64(segment.bytes), segment.address);
+      memory.set(ScreenComposer.base64(segment.bytes), ScreenComposer.address(segment.key));
     });
-    (data.operands || []).forEach((pair) => {
-      memory[pair[0]] = pair[1];
+    (data.operands || []).forEach((item) => {
+      memory[ScreenComposer.address(item.key)] = item.value;
     });
   } // load
+
+  /**
+   * Where a key of the data lies in the original's memory.
+   * @param {string} key
+   * @returns {number}
+   */
+  static address(key) {
+    var address = ScreenComposer.MEMORY[key];
+    if (address === undefined) {
+      throw new Error('ScreenComposer: no place in the memory for the key '+key);
+    }
+    return address;
+  } // address
 
   /**
    * Bytes out of base64.
@@ -103,7 +117,7 @@ export class ScreenComposer {
    */
   clear5ED3() {
     var clear = this.data.title.clear;
-    clear.pointers.forEach((pair) => this.setWord(pair[0], pair[1]));
+    clear.pointers.forEach((pointer) => this.setWord(ScreenComposer.address(pointer.key), pointer.value));
     for (var line = 0; line < clear.lines; line++) {
       var at = this.word(ScreenComposer.LINES+2*line);
       for (var b = 0; b < clear.bytes; b++) {
@@ -469,5 +483,51 @@ ScreenComposer.WORDS = 0x48DB;
 /** ★ the operands of `CP n` at `$5FEB` and `$5FF2`: the ends of a block of `$FA` */
 ScreenComposer.BLOCK_E = 0x5FEC;
 ScreenComposer.BLOCK_D = 0x5FF3;
+
+/**
+ * Where the keys of data/cpc/screen.json lie in the original's memory. The
+ * data carry keys only; tools/cpc/dumpscreen.py holds every key against
+ * this table (svision/tools/retro/datakeys.py).
+ */
+ScreenComposer.MEMORY = {
+  // data/cpc/screen.json (tools/cpc/dumpscreen.py)
+  charRoutineLow: 0x04E8,
+  charRoutineHigh: 0x04E9,
+  titleStreams1: 0x05F4,
+  titleStreams2: 0x0831,
+  titleStreams3: 0x11FE,
+  titleStreams4: 0x13BE,
+  titleStreams5: 0x15FE,
+  titleStreams6: 0x238E,
+  titleStreams7: 0x295E,
+  charsetTable: 0x2B5E,
+  titleScenery: 0x2EFE,
+  eraseListPointer: 0x3236,
+  titleStreams8: 0x5B70,
+  titleStreams9: 0x5BC0,
+  titleStreams10: 0x5BF0,
+  titleStreams11: 0x5C20,
+  titleStreams12: 0x5C50,
+  titleStreams13: 0x5C90,
+  titleStreams14: 0x5CE0,
+  titleStreams15: 0x5D00,
+  screenRows: 0x5D10,
+  streamPrinterLow: 0x5E9B,
+  streamPrinterHigh: 0x5E9C,
+  charsetLow: 0x617C,
+  charsetHigh: 0x617D,
+  penMasks: 0x6199,
+  clearedPointer2: 0x6507,
+  clearedPointer3: 0x6EFD,
+  bigFont1: 0x7002,
+  bigFont2: 0x701A,
+  bigFont3: 0x7042,
+  bigFont4: 0x707A,
+  bigFont5: 0x708A,
+  titleCharset1: 0xD600,
+  titleCharset2: 0xF710,
+  titleCharset3: 0xF740,
+  titleCharset4: 0xFE10,
+};
 
 export default ScreenComposer;

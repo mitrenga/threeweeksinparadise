@@ -89,13 +89,14 @@ class RoomRenderer {
   } // setWord
 
   /**
-   * Puts segments of the original's memory in their places.
-   * @param {Object[]} segments - `{address, bytes}`, the bytes in base64.
+   * Puts segments of the original's memory in their places. The data name
+   * a segment by its key; where the key lies is in `RoomRenderer.MEMORY`.
+   * @param {Object[]} segments - `{key, bytes}`, the bytes in base64.
    */
   load(segments) {
     for (var s = 0; s < segments.length; s++) {
       var binary = atob(segments[s].bytes);
-      var address = segments[s].address;
+      var address = RoomRenderer.address(segments[s].key);
       for (var i = 0; i < binary.length; i++) {
         this.memory[address+i] = binary.charCodeAt(i);
       }
@@ -103,17 +104,39 @@ class RoomRenderer {
   } // load
 
   /**
-   * Puts a data file in the memory: its segments, the state in the
+   * Single bytes of the original's memory: the state it keeps in the
+   * operands of its instructions and in its variables.
+   * @param {Object[]} [values] - `{key, value}`.
+   */
+  preset(values) {
+    for (var i = 0; values && i < values.length; i++) {
+      this.memory[RoomRenderer.address(values[i].key)] = values[i].value;
+    }
+  } // preset
+
+  /**
+   * Where a key of the data lies in the original's memory.
+   * @param {string} key
+   * @returns {number}
+   */
+  static address(key) {
+    var address = RoomRenderer.MEMORY[key];
+    if (address === undefined) {
+      throw new Error('RoomRenderer: no place in the memory for the key '+key);
+    }
+    return address;
+  } // address
+
+  /**
+   * Puts a data file in the memory: its segments and the state in the
    * operands and ★ the variables under the program the game reads before
-   * it writes them (nought after the tape has loaded).
-   * @param {Object} file - data/cpc/rooms.json, sprites.json or panel.json.
+   * it writes them.
+   * @param {Object} file - A file of data/cpc/.
    */
   loadFile(file) {
     this.load(file.segments);
-    var pairs = (file.operands || []).concat(file.variables || []);
-    for (var i = 0; i < pairs.length; i++) {
-      this.memory[pairs[i][0]] = pairs[i][1];
-    }
+    this.preset(file.operands);
+    this.preset(file.variables);
   } // loadFile
 
   /**
@@ -1376,6 +1399,200 @@ RoomRenderer.WORDS = 0x48DB;
 /** ★ the operands of `CP n` at `$5FEB` and `$5FF2`: the ends of a block of `$FA` */
 RoomRenderer.BLOCK_E = 0x5FEC;
 RoomRenderer.BLOCK_D = 0x5FF3;
+
+/**
+ * Where the keys of the data files lie in the original's memory. The data
+ * (data/cpc/*.json) carry keys only; the tools that write them hold every
+ * key against this table (svision/tools/retro/datakeys.py).
+ */
+RoomRenderer.MEMORY = {
+  // data/cpc/sprites.json (tools/cpc/dumpsprites.py)
+  charRoutineLow: 0x04E8,
+  charRoutineHigh: 0x04E9,
+  swappedSprites: 0x58A4,
+  swappedLines: 0x58A6,
+  screenRows: 0x5D10,
+  streamPrinterLow: 0x5E9B,
+  streamPrinterHigh: 0x5E9C,
+  clearedLines: 0x5EED,
+  blockEndE: 0x5FEC,
+  blockEndD: 0x5FF3,
+  charsetLow: 0x617C,
+  charsetHigh: 0x617D,
+  penMasks: 0x6199,
+  spriteLines1: 0x6256,
+  saveRoutineLow: 0x62DD,
+  saveRoutineHigh: 0x62DE,
+  spriteLines2: 0x6308,
+  spriteLines3: 0x6483,
+  dirtyColumnLow: 0x6E41,
+  dirtyColumnHigh: 0x6E42,
+  panelSpriteSet: 0x7106,
+  objectSpriteSet: 0x7172,
+  spriteStreams1: 0x836E,
+  spriteStreams2: 0x8B96,
+  wallySpriteSet: 0x934B,
+  spriteStreams3: 0x9373,
+  // data/cpc/panel.json (tools/cpc/dumppanel.py)
+  panelStreams1: 0x07F1,
+  charsetTable: 0x2B5E,
+  panelStreams2: 0x2BD4,
+  panelStreams3: 0x2BF4,
+  panelStreams4: 0x2C14,
+  panelStreams5: 0x2C34,
+  panelStreams6: 0x2C54,
+  panelStreams7: 0x2C74,
+  panelStreams8: 0x2C94,
+  panelStreams9: 0x2CB4,
+  panelStreams10: 0x2CD4,
+  panelStreams11: 0x2CF4,
+  panelStreams12: 0x2D14,
+  panelStreams13: 0x2D34,
+  panelStreams14: 0x2D54,
+  panelStreams15: 0x2D74,
+  panelStreams16: 0x2D94,
+  panelStreams17: 0x2DB4,
+  panelFigures: 0x3934,
+  lifeSkulls: 0x3993,
+  wordTable: 0x48DB,
+  nameEraseStream: 0x4A9E,
+  nothingText: 0x4AAE,
+  panelStreams18: 0x594B,
+  objectNames: 0x5987,
+  panelStreams19: 0x5B70,
+  panelStreams20: 0x5C20,
+  panelStreams21: 0x5C90,
+  panelStreams22: 0x5CE0,
+  panelCharset: 0xFF20,
+  // data/cpc/rooms.json (tools/cpc/dumprooms.py)
+  variable92: 0x0092,
+  stripeLine: 0x0094,
+  roomStreams1: 0x052D,
+  roomStreams2: 0x06C4,
+  roomStreams3: 0x06F9,
+  roomStreams4: 0x0831,
+  roomStreams5: 0x0939,
+  roomStreams6: 0x0BF8,
+  roomStreams7: 0x0C00,
+  roomStreams8: 0x0E58,
+  roomStreams9: 0x0F19,
+  roomStreams10: 0x0FEA,
+  roomStreams11: 0x1032,
+  roomPieces: 0x10D8,
+  roomStreams12: 0x11FE,
+  roomStreams13: 0x187E,
+  roomStreams14: 0x1B1E,
+  roomStreams15: 0x258E,
+  roomStreams16: 0x294E,
+  roomStreams17: 0x2E79,
+  roomStreams18: 0x3236,
+  roomStreams19: 0x370F,
+  roomLists: 0x3FCD,
+  roomListTable: 0x47F1,
+  roomStreams20: 0x58CC,
+  roomRoutinesAfter: 0x5AB6,
+  roomRoutinesBefore: 0x5AF4,
+  roomStreams21: 0x6507,
+  roomStreams22: 0x6DAA,
+  roomStreams23: 0x6EFC,
+  roomCharset1: 0xC600,
+  roomCharset2: 0xCE00,
+  roomCharset3: 0xD600,
+  roomCharset4: 0xD6F0,
+  roomCharset5: 0xDE00,
+  roomCharset6: 0xE600,
+  roomCharset7: 0xEE00,
+  roomCharset8: 0xF600,
+  roomCharset9: 0xFE00,
+  roomCharset10: 0xFF60,
+  // data/cpc/game.json (tools/cpc/dumpgame.py)
+  soundTimer1: 0x0000,
+  soundTimer2: 0x0001,
+  soundTimer3: 0x0002,
+  soundTimer4: 0x0003,
+  darkRoomBuilt: 0x0093,
+  gameData1: 0x01B6,
+  gameData2: 0x0364,
+  gameData3: 0x036C,
+  gameData4: 0x0372,
+  gameData5: 0x0376,
+  gameData6: 0x037A,
+  gameData7: 0x0394,
+  gameData8: 0x04FA,
+  gameData9: 0x0BEE,
+  gameData10: 0x101B,
+  gameData11: 0x251E,
+  gameData12: 0x2BE4,
+  gameData13: 0x2C04,
+  gameData14: 0x2C24,
+  gameData15: 0x2C44,
+  gameData16: 0x2C64,
+  gameData17: 0x2C84,
+  gameData18: 0x2CA4,
+  gameData19: 0x2CC4,
+  gameData20: 0x2CE4,
+  gameData21: 0x2D04,
+  gameData22: 0x2D24,
+  gameData23: 0x2D44,
+  gameData24: 0x2D64,
+  gameData25: 0x2D84,
+  gameData26: 0x2DA4,
+  gameData27: 0x2DC4,
+  gameVariables: 0x2E77,
+  gameData28: 0x2FC3,
+  gameData29: 0x32DF,
+  roomFloors: 0x33B3,
+  scriptTables: 0x3531,
+  gameData30: 0x3702,
+  gameData31: 0x374E,
+  gameData32: 0x3904,
+  gameData33: 0x399B,
+  jumpSteps: 0x3AD3,
+  roomScripts: 0x3C68,
+  gameData34: 0x450F,
+  gameData35: 0x4847,
+  gameData36: 0x48B6,
+  scrollTexts: 0x4945,
+  roomPlatforms: 0x4DA0,
+  gameData37: 0x4EBD,
+  gameData38: 0x4F09,
+  gameData39: 0x4FBF,
+  gameData40: 0x5041,
+  gameData41: 0x50A8,
+  gameData42: 0x50E1,
+  gameData43: 0x51AA,
+  gameData44: 0x51CE,
+  gameData45: 0x5218,
+  gameData46: 0x5246,
+  gameData47: 0x52E5,
+  gameData48: 0x5320,
+  gameData49: 0x53A9,
+  gameData50: 0x53FD,
+  gameData51: 0x5422,
+  gameData52: 0x54AB,
+  wandererRooms: 0x55BD,
+  gameData53: 0x57DA,
+  scrollTextRows: 0x5E74,
+  gameData54: 0x5F0E,
+  gameData55: 0x6F7A,
+  gameData56: 0x6FA2,
+  gameData57: 0x6FB2,
+  gameData58: 0x7052,
+  gameData59: 0x708A,
+  gameData60: 0x70C2,
+  gameData61: 0x70E4,
+  gameData62: 0x7110,
+  gameData63: 0x7136,
+  gameData64: 0x713E,
+  gameData65: 0x7164,
+  gameData66: 0x719A,
+  gameData67: 0x8524,
+  // data/cpc/sound.json (tools/cpc/dumpsound.py)
+  playerMemory: 0x01AC,
+  notePeriods: 0x0332,
+  jingleNotes: 0x0394,
+  tuneVoices: 0x03A3,
+};
 
 if (typeof self !== 'undefined') { self.RoomRenderer = RoomRenderer; }
 if (typeof module !== 'undefined' && module.exports) { module.exports = RoomRenderer; }

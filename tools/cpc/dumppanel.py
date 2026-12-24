@@ -27,13 +27,13 @@ import dumpsprites, tracepanel                                    # noqa: E402
 
 L = S.L
 WHOLE = [
-    (0x2B5E, 0x2BD4, 'tabulka znakových sad kódu $FB'),
-    (0x3934, 0x393A, 'dvě postavy panelu: bod, řádek, sprite'),
-    (0x3993, 0x399B, 'čtyři lebky životů: bod, řádek'),
-    (0x48DB, 0x4923, 'tabulka slov $04EA: adresy příznaků'),
-    (0x4A9E, 0x4AA5, 'proud mazání řádků jmen'),
-    (0x4AAE, 0x4AB6, 'NOTHING pro obě kapsy'),
-    (0x5987, 0x5AB6, 'jména 20 předmětů'),
+    (0x2B5E, 0x2BD4, 'charsetTable'),       # tabulka znakových sad kódu $FB
+    (0x3934, 0x393A, 'panelFigures'),       # dvě postavy panelu: bod, řádek, sprite
+    (0x3993, 0x399B, 'lifeSkulls'),         # čtyři lebky životů: bod, řádek
+    (0x48DB, 0x4923, 'wordTable'),          # tabulka slov $04EA: adresy příznaků
+    (0x4A9E, 0x4AA5, 'nameEraseStream'),    # proud mazání řádků jmen
+    (0x4AAE, 0x4AB6, 'nothingText'),        # NOTHING pro obě kapsy
+    (0x5987, 0x5AB6, 'objectNames'),        # jména 20 předmětů
 ]
 # stav hry, který si start zapíše sám – ne data
 STATE = [(0x0000, 0x0100), (0x2E77, 0x2E9F)]
@@ -56,8 +56,8 @@ def parts():
         raise SystemExit('panel nečetl tabulku $%04X' % missing[0][0])
     out = list(WHOLE)
     for lo, hi in S.segments({a for a in reads if not inside(a, WHOLE)}):
-        out.append((lo, hi, 'znaková sada ve skryté části videopaměti' if lo >= S.SCREEN
-                    else 'proudy panelu, hladina a znaky, které tisknou'))
+        # znaková sada ve skryté části videopaměti; proudy panelu, hladina a znaky, které tisknou
+        out.append((lo, hi, 'panelCharset' if lo >= S.SCREEN else 'panelStreams'))
     return out
 
 
@@ -65,11 +65,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--dir', default=L.DATA)
     args = ap.parse_args()
-    S.data_file(os.path.join(args.dir, 'panel.json'),
-                'Three Weeks in Paradise (CPC): panel – proudy, hladina, jména předmětů '
-                '(tools/cpc/dumppanel.py)',
-                parts(),
-                {'names': WHOLE[-1][0], 'objects': tracepanel.OBJECTS, 'words': 0x48DB})
+    S.data_file(os.path.join(args.dir, 'panel.json'), parts())
 
 
 if __name__ == '__main__':

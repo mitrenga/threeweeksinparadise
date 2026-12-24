@@ -35,7 +35,8 @@ import dumpsprites, dumppanel, tracerooms                         # noqa: E402
 
 LISTS, ROOMS, PIECES, COLOURS, OBJECTS = 0xC977, 31, 0x7C87, 0xD170, 0xE526
 ROUTINES_AFTER, ROUTINES_BEFORE, MIRRORED = 0xE69A, 0xE6D8, 0xB932
-OPERANDS = (0x6C01, 0x6C02, 0xE15D, 0xE15E)
+# stav v operandech instrukcí: vektor znaku a znaková sada
+OPERANDS = [('charRoutineLow', 0x6C01), ('charRoutineHigh', 0x6C02), ('charsetLow', 0xE15D), ('charsetHigh', 0xE15E)]
 # stav hry, který si start zapíše sám
 STATE = [(0xB933, 0xB959), (0xF6A6, 0xF700), (0xFF3E, 0xFFCE), (0xB930, 0xB932)]
 
@@ -85,28 +86,21 @@ def main():
             if M[q] != 0xFE:
                 need.update((PIECES + 2 * M[q + 2], PIECES + 2 * M[q + 2] + 1))
             q += 3
-    whole = [(LISTS, lists_end, 'seznamy 31 místností'),
-             (PIECES, PIECES + 2 * (max(used) + 1), 'ukazatele na prvky místností'),
-             (COLOURS, COLOURS + ROOMS, 'barva místnosti'),
-             (OBJECTS, OBJECTS + 60, '20 předmětů: bod, řádek, místnost'),
-             (ROUTINES_AFTER, ROUTINES_AFTER + 2 * ROOMS, 'rutiny místností po Wallym'),
-             (ROUTINES_BEFORE, ROUTINES_BEFORE + 2 * ROOMS, 'rutiny místností před Wallym'),
-             (MIRRORED, MIRRORED + 1, 'Wally je na kazetě zrcadlově')]
+    whole = [(LISTS, lists_end, 'roomLists'),                                   # seznamy 31 místností
+             (PIECES, PIECES + 2 * (max(used) + 1), 'roomPieces'),              # ukazatele na prvky místností
+             (COLOURS, COLOURS + ROOMS, 'roomColours'),                         # barva místnosti
+             (OBJECTS, OBJECTS + 60, 'objectPlaces'),                           # 20 předmětů: bod, řádek, místnost
+             (ROUTINES_AFTER, ROUTINES_AFTER + 2 * ROOMS, 'roomRoutinesAfter'),     # rutiny místností po Wallym
+             (ROUTINES_BEFORE, ROUTINES_BEFORE + 2 * ROOMS, 'roomRoutinesBefore'),  # rutiny místností před Wallym
+             (MIRRORED, MIRRORED + 1, 'wallyMirrored')]                         # Wally je na kazetě zrcadlově
     missing = need - reads
     if missing:
         raise SystemExit('stavba necetla %d bajtu ukazatelu na prvky, napr. $%04X'
                          % (len(missing), min(missing)))
     parts = list(whole)
     for lo, hi in S.segments({a for a in reads if not inside(a, whole)}):
-        parts.append((lo, hi, 'proudy prvků a znaky, které tisknou'))
-    S.data_file(os.path.join(args.dir, 'rooms.json'),
-                'místnosti: seznamy, prvky, znaky, barvy, předměty (tools/dumprooms.py)',
-                parts,
-                {'lists': LISTS, 'pieces': PIECES, 'colours': COLOURS, 'objects': OBJECTS,
-                 'operands': [[a, M[a]] for a in OPERANDS],
-                 'flags': [[a, r] for a, r in sorted(flags.items())],
-                 'emptyRoutine': tracerooms.EMPTY,
-                 'rooms': rooms})
+        parts.append((lo, hi, 'roomStreams'))           # proudy prvků a znaky, které tisknou
+    S.data_file(os.path.join(args.dir, 'rooms.json'), parts, {'operands': S.values(OPERANDS)})
     unused = sorted(set(range(ROOMS)) - built)
     print('%d mistnosti, %d seznamu se stavi (nestavi se %s), %d prvku, priznaky %s'
           % (ROOMS, len(built), unused, len(used), ['$%04X' % a for a in sorted(flags)]))

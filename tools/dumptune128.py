@@ -20,6 +20,10 @@ import argparse, base64, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tw128lib as W                                               # noqa: E402
+sys.path.insert(0, W.L.RETRO)
+import datakeys as K                                               # noqa: E402
+
+MEMORY = K.Table(W.L.ROOT, 'app/zx/titleTune128.js', 'TitleTune128.MEMORY')
 
 STATE = (0xC125, 0xC135)
 PERIODS = (0xC2AB, 0xC30D)
@@ -49,22 +53,17 @@ def main():
         ends.append((a + 1, (a - start) // 2, steps))
     low, high = min(voices), max(e[0] for e in ends)
     assert low == PERIODS[1]
-    parts = [(STATE[0], STATE[1], 'paměť přehrávače, jak je na kazetě'),
-             (PERIODS[0], PERIODS[1], 'periody 49 not od $17'),
-             (low, high, 'tři hlasy: (délka v krocích, nota), $FF konec')]
-    segments = [{'address': a, 'length': b - a, 'what': what,
-                 'bytes': base64.b64encode(bytes(M[a:b])).decode('ascii')} for a, b, what in parts]
-    result = {'note': 'uvodni hudba varianty ZX 128K: pamet prehravace $C135 / $C16D, periody not a tri hlasy (tools/dumptune128.py)',
-              'tune': {'voices': voices, 'turns': turns, 'clock': W.CLOCK},
-              'segments': segments}
+    parts = [(STATE[0], STATE[1], 'playerMemory'),         # paměť přehrávače, jak je na kazetě
+             (PERIODS[0], PERIODS[1], 'notePeriods'),      # periody 49 not od $17
+             (low, high, 'tuneVoices')]                    # tři hlasy: (délka v krocích, nota), $FF konec
+    # datový soubor nese jen klíče; kde úsek leží, ví `TitleTune128.MEMORY`
     path = os.path.join(args.dir, 'tune128.json')
-    with open(path, 'w') as f:
-        json.dump(result, f, indent=1, ensure_ascii=False)
-        f.write('\n')
+    segments = K.write(path, MEMORY, M, set(), parts,
+                       {'tune': {'voices': voices, 'turns': turns}})['segments']
     for start, (end, notes, steps) in zip(voices, ends):
         print('hlas $%04X-$%04X: %d not, %d kroku' % (start, end - 1, notes, steps))
     print('%s: %d useky, %d B' % (os.path.relpath(path, W.L.ROOT), len(segments),
-                                  sum(s['length'] for s in segments)))
+                                  sum(b - a for a, b, _ in parts)))
 
 
 if __name__ == '__main__':

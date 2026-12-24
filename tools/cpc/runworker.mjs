@@ -71,7 +71,8 @@ const DATA = {'cpc/screen': SCREEN, 'cpc/rooms': json('data/cpc/rooms.json'),
               'cpc/game': json('data/cpc/game.json'), 'cpc/sound': json('data/cpc/sound.json')};
 const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
 const PASS_MS = ScreenLayout.PASS_MS, BLOCKING_MS = ScreenLayout.BLOCKING_MS;
-const ROOMS = DATA['cpc/rooms'].rooms.length, NOTHING = 0xFF;
+// místnost = slovo tabulky seznamů místností
+const ROOMS = bytes(DATA['cpc/rooms'].segments.find((segment) => segment.key === 'roomListTable').bytes).length/2, NOTHING = 0xFF;
 const VIDEO = 0xC000;
 const hidden = (offset) => (offset & 0x7FF) >= 0x600;
 // ★ proměnné originálu

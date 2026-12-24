@@ -1,525 +1,121 @@
 {
- "note": "místnosti: seznamy, prvky, znaky, barvy, předměty (tools/dumprooms.py)",
- "lists": 51575,
- "pieces": 31879,
- "colours": 53616,
- "objects": 58662,
  "operands": [
-  [
-   27649,
-   149
-  ],
-  [
-   27650,
-   167
-  ],
-  [
-   57693,
-   0
-  ],
-  [
-   57694,
-   60
-  ]
- ],
- "flags": [
-  [
-   63160,
-   [
-    7
-   ]
-  ],
-  [
-   63197,
-   [
-    1
-   ]
-  ],
-  [
-   63206,
-   [
-    26
-   ]
-  ],
-  [
-   63211,
-   [
-    16
-   ]
-  ],
-  [
-   63216,
-   [
-    4
-   ]
-  ],
-  [
-   65449,
-   [
-    16
-   ]
-  ]
- ],
- "emptyRoutine": 53654,
- "rooms": [
   {
-   "list": 51575,
-   "items": 16,
-   "conditions": [],
-   "room": 0,
-   "colour": 70,
-   "before": 53251,
-   "after": 53649
+   "key": "charRoutineLow",
+   "value": 149
   },
   {
-   "list": 51624,
-   "items": 15,
-   "conditions": [
-    [
-     63197,
-     1
-    ]
-   ],
-   "room": 1,
-   "colour": 71,
-   "before": 53058,
-   "after": 53654
+   "key": "charRoutineHigh",
+   "value": 167
   },
   {
-   "list": 51673,
-   "items": 8,
-   "conditions": [],
-   "room": 2,
-   "colour": 71,
-   "before": 53113,
-   "after": 53654
+   "key": "charsetLow",
+   "value": 0
   },
   {
-   "list": 51698,
-   "items": 21,
-   "conditions": [],
-   "room": 3,
-   "colour": 70,
-   "before": 53119,
-   "after": 53654
-  },
-  {
-   "list": 51762,
-   "items": 22,
-   "conditions": [
-    [
-     63216,
-     100
-    ]
-   ],
-   "room": 4,
-   "colour": 70,
-   "before": 53122,
-   "after": 53655
-  },
-  {
-   "list": 51832,
-   "items": 30,
-   "conditions": [],
-   "room": 5,
-   "colour": 70,
-   "before": 53193,
-   "after": 53696
-  },
-  {
-   "list": 51923,
-   "items": 12,
-   "conditions": [],
-   "room": 6,
-   "colour": 70,
-   "before": 53194,
-   "after": 53704
-  },
-  {
-   "list": 51960,
-   "items": 16,
-   "conditions": [
-    [
-     63160,
-     1
-    ]
-   ],
-   "room": 7,
-   "colour": 70,
-   "before": 53187,
-   "after": 53654
-  },
-  {
-   "list": 52012,
-   "items": 24,
-   "conditions": [],
-   "room": 8,
-   "colour": 69,
-   "before": 53197,
-   "after": 53654
-  },
-  {
-   "list": 52012,
-   "items": 24,
-   "conditions": [],
-   "room": 9,
-   "colour": 69,
-   "before": 53201,
-   "after": 53654
-  },
-  {
-   "list": 52012,
-   "items": 24,
-   "conditions": [],
-   "room": 10,
-   "colour": 69,
-   "before": 53201,
-   "after": 53654
-  },
-  {
-   "list": 52012,
-   "items": 24,
-   "conditions": [],
-   "room": 11,
-   "colour": 69,
-   "before": 53201,
-   "after": 53654
-  },
-  {
-   "list": 52088,
-   "items": 31,
-   "conditions": [],
-   "room": 12,
-   "colour": 69,
-   "before": 53216,
-   "after": 53654
-  },
-  {
-   "list": 52182,
-   "items": 16,
-   "conditions": [],
-   "room": 13,
-   "colour": 70,
-   "before": 53234,
-   "after": 53713
-  },
-  {
-   "list": 52231,
-   "items": 12,
-   "conditions": [],
-   "room": 14,
-   "colour": 70,
-   "before": 53240,
-   "after": 53654
-  },
-  {
-   "list": 52268,
-   "items": 14,
-   "conditions": [],
-   "room": 15,
-   "colour": 70,
-   "before": 53246,
-   "after": 53654
-  },
-  {
-   "list": 52311,
-   "items": 16,
-   "conditions": [
-    [
-     65449,
-     10
-    ],
-    [
-     63211,
-     1
-    ]
-   ],
-   "room": 16,
-   "colour": 70,
-   "before": 53254,
-   "after": 53654
-  },
-  {
-   "list": 52366,
-   "items": 9,
-   "conditions": [],
-   "room": 17,
-   "colour": 71,
-   "before": 53318,
-   "after": 53654
-  },
-  {
-   "list": 52394,
-   "items": 10,
-   "conditions": [],
-   "room": 18,
-   "colour": 78,
-   "before": 53416,
-   "after": 53654
-  },
-  {
-   "list": 52425,
-   "items": 11,
-   "conditions": [],
-   "room": 19,
-   "colour": 70,
-   "before": 53174,
-   "after": 53654
-  },
-  {
-   "list": 52459,
-   "items": 5,
-   "conditions": [],
-   "room": 20,
-   "colour": 70,
-   "before": 53359,
-   "after": 53718
-  },
-  {
-   "list": 51673,
-   "items": 8,
-   "conditions": [],
-   "room": 21,
-   "colour": 71,
-   "before": 53375,
-   "after": 53727
-  },
-  {
-   "list": 52476,
-   "items": 11,
-   "conditions": [],
-   "room": 22,
-   "colour": 70,
-   "before": 53406,
-   "after": 53654
-  },
-  {
-   "list": 52510,
-   "items": 8,
-   "conditions": [],
-   "room": 23,
-   "colour": 78,
-   "before": 53431,
-   "after": 53654
-  },
-  {
-   "list": 52535,
-   "items": 25,
-   "conditions": [],
-   "room": 24,
-   "colour": 70,
-   "before": 53461,
-   "after": 53654
-  },
-  {
-   "list": 52611,
-   "items": 12,
-   "conditions": [],
-   "room": 25,
-   "colour": 70,
-   "before": 53486,
-   "after": 53748
-  },
-  {
-   "list": 52648,
-   "items": 12,
-   "conditions": [
-    [
-     63206,
-     1
-    ]
-   ],
-   "room": 26,
-   "colour": 70,
-   "before": 53491,
-   "after": 53654
-  },
-  {
-   "list": 52688,
-   "items": 14,
-   "conditions": [],
-   "room": 27,
-   "colour": 70,
-   "before": 53561,
-   "after": 53757
-  },
-  {
-   "list": 52731,
-   "items": 15,
-   "conditions": [],
-   "room": 28,
-   "colour": 70,
-   "before": 53567,
-   "after": 53654
-  },
-  {
-   "list": 52777,
-   "items": 16,
-   "conditions": [],
-   "room": 29,
-   "colour": 70,
-   "before": 53604,
-   "after": 53806
-  },
-  {
-   "list": 52826,
-   "items": 8,
-   "conditions": [],
-   "room": 30,
-   "colour": 71,
-   "before": 53607,
-   "after": 53654
+   "key": "charsetHigh",
+   "value": 60
   }
  ],
  "segments": [
   {
-   "address": 27740,
-   "length": 570,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams1",
    "bytes": "+82cz/oEBAD/+1WCzw3zD4H/EfMT8RR8/xJ3AA7zEP/71YTGAAF6AQIDBHkBBQYHCHgBCQoLDA13AQ4PEBESeAETFBUW//s9hMYAewEBAgMEeQEFBgcIeQEJCgsMewENDv/N+6V9AAECA3kBBAUGegEICQrGC3z/B//7/YLJAAECAwR3AQUGBwgHCXcBCgsMBwcNeAEODwcHEHkBExQVFncBF/u9gwD1AgMBeAEHCAwNegEJDg97AQoL0Hf7BckE0HsBBvv9ghES//sFidAAAQIDeQEE8wjzDA0OD3z+B/MLz3r/BQZ7AQkKxnwCEPMREvMV8xd6/80TFHsBFvvFiX0BAAH/+32UzwABAnoBBAUGegEICQp6AQwNDnoBEBESegEUFRbxF3z7A/MH8wvzD/MT//sliNAAAXsBAskDegHGBAUGB3kBCAkKC//7FYzIAPUCeQEDBAUGB3r/zAF8Agjzpgn/0PulfQwNewEPyRAREnv/Dv/7/X7LCfPNCv/Q+z2VFBX/+0WSyAABAgN5AQR+AQoLeQEMDQ4PewESE3wBF896/AUGB3kBCAl7AhARewEUFRb/+y2YxgB7AQECewEDBHsBBQZ7AQcI88sJ//s9hMwPEHsBxhES//ulgcYKCwwNeAEOD/UQEXgBEvX1E3sBFBX/+6WBzwDzAvME8wbzCMh9/AHzA/MF8wfzCf/G++WA9xAVFv/7RZDQCwwNDnsBEHsBEhPxFBV7/xF9/w//+0WQxAABAgP/"
   },
   {
-   "address": 28359,
-   "length": 12,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams2",
    "bytes": "+1WCywkKewHxCwz/"
   },
   {
-   "address": 28424,
-   "length": 395,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams3",
    "bytes": "+/2O0KQQEfMPfPnM9k1v+/2O0KUNDsh8+fZNb/v9jskQ8xHzD3z79lRv+/2O0A3zEPMQ8w7NfPv2TW/7/Y7JpBAOfPrLCXsBCgsM/9AJ8wvz8Q3/+/2ZzwsMewHQDQ57AQ8Q//v9mc8LDNB7AQ8Q//vNnPRO+ggGAPull/RxfgEAAfX1AgN3AQQFBgcICXgBCvULDHkBDQ4PEMR6AvuljgACewEDBXsBAAJ7AQMFewEAAv/7TZnI+hAFCv/7TZn0UAABAgMEAQIDBAECAwQBA24B8QUGBwgJBgcICQYHCAkGB//7TZn0UAACAwQBAgMEAQIDBAEDAm4B8QUIBgkHCAYJBwgGCQcJCP/7TZnNCwwPEPMR8xJ5/w3zDtD1FXv/FfvNnAB7AQD/+02Z0PcQExT/+5WR9BAKCwwNeQEODxAReQESExQV//v9oc4E/Q8F//v9mdCjEc0TFHoAEn0B0BX/+/2Z0AB6AQQEAfMC8wN6/88F8QZ7AcsH8wnxCnz/CP/7zZzI+gICAP8="
   },
   {
-   "address": 28918,
-   "length": 323,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams4",
    "bytes": "z/ulfQABAgN5AQQFBnoBCAkKyAt8/wf/zvulfQABAgN5AQQFBnoBCAkKxwt8/wf/+/1+zwnzzQr/+/1+xgYHCAYHCAYHCAYHCAYHCAYHCAYHCAYHCAYHCAYHCAYH/8/75YD6AwYRgAGlEX77EcgRERF4//0FEXwCpBHQd/sT8xOA9woLDHoBDQ4PewEQzXoH+gIEEn8AxqQSfPkVFhUWev8VFhd5/xUWF3r/Fhd6/xYXe/8XdwT5BRR4BvkFFXkF+QQWegT5BBV6BPkDFnsD+QIVfAL5Ahb/+zWA9FCtExDzCwzEDQ4Pev8S9BB78/gGFBUU8xH/+zWA9BCtAQTzCXsACPF88vgGAAoA8wPLewACegEFBgf/yPYScsb7TYYAAQIDeQEEBQYHeQEICfIKegELDA16AQ4PEHoBERIT/8X2OnI="
   },
   {
-   "address": 29242,
-   "length": 1041,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams5",
    "bytes": "+42FAAF7AQIDBHoBBQYHF3gBCAkKCwx4AQ0ODxAReAESExQVFv/7NYDLBQYHfP8CgQDxEvMNDg/0EHYACAkLDHn/8QPxBBARfPOtFHzzrRXxfPP4BhMKE3v0+AYKEwr/+zWA9FD4CAoTfvD4CBMK9BB+8LAVfvCwFP/75YDQAPEBewHPAvEDzXoBBAXzCMYJfP8GB//7bYzNAHsBAgN7AQYHCHkBCgsMDXkBEBHGEhMUFXv/Dg97/wl7/wQFe/8By3sFFsQX//stjc4GCHsBCfEL//stjc4GB/UGB3gBCfX1CccKC3z/CHkACHsBCgv/+y2NzggGB/UGB3cBCwn19QnHCnr/CHsBCgv/+y2NzP0gBP/7LY3QBQXJgwD9BAV4/wUFe/8FjQIFBW8A0P0GBXT//QoFcv/9CwX/+y2Nzw0ODsgODg//+y2NzwECyAICAgP/+y2NzxQVFXoBAAAAegEREsgSE3z+FvMA//stjcv9CBDzqAx2+KgMxH7//QYQd//9Bgx3//0GEHj/DPX1DHj8DAz19QwM8/gCEAx4/PgCEAx/+/uFiNAAAXoBAgMEBXkBBgcICXkBCgsMDXoBDg//+8WJxgIDBAIDBAJ2AQMCBAMCBAN2AQQCAwQCAwR2AQIDBAIDBAV2AQMCBAMCBAZ2AQQCBwgJ//stjc4GB3sBCfMIBgd6AQsJxwoLe/0IBnoBCgsX8wj/+y2NzgYHewEJxwoLF3v/CAb/+y2NzgYHewEJxwoLfP8I//v9jsYBAgABAgB3AQQFAwQFA3cBBwgGBwgG//vdjsYA8wHzAPMB8wDzAf/73Y7NAfMA8wHzAP/7pY7L+AcAA37y+AcBBH7y+AcAA37y8fgHAQR+8vgHAgV8/gZ6/AZ//QZ6/Qb/+/1+zRIQERARdwES9wMQEXUBEhAReQESEBEQeQH3AxARxvcDEBEQef8QERATef8REBN6/xATev8QE3IG0A4PiAAUcgDEAAGCAAABdgDI/QUNegGjDfs9ftB7+A4PEHoBExTJFRYXe/8REsv7FYx/AwjzpAlz+wjzpAn7LY17AM8N/QQOyP0JDg9vAc4IBgd6ARcJewEGB3sBCfX1CXz/Bgd8/wl+AQYHewEJf/8GB3sBCcd2/QgGBwgGBwgGBwhyAQoLewEIewEKC/UKC/UKC/UKCxd1/goLCQoLCQoLdQEI9fUI9fUIBv/7LY3M/QUE//stjc4GB3sBCX0BBgd7AQnHCgt8/wh6/woLF3v/CAb/+y2NzggGB3oBFwl7AQYHewEJxwoLff0IewEKC3sBCP/7LY3OBgd7AQnHCgt8/wj/+zWAxAEUFRUBFHcBFQEBFBUV//s1gMQUFRUBFRQBdgEBARQVFQEV//vdjsYC8wL/"
   },
   {
-   "address": 30297,
-   "length": 932,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams6",
    "bytes": "zPZeds37zZz6BAIA/9Dy8nsB8vL/+72TzP0gFl4A0Bf1F/UX9Rf1F/UX9Rf1F/UX9Rf1F/UX9Rf1F/UX9Rf/+/2hzv0gFl4Ax/Z4dvstjcsQ8/gEDBD/+wWTzAABAgMEeAHNBQb1CAl4AQoL9Q0Oev/PB/MM//v9ocsE/Q4FBs96AQDzAfMC8wNx/QDzAfMC8wP/+/2hyxXz0BHzEvMT8xR//88N8w/IEHz/DvX1CAl6Ac4KC8cMev/QB//7vZPQAP0GAQLzpAQHdfykAwX9BgZ3/PR98vLy8gsMdwHyzgj0dQkK8vJ3AfRPDQ4PEBESdwETFBUUFRP/+5WRxgABAgPQ8wfzCPMJef4E8wXzBv/7hZbGBAUEBQR4BMgAAXsBAgP19QIDe/8AAdB5/gjzB84JCnsBC/v9oXn/Fhd9ARZ//xf7FYzMe/4J8wl5/88K8wr/+22LxA4PEBESE/XIDHr/CQoLev8FBgcIev8BAgMEev8Ad/b7zZzO+gIOAP/7zZzO+gIGAP/7dYfLDQ4Pev4HCAnQegEKCwx7/gb/+z2V0AwNDg95ARAREhP/++2NxgABAgN5AQQFBgd5AQgJCgt5AQwNDg95ARAREhN6ARQVFv/7JYjGBAV7AQgJ//tFkMsAAQIBxAID//tFkMQA9wMBAgP/+wA80PoKByB+//sAPNAgIHz/IH39+gcFIP/7jY/QAAECAgIDdwEEBQYHCAl3AQoL8vINeAEPEPX18ngBEhP19RXJFnz+DvMReQD7zZz0V/oCAgB9+8/6AgIA//tVgs/4BwIAAn3yyPgHAwED//v9jsYAAQIAAQIAAQIAAQIAAQIAAQIAAQIAAQIAAQIAAQIAAf/77ZXGAP0EAXUBAgMEBQYHCAl1AQoLDA0ODxAREnz++82c+gQCAP/77Yb0C/cDAAEICQoL9wMAAQkKAAEACAkKAAEACAkKCwBf//EE8Qf19fEEBXz/AvED8wYHiADxBAV8/wTxB/MGgADxBAV8/wLxA/MGB//7PX70TAABewECA3sBBAV7AQYH//s9fvRMCAl7AQoLewEMDf/7PX70TAABewECA3sBBgf/+6V99E8S//vthvRPDP/77Yb0Tw3/+z2VyPcKAAH0DgMEBfRP+72TDQ4ODxAREhMV/8b75YD3BRUW+z2VyPcLAAH/+z2VyAYHCHoBCQoL//tti8QN86QMhPsN86QMd/zG/QYUdwL9BhR3Acn9BhR3/v0GFP8="
   },
   {
-   "address": 31251,
-   "length": 360,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams7",
    "bytes": "+z1+xggJewEKC3sB+/1+FRb/+0WQyAQFBgUHeAEICQkJCv/7xYnGCQQCAwQCAwQCAwQFcwEJAgMEAgMEBwjL+3WHdAMAAgV5AgADBXcDAAECAwQFxIH/EBESExQVdgMQEhX/++2G9AsAAQgJCgsAAQgJCgsAAYAAAAEICQoLAAEICQoLAAEAeP4H8wYHeQDxBAV8/wR2AAJ7AQQF8QYHe/8DbwHxAvEDdwAGB3kA8QQF//vthvRPD/IQe/8O//v1kMcA8wTzB37+AvMG8wjJff4DegAB8wX/+82cyPoFAgD7dX9+AggJCnoBCwwNegEODxB6ARESE3oBFBUWegEX+1WCBAV6AdAGBwj/+/WQyAzzD//79ZDOCvELfP8J//v1kMsNDnv/Cgt8/wn/+/WQxhARewESE//77YbE9xAAAf/7rZr0TwABAgN5AQQFBgd5AQTyCAd5AQTy8gd5AQQFBgd5AQkKCwz/"
   },
   {
-   "address": 31632,
-   "length": 247,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams8",
    "bytes": "++WW0AB9AQID8wXzB/MJ8wvPfvsBewEE8wbzCPMK8wz/+92OywP/+y2Y0ArxC/EMegHIDQ4P//vllsj4BxYXFv/75ZbJDQ4PegEQERJ6ARAREnoBExQV//v9occWFxYXegEWFxYXFhd4ARYXxvv1kBITd/8SfQET//v9occWF/MWegIWFxZ7ARYXFhd+/RYXewEXxvv1kBJ7ARN3/hN9ARJ6AhP/+/2hxxYXFnsBFhd+AhYXFhd7/xd8/RYXewEXFhfG+/WQegESE3cBE38CExIT//utmMgAAXsBAgN5AQQFBgd4AQgJCgsMeAENDg8Q8xITeAAR/w=="
   },
   {
-   "address": 31879,
-   "length": 286,
-   "what": "ukazatele na prvky místností",
+   "key": "roomPieces",
    "bytes": "L3HSbVRx9nC+bGtuwW03blFu1myibM5x7HERcjlyYHL8cw1yz3cBczVyXGy0cg5xJm2PbSZxM3Sobc9ymm6Wbg1zKnNFc01zdXOBc41zpnN1dGVskHSgdKx02nTDdStuU3TLdet1C3Ybdi52Q3ZdduJtbnaYdqV2sHbPdux2FXdSd2V0aXesd+F393cGeCx4N3hoeKl4u3jgeAd5VXlpeXl5iXmQeZd5nnn9edh5E3olejZ6mnJ2esV60Xrreh57Jnsxez97SntTe5B7TnhDeLF7t3sSbth3x3vRe+h7CXw1fGN8inB4b7tvxG/rbxJwMXBhbTpwUHBZcGpwXG9sb7p5y3nbbVl2ZnYIbxdvJG8yb0Nvx26NbnRufGyMwA=="
   },
   {
-   "address": 32165,
-   "length": 344,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams9",
    "bytes": "CAQGAwMhEBAAEAgIhMTG5ggImJhZW2trAGDAgIAOGDAYDAYHAwEA+GJzMzO729ttZnY2NjY2NrYgYGDH3LCgDx4HAwAAAAAALTXV5XY6HA+2tm1t3dra+HjggIAAAAAAAw8eHR0vf3/w+/v3////HwCAcPze/nV7bg88OzoXFwv8/x3m+319+f///m7s3PjAOGR+/Ld/WT4ABAICHWmpKQAAAABwWBYEAAYaKGggBxqwrKqLgkB4VipqIAAGGipoVVVFgPCsqqooAQEBAQMDDYqAgICAQGCQAA4fEAA4fnw4fISAnL6OgkAAPH74wIA8gJy+n4OBgJx+fvjAgIAAAb6+g4GBgIDAee/vr+/v7XL5vr++tre3dv/39zf3cbZ259//+Nvb29/+//9/s62t8X++/v7+/+88//v7+tom/332/x3tHf0d//j3397d3933/X198////T4="
   },
   {
-   "address": 32557,
-   "length": 40,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams10",
    "bytes": "klR3//////9KUtr//////yim3f//////AAAAbO7sABAQUPDWn5MREA=="
   },
   {
-   "address": 32613,
-   "length": 2736,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams11",
    "bytes": "OBwsNDgcLDTVqQEBAQAAAAAAAH9/fwAAqqVVUiqqSVWSVFVVpapVVQACBQUVFFVSAABAQFBIUFQAAACAwIAAAD58QAMPHhwQvJ6CYHBwOAgBDBEVFQpGRjzbJCQk2zzbgDCIqKhQYmJgQ3EhODQZF9tmPIH/PMO9BsSOiBw0mOgPDxwbHQ4PB//nPNuZWpnn8PA42Lhw8OADAgIBAQMDANvb2729w73DwEBAgIDAwAAAAAMHBAYfP/88w/////+9AADA4CBg+Px/czcGAAcDAIAAAQAMgIACEIEMAAUgEQQBAQEDBwcHHwACRAQkChCwgBmgJGEgaqEAAAADBx1v+AADDv+95kbEO/+9/9jwYGEyoGnh5cMTT6WgElgYGZyOAAgBgAAEAKIFBUgaGJg5cUwFloenw8jy3P+9/xsPBoYAwHDvvWdiIwAAAMDguPYfARgEBIYEFQUSQCogJFEIDYCAgEDgoOC4AQAAADABAUAIgTQCqAWIIAgQhBEAJABFAQEBAAICAgGAgICAwMBAgEBAYWA5Pg4DAoIGhhx8cMAAAAAAHn+HAQABAQEBgcHhAICAgICBg4cAAAAAeP7hgPF5PT0eDg4Gj568fPjw8OAAAAAEBAQEAAAAAABgYGRkAAAAAACCkpIfAAQEBAQAAG9kZGBgYGBg/5KSggAAAABgYGBgYGBgYPiP+I/4j/iPB4vduHDo3Y7/iIiI/4iIiAEDBQUENjrdSUstpbS2ut1CZCQ21tqdVUBgIDLW2p1Vv35/f/DADz79fv8OA6D8+k8/f/q/f37//f51+vX6/f7f////vn9+cO167f79/h8CQI8//n//eu/w+P3+/Xb5/n9+//f/f/5//frddv3+/f4AAAEHN3z75wd/+Mc///d7zz/9/ZDgwAH+gIaeOnZuXAMDDxYdGzd3379/+NjgQAADAw8WDg49e7y8fPjo4PDgLzpscHBgQEC39+/dXLy0sAECAgMDAwICcNDAgAAAAABfZ3s9Pj4+PtKkWrR4dHh0HR0bGxcHD5+4sNjQ6ODQ6b29fn7/59s8/s7sYADgwAABAAUFAC8Av/4A//8A/wD/gACgUADUAOoAAAANN2h3jAAAAABgmGRcc77It3hHOA/jXOsW5JjgAAIDAAEGHBJzjS/+n88EbDh5DQcHAAEBAeDAIGDA4GDA0fR/+fESNB1AwACAYHhIDgcDBAYHAwcGHrBg4ACAAIAAAAAHHz9/fwcff///////8P////////8Aj3///////3/+/v39/f39AAEBAwcPHz////////j1+////////////////+/fv3/7+/v7+/39/T8He39/D/f/7/////////3+/v39/f39/f3+/v///////v/+/vn38w39ffr6+vL27v/////+/v3zAP////8/AAD+/////OAAAN1cGDhwAAAAf3+/v9/vMz3////////++ffv39+/f///Pz8fHw8HAwHAwODg8Pj+////////fwcBPj8/Px8fHx8H/////v///x/v////////AAAAAACAwHB/Pw8HAQAAAH8/HwcBAAAAwODg8PDw+Hh4eNiMgAAAAAcHBwcHCxsb/v7///////4fHw8PDw8PD/7+/v7+/v7+Dw8PDwcHBwf+/v7+/v7+/gAAAAACBgwMAAAAAAAICA8MDA4ODgYGxhgYGDBwYWPjAEDA4MCAhg4HAAAAAAABB/T0kA4PMPHj58bMzAzscDwMGDhgYcOHjg4GBAQAAAAABg4MHBgYMAAHGzhwYOHDwwzI8H+fwoQOR0ZGBgQEAAAOHBwcGBgYCAAAAAAMHh4OAAAAADB4eHACAgICAgMLB4CAgICAAKDADnJ8ffn9+/HA3I52e3s9vQEBHXz//vDH5Ys7c3bhLo+9nR0NzerqbAAAAB8/f3/w3Js3N66sqVJPtzd3x7N7u2igsLCwsGBgAAAAfB/n+32Hv79+fnlnXBXNPUyyt7c32+nt9XV0OjpAQIAAAAAAADh+//+AD/frfhwDTTLt3RsD27u9Ph6fjze3m9rKymRjGgwEBAQAAAAIFjc3d3fOOBsbGxsNDQYBx8fHxoaCQ+JgYEDAgIAAAAANDQMDGzs70LAAMGhwtssBBgoPDwYBAe/q8H2+HZ3uAGDQ8GDGHb8DAxwvPz89H6/X93enx8fnvmx4k8fP298ABx8VHx8PAR/P9/v93v7372+v79/fH7yvXGOfP31334A4/OS8/Pjgfv/f+/9+f3893uf7/P7/37u7OHx8fHx9PvnHP3/++/8A+Pzs/Pz4+D8fBwMAAAAA5/r+/PgAJX949/b42FCt/88///8+AADA4ODAgAAAAAAAAIDAYODgwAAcPj4/f39zPn9/X29vj4cJG5ubu729ffCAvn9/f2d37+fHx4eHAwOHh8fHz8/u7n1+fn5/f///c/n5+Xh4eHgDAwMBAQEBAe3t9fXz+/v7fHx8fHx8fHz7/f39/v5+f////v7+/v5+fHz4+Pj48PB/fz8/Pz8fH329vd3d3d3t8PDw8PDg5u4Pb++3uzIN3evr6+vrc63e7+/T29nAWL/bWrfv/////2zlm/3/////AAIHDxc5Oz8QMKgo8Kz0+gAAAQcHCR9zeXd/nr//22fq/XSq9f7t/wCAgEDwUNBKrl/7P////////vse/////5P+z3r/////btv+z/////8AAAAAABg8GAAAAAAAEDgQPE5eXjwYfgC/v7+/X19fL/79/v36/PrUAAAA/H8DAA8AAAAb/vff/QAABf/f/f+GAAD+v/3v/4EAAD/6v/v/2AJ+9v7a/toCABgYGDw4PHoAAAAAAAEBAXx6/fr9/v3+AAAAAACAAIADAwMHBwcPD/3+//7//v/+QIBAoECgUKAPHx8fAP/////+/foA////UKhQqAD1+vVAfm9/W39YQAB3/V/93/gAAPB//b/3HQAA/Kf/+7/wAAAH/d9973sAAPzAP/7AAAAABN1tbR5/DwDge7a2eM6y9zdPfg01ZQC2jvh2t7hgAAAAAGD43u/3AwEBAQEBgcHAgICAgICBgwAAAAYfe/fv+31+Pz8fBwHh8fF5uc3Q7oePj56ds4u3375+/Pz44IABAQMDBwcPD4CAwMDg4PDw/4BAQCAgEBDfHz8/f3////v4/Pz+/v///wECAgQECAgJCQUFAgINDf///////39//////////v6QkKCgQECwsB4ePz9/f///v79fX6+v19f9/fr69fXr63h4/Pz+/v//CAgEBAICAQEQECAgQECAgAAAAA4fHx8PAwcHBweDg8HA4ODg4MHBgwAAAHD4+PjwBwEAAAB4/v/Axx8/P39/fwPj+Pz8/v7+4IAAAAAef////ngAAAABB39/fz8/H8fA/v7+/Pz44wP/fx4AAACA4A8fHx8OAAAAwYODBwcHBwODwcHg4ODgwPD4+PhwAAAAMHg4HBwODgYHAwMBAQEAAACAgMDAwODgAx8+f29///7A8Nz2/f/4AODgcHBwcHBwvPjg4MDAgIBw4ODg4ODg4AEBAQQfTD/twMDAwFSYyv4M6GJGELq708mZszsMYSmNDkRiB3UYls4ORGAEdBCQwMCQsCCAAAAAyZmzOwxxQAAM6GJGELAAAMmZsDgAAAAA"
   },
   {
-   "address": 35693,
-   "length": 1152,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams12",
    "bytes": "AAMKBx8+d+8AAQcDDi1+/9/r9zrd7+9enfd77bbbaveAwEBg4MCAAAMPHj0dPn+/7/d6vd/eO/299vu9arfb73zweLDggIAA///5d3r9vn/ep9vf7/rwgP50+UYNHj0+fX59fn1+fX4ICBQaPDp9fgAAAAABAh/vAAAHP/9/n/4A/n2+9u8f/wDy7f/+v8P9AIBQqtXq1aoAAAAAAIBQquHweDweD4fDAAAAAAAAOP4AQk5cblp+AgAAAAAAADj/DB9/fyYOBwHf+9vb3N876P1/Zlrb2/9t+zvb2xvbPOdw+My0jLjM+BIeNn5afip6fh56bjY+em7AwMDAwMDAwAMGDRcqPXrWQKDQKMQolu0BAQIFBgsNE2tu9d6ybVf6UvWlWsU2ckyAAECgIFCgSB0WKzpVfar1VbXPuWpvpbXqrXKt0rRFrLBIlFSiqhWiAQIBBgkNEg3qu+WbdNda3VrWPcl6zbSqmmiUItyiKVRoknWKJFVSjIBAIECQoEigNxonGhsWDQGu89apatTq0u0SpUqV0k2ys8g10i3KWo01yiSTVapVgFRIpFhAKJAAAA8ODw8LDgsA6JjoqNioWJePl4+Xj5ePAD8Af1pWVn8A/wD/td7d/wD8AP621lr+/wDf0d3B/wAA/////////wAOPyd7f39/AP/Pv/z/73cAQLi88n76dj5ff39uPgMA9v/3e//v3AB+/O7u3PzgACwsLCwsLCwsf1prbX8APwD/u3ut/wD/AP5qalr+APwALCwA38MsLCyXj5eP129/H5ePl4+Xj8//l4+Xj5eOzvgAH39P14+XjwD/z4+Xj5ePAPjOjpePl48+X39/bj4AAD/4wIAAHH8P+/MDAwMBwf2AoLi/v4eAwPweAwCA+Ph8AQAAAAAPf/H9BQEBAYHL+8DA0Njcn4eDHw8CAAAAgODgAAAAAAAf/3sLAwMX9/cHgaCgsDwfDwf8fwwAAAAAwPCAAAAABx9/BwcHF3f74wMBAEBgfr+ngPB8PAgAgPx8+AAAAB8PAAABAQ39+YACB4CgsL/fw8BQDAAAePjQAAAHDhwceHBAQFxfz8HAwGAgAIDAwOBwEABj68ra2lpNbWw2tGPalra1qqXRRlKl5ZetjextXVvb2alaW2psWVxtJGJ0StGqLaUMrjRXVmZOFRwYOBgcGBgYGDRwMDA4MDAODBwMDA4MDCB44Ph0PDoeBCQsLbW1upoImpK1ZW3t7QpaqzNZaW1t3d3dza21Vlba2trVtbO3t9bW1tXTt7d3VtbX29u7u7u3t3Z2bm5ubndu7u7u7e3tGCw8GCAUKBQAAAAADBIPACgUKBQoAP8AAAAAADBI8AAsLCwsLCwsLCwsLCwsGBgYuLCwoMCAAABeXl5eXl5eXr68vLy8vLi4Z89nAAcGAwP///8A/38/P////wD/////6tXqAKBAgAABAQEDAwYGDp+fn58/Pz8//v39/f7///9/v4+zHOf5/v7//v//P89zgACAQIBAoNAMDBwYGDg4OH9/f39/////"
   },
   {
-   "address": 36853,
-   "length": 56,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams13",
    "bytes": "nOf5/v/////gMMhzH8ej0Dg4ODg4GBgc/////39/Pz+o1KjUqFCoUAwMDgYHAwAAPx8PAAGB4T8="
   },
   {
-   "address": 36917,
-   "length": 840,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams14",
    "bytes": "/v/+/fr1qlCgUKBAoEAAAAAAAQYPHnlnHl3r9y/ePnhze73ON8P8/gCAwOA43u8zAEp1imvrVHcAI8l3WV2LdgA3VNesR7yVAFyjlLVLqd9VTvVdKmo3Ba3kqp2tVrFWKeS6qpSqVrAAAwcHAwEAAAD+/P78+lQK///////////+/v7+/v7+/v7+/v7+/v7Aql8vFxcXFxeq1OjQ6NDo0AAAAAAFBQUFFxcXLf/////o0OhU/v3+/QAAAACgQKBA+v36/fp9enx6fHp8enz6/PX6/fp8enx6dHp8+vx4fBj69Hh0eHT48Pj0eHBocGAwfHp8Ojw4PDhocGBwIDAgEDw4EBgQAAAAYMDg0ODQ4PABAwcHBw8OHuDw4PDo8Oj0AAgAGDQ4PHg8Ozp3dvfu7/p8en26Pbo1/P78fn1+fXo+/+17Wf/q/B7733yv+u/FUDgwGBAYAABnhEJCAgAAAFWqVapVAP8AVapVqlUA/wBVqlWqVQD/AFSqVapVAP8Af358fPj4+Pjw8PDw8PB4eHh4ODg4MHDg/n4+Ph8fHx8PDw8PDw8eHh4eHBwcDA4H/4C/oaKkqLD/AP8IECFChP8A/0KECBAh/wH9FSVFhQ2hoqSosKGipAgQIUKECBAhQoQIECFChAgVJUWFDRUlRaiwoaKkqL+AQoQIECFC/wAQIUKECBD/AIUNFSVFhf0BAAIFDzcXL1lYopln/////3iHac/+///8AACAQMCg8NA2V1u/X187Tce6x9fn789vH+8eXz+/vbJgUNDgsMDAgBIAAAIBAA4Ajw8fHx9goFDIwMDh5TAmUAAA4MDg0BBwBhgAAAAAOHy9XT1C////f+rQ4Bj8/fn4cGDgwMDAOPx+f39/Pz8fHz87nd7u7q7W8bN37+/v69f8/Pj48PDgwA8PBwE/flZW5vbuhn7+rqzP3++D/f7qasCAAID8/urqpZSllKWUhP9VqVWpVakB/6qUqoD/qqq2qpWqlaqVgP+lKaUppSkh/wD/hLW1tbW1AP8B/f35+/oAlLY2Y2NjAAD/wF9fT28vAP8hra2tra21tbW1tbWE//r6+vr6+gL+/7+/vr68/wCvr6+vr6+gP62tra2trSH/"
   },
   {
-   "address": 37821,
-   "length": 400,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams15",
    "bytes": "AAAAHxcYGxoAAAD//wD/AAAAAPjoGNhYGhoaGhoaGhpYWFhYWFhYWBobGBcfAAAAAP8A//8AAABY2Bjo+AAAAP+Tbf//////+ODAgIAAAAAfBwMBAQAAAP/zgoAAAAGe/38fBwMDEw8AAgAAMAYAAAACAAAYAAAMAiAAAQAAABgAEABAAQAYAEAABAAAwAEAgAAAAAwAgHAAHAMAABhnAAMAABxgAAAAhAAAAAPgHgD+/v7+/v7+/gD+/v7+/v4ABwgLFxcXLi7/AL19e3v7+/8Atbrc2t3e4BBQqMioQCQAP39/fwBdXQD/////AO/vAP////8A9+YA1Or0qgAyuru7u7u7AP//7+/v7+8A///35/fn9QD//1SZVJlVAPr1//8Au7tdXV3//wDv7/f39///APbn9u/u+tUAmVS6MqpdXQB/f38/APf3AP////8Az+oA/////wAwqgDq9OpUAC4uFxcXCwgH+/t9fX29AP+a3bq0OpUA/2RQ6Mig0BDgx7/93/v/v+0d77/1f9733Q=="
   },
   {
-   "address": 38229,
-   "length": 352,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams16",
    "bytes": "AMC/733v/90AAABw73vf/QAAAACAsO67AAABAQMDBgf23/q/9d//9YAAgMCgwKDQDwsfHz43f1d/33f97/3vu2jQaNRq1KpVAAA9fn7///sAfP7+//75/wAcfv9/H+//ADj8fP7+9vg3Bzd7P1UKAP//+/2oVIAA//z//75VKgC8eny+nCoUAAYWAQEAAAAAMPl6tcgwEDAAAAAAAAEe/wAAAAAB59j3AAAAAAcOHT8AAAd/+wdJth/z7SX//z+P+JN/P//////H+P///8+XHu1/uZbf31+/t/+eb/n78vhH//9//9+vey83GgUAAAAA//n//78AAADg/9Q//38AAAP9vv/xgAAALx8un85bDAhbbhXDeITAQPmjV6cDAAAA++r09/77DAZ/gADAMIDAIAAvd39/fDs6ALx6/v421l56e3xfP3l/N17ePPr+/u6cAAAAAABY/y0AAAAAAO/sPw=="
   },
   {
-   "address": 38589,
-   "length": 1112,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams17",
    "bytes": "4UAAAAAAAAAAAAAgGAwWMgA//mf/z355APf/dt//3fv//n3v9v+53gAAAAAIVqmpAAAAADRolJTAIDAIFgwCAAAAOHp1+v36AwQMEKgwEEB0Az6PfId+h6DAEOAQ4BDgfAdgcHY5UEAgwCBQoNCgAGBAYEAgYBAgIDAgMAAwQGAwIDAQCBhgQEBgQABwIBgIAQYIEiIiQkL/ABAQEBAQEADAIJCIiISEQkJCQkJCQkIQEBAQEBAQEISEhISEhISEQkJCQgB//+8QEBAQAH//74SEhIQAfP76GBha29vbw8PDw9vb21oYGPz4wMENeP7+bwOLT//x8WD///fj///j8///////vx4O/vj4+PDj6/Nkb+PoycicvjgSc3fm4O9P4mBuL28uJmTjdnYmZGREV05sbOXl8XNzvv+Pgzs5eHwhP///8/2sDv///39/Pw9/GQErfz4+no/Hgzt7c/MHLyZ+Pg6n9kcPf/9/f387MYMAAAAAQECAwAEAAwMFBwMPoKDg0HDosFgbHx4PPzs8P/DouNT4jPTaV3t/Wtu97/+qvKr1dt0q+2+8f1s8FwoB1dql2q3SrFAAoMCgwKDAoAEHHz8/f38/0Oj0+vT69esAAGj0+vz69AABAQEAAAALAMDA4OCgSH0AMDAwcGAQbAAAAA8/fn//AAAA8A6/44H+/3t9ej49HgAAwf9+AECAAAAAAAAPPjcAAAAP//+f/x8PD4/3////QIBAoECgQKAACA8PDwYAAU+3O3t7/P//9/f9+/Vzhdv////+//79+kCgQIBAgAAABQ0PCw4UHCj+8MAAAAAAABWqFQADAQAA1KhAEOCg0Ng4cHBwsHDwYH4fBwEAAAAAAACA4OCwsDj/x4iAgMyDgP8AHiAAMMAA/0ADAAAHeAD/AADABwAcA/9gAACQDwCAgOOMgICHoMAeAQAAPMAAOAGOAAEAgHAAwAAAAfAMAOAABiHAAAAeAH9/vsH39+scAB13XXdfd30A2Piw4GDAgFdsOEAwQHhofFx2Lno/d10AGx8NBwYDAQC47rru+u6+6jYcAgwCHhY+Om50XvzuugD+/gAPDwAAAAD+HsDAAAAAECJEiBIkQAAAAAA8QoGZhUU5AQH9qQHBYTEZDQUBAQEBAQEBAQEAAAAAAAD/qgABAQEAAg0zx4CAgADA8Pz/AFVJUUFBf38AipCKkIL06kFJVUlRf38AgKqQooDq1AAfDS8TFmCAgHjQ9KjoBgEBgICAgICAgIBRKRUJJREBAYCIjaGWtIB/ASG1TZFZAf4QGBAYEBgQGAAAAQYYIUP/ADzPP/////8AAIDg+Pz+/wAkUlpCPAAABwYGBgYGBgb/AP////////8A////////4GBgYGBgYGAGBgYGBgYGBsDg/8Dg/8DgAwf/Awf/AwdgYGBgYGBgYP/////n08PnBgYGBgYGBgf/wOD///8A//8DB////wD/YGBgYGBgYOA="
   },
   {
-   "address": 47410,
-   "length": 1,
-   "what": "Wally je na kazetě zrcadlově",
+   "key": "wallyMirrored",
    "bytes": "AQ=="
   },
   {
-   "address": 49292,
-   "length": 9,
-   "what": "proudy prvků a znaky, které tisknou",
+   "key": "roomStreams18",
    "bytes": "zvsAPPoDDSD/"
   },
   {
-   "address": 51575,
-   "length": 1276,
-   "what": "seznamy 31 místností",
+   "key": "roomLists",
    "bytes": "AA8FBQ0BCgwEEwwDDw0GGwYJHQAKAAALAAAQBgk4DQYcFQBGCgBXEAArDQAqEgAq/wAACwAPABoABx4ACB4FCB4KCAUJAg8JFBkJEQAAEBUNNxAARhUAV/4HAQQHZgUOZ/8ADwUAAAsfAAwCDg8KDg8PDg8XBhgCDRr/AA8AAAALBQsWDg0GEQkRFQwXGgAHHgAIHgUIHgoIGwUKGwsZAAAQFABGDAAqDgArDwAqEQArCgAqCQArBw0p/xoAKhoGKhoIKgAPBQMGHBAJHR8ADBsANhQNaRoOaAIJagAAKgEAKwUARgwAKg4AKxAAKhEAKhMARhsCawUNKf4dZBoAjv8ADwUAASAAAyEABSAAByEACSAACyEADSAaASAaAyEaBSAaByEaCSAaCyEaDSAAACIDDiMFASQVASQFDiUVDiUGAiYWAiYGBSYWBSYGCCYWCCYGCyYWCyYMAyf/AABsCQZtFAFtAA86CAFuFAduBwZvEQJwAgJlDQRlGgNlCgw8/wQNAQAPBQsALQAALgABGwAFGwAJGwANMBoABx4ACB4FCB4KCBsFChYNKQYNE/4cAQALFf8AADQaADQAAjUZAjUABDQaBDQABjUZBjUACDQaCDQACjUZCjUADDQaDDQADjUZDjUGADEXADIGBDEXBDIGCDEXCDIGDDEXDDL/////AAA0GgA0AAI1GQI1AAQ0GgQ0AAY1GQY1AAg0Ggg0AAo1GQo1AAw0Ggw0AA41GQ41BgAxFwAyBgQxFwQyBggxFwgyBgwxFwwyBg4zCQ4zDA4zDw4zEg4zFQ4zGA4z/wAAOQAPOgAGOwMLQAkMPAkCPw0KPRIFPgMCQQQGQQIEQQUEQRgDQRsDQRYFQRkFQf8cACocBSoADwUQDkMDDg8aAAceAAgeBQgeCggZDS8DAwoPDQH/AA8FAAALGgAHHgAIHgUIHgoIEwBGBwkCBQ0vGA5EEQlCAAAQHA1HGwUK/wAPSwAACwAAEAcJOBUJOAsNLw0JSRwASg0OSBQARggAKgoAKwwAKg8AK/4IChcLcv4XAQ8MhP8AD0sHDEwSDg8RAFkEAI0HAEYBDYoMACoOACv/AA9NDAtOEwxPGQxQBQ5RCg5REg5SHw5SGA5TDglk/wAACAAFCAAKCAUFRQkBRQ8DRRcBRRkHRQAPVAQKVgsKVv8GAFoCAFkKBlgSABISAhL//wAPeAMJeQkGOAkMeg4AfB8AfRIHfhUIfxAKexELdRENdv8AD1sBDlMKDlISDlMdDlIXC04GDE8OD1z/AABdBABdBwBdCgBdEQBdFABdGABdHABdAA9jAQpiAgpiBgZiCghiDAhiHQdiFQZeHg5hEQ5hCQ5hGg5gDQ5gBA5gEw1fCw1fBg1f/wEASgYNLwYEcw0ORBEFdQAPBREHdhEJdRELdhENdRcIdxAAdP8AD4AAAEYADAQEDQYJDQEWAUUSB0UaBUUWDIIWDYEZDYH+EAEQDYP/AAsgCgsgAA0hCg0hCgKFDQOGEAOHEwKIFgKGGAOJEgl5AA86Bg6LGAyM/wAPAAAARgcJcQkNAQwJag8LFhQAShcMBB0LGR0ACgYAVxgAVwwAKg4AKxEAKv8ADwAQCTgRCIIYDSkEACwLBxwNAEYdAAoADSgGDSgMDSgSDSgUACoWACsYACobDQH/AA8AAwsWCw0BCwZeEAkNHgBKBACNFg0p/w=="
   },
   {
-   "address": 53616,
-   "length": 31,
-   "what": "barva místnosti",
+   "key": "roomColours",
    "bytes": "RkdHRkZGRkZFRUVFRUZGRkZHTkZGR0ZORkZGRkZGRw=="
   },
   {
-   "address": 58662,
-   "length": 60,
-   "what": "20 předmětů: bod, řádek, místnost",
+   "key": "objectPlaces",
    "bytes": "UGgyeGgyEGgy0GgASGgDMGgGOGAygEAHmGgBcGgWyGiQoGgyiGAMOGAyYCgUSGgZeEANgGgRsGgbgGgT"
   },
   {
-   "address": 59034,
-   "length": 62,
-   "what": "rutiny místností po Wallym",
+   "key": "roomRoutinesAfter",
    "bytes": "kdGW0ZbRltGX0cDRyNGW0ZbRltGW0ZbRltHR0ZbRltGW0ZbRltGW0dbR39GW0ZbRltH00ZbR/dGW0S7SltE="
   },
   {
-   "address": 59096,
-   "length": 62,
-   "what": "rutiny místností před Wallym",
+   "key": "roomRoutinesBefore",
    "bytes": "A9BCz3nPf8+Cz8nPys/Dz83P0c/Rz9HP4M/yz/jP/s8G0EbQqNC2z2/Qf9Ce0LfQ1dDu0PPQOdE/0WTRZ9E="
   }
  ]

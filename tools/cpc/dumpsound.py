@@ -21,7 +21,7 @@ dialogu SOUNDS) – úseky paměti jako ostatní soubory hry:
 Zvuky hry (`$30D7`, `$61AB`) data nemají – jsou to zápisy z kódu; worker
 má znělku v `game.json` (čte ji hlavní smyčka).
 """
-import argparse, os, sys
+import argparse, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -52,13 +52,20 @@ def main():
             a += 2
         ends.append(a + 1)
     assert ends[0] == min(voices) and ends[-1] == END, [hex(e) for e in ends]
-    S.data_file(os.path.join(args.dir, 'sound.json'),
-                'zvuk: pamet prehravace $01F4, periody not, znelka a hudba titulky (tools/cpc/dumpsound.py)',
-                [(PLAYER[0], PLAYER[1], 'paměť přehrávače $01F4: ukazatele hlasů, kroky, počitadla doznívání, hlasitosti'),
-                 (PERIODS[0], PERIODS[1], 'periody not od $17'),
-                 (JINGLE, voices[0], 'znělka vyřešené části $61F5: 7 not'),
-                 (min(voices), END, 'hudba titulky: tři hlasy')],
-                {'tune': {'voices': voices, 'jingle': JINGLE, 'periods': PERIODS[0]}})
+    # hlasy z operandů originálu jsou konstanty přehrávače aplikace
+    text = open(os.path.join(S.L.ROOT, 'app', 'cpc', 'titleTune.js')).read()
+    for name, want in (('TITLE_VOICES', voices), ('JINGLE_VOICES', [JINGLE] * 3)):
+        got = re.search(r'TitleTune\.%s = \[([^\]]*)\];' % name, text)
+        if not got or [int(v, 16) for v in got.group(1).split(',')] != want:
+            raise SystemExit('TitleTune.%s nejsou hlasy z operandů originálu: %s'
+                             % (name, ', '.join('0x%04X' % v for v in want)))
+    parts = [(PLAYER[0], PLAYER[1], 'playerMemory'),       # paměť přehrávače $01F4: ukazatele hlasů, kroky, počitadla doznívání, hlasitosti
+             (PERIODS[0], PERIODS[1], 'notePeriods'),      # periody not od $17
+             (JINGLE, voices[0], 'jingleNotes'),           # znělka vyřešené části $61F5: 7 not
+             (min(voices), END, 'tuneVoices')]             # hudba titulky: tři hlasy
+    # úseky klade do paměti přehrávač titulky (`TitleTune.MEMORY`) i worker hry (`RoomRenderer.MEMORY`)
+    S.MEMORY.check([(key, start) for start, _, key in parts])
+    S.data_file(os.path.join(args.dir, 'sound.json'), parts, table=S.TUNE_MEMORY)
     for voice in voices:
         a, steps, notes = voice, 0, 0
         while M[a] != 0xFF:

@@ -34,14 +34,19 @@ import simlib as S                                                # noqa: E402
 L = S.L
 AREA = (0x7106, 0xA000)         # ukazatele sad a proudy spritů
 WHOLE = [
-    (0x5D10, 0x5E90, 'adresy 192 řádků obrazu'),
-    (0x6199, 0x61A9, 'masky 16 per režimu 0'),
-    (0x7106, 0x7110, 'sada panelu: ukazatele 5 spritů'),
-    (0x7172, 0x719A, 'sada předmětů: 20 ukazatelů'),
-    (0x934B, 0x9373, 'sada Wallyho: 20 ukazatelů'),
+    (0x5D10, 0x5E90, 'screenRows'),         # adresy 192 řádků obrazu
+    (0x6199, 0x61A9, 'penMasks'),           # masky 16 per režimu 0
+    (0x7106, 0x7110, 'panelSpriteSet'),     # sada panelu: ukazatele 5 spritů
+    (0x7172, 0x719A, 'objectSpriteSet'),    # sada předmětů: 20 ukazatelů
+    (0x934B, 0x9373, 'wallySpriteSet'),     # sada Wallyho: 20 ukazatelů
 ]
-OPERANDS = (0x04E8, 0x04E9, 0x617C, 0x617D, 0x5E9B, 0x5E9C, 0x6256, 0x6308, 0x62DD, 0x62DE,
-            0x6483, 0x58A4, 0x58A6, 0x6E41, 0x6E42, 0x5EED, 0x5FEC, 0x5FF3)
+# stav v operandech instrukcí (`app/cpc/roomRenderer.js`, hlavička)
+OPERANDS = [('charRoutineLow', 0x04E8), ('charRoutineHigh', 0x04E9), ('charsetLow', 0x617C), ('charsetHigh', 0x617D),
+            ('streamPrinterLow', 0x5E9B), ('streamPrinterHigh', 0x5E9C), ('spriteLines1', 0x6256),
+            ('spriteLines2', 0x6308), ('saveRoutineLow', 0x62DD), ('saveRoutineHigh', 0x62DE),
+            ('spriteLines3', 0x6483), ('swappedSprites', 0x58A4), ('swappedLines', 0x58A6),
+            ('dirtyColumnLow', 0x6E41), ('dirtyColumnHigh', 0x6E42), ('clearedLines', 0x5EED),
+            ('blockEndE', 0x5FEC), ('blockEndD', 0x5FF3)]
 SETS = {'panel': (0x7106, 5), 'objects': (0x7172, 20), 'wally': (0x934B, 20)}
 
 
@@ -67,7 +72,7 @@ def parts():
             if not any(lo <= p < hi for lo, hi in segments):
                 raise SystemExit('sprite %d sady %s ($%04X) záznamy nečetly' % (k, name, p))
     for lo, hi in segments:
-        out.append((lo, hi, 'proudy spritů'))
+        out.append((lo, hi, 'spriteStreams'))           # proudy spritů
     return out
 
 
@@ -75,14 +80,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--dir', default=L.DATA)
     args = ap.parse_args()
-    M = L.memory_image()
-    S.data_file(os.path.join(args.dir, 'sprites.json'),
-                'Three Weeks in Paradise (CPC): sprity – předměty, Wally, panel, tabulka řádků '
-                '(tools/cpc/dumpsprites.py)',
-                parts(),
-                {'sets': {name: {'table': table, 'count': count} for name, (table, count) in SETS.items()},
-                 'mirrored': {'address': 0x2E79, 'value': M[0x2E79]},
-                 'operands': [[a, M[a]] for a in OPERANDS]})
+    S.data_file(os.path.join(args.dir, 'sprites.json'), parts(), {'operands': S.values(OPERANDS)})
 
 
 if __name__ == '__main__':

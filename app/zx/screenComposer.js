@@ -65,18 +65,32 @@ export class ScreenComposer {
 
   /**
    * Fills a memory out of a data file: its segments, then the state the
-   * original keeps in the operands of its instructions.
+   * original keeps in the operands of its instructions. The data name
+   * both by keys; where a key lies is in `ScreenComposer.MEMORY`.
    * @param {Uint8Array} memory - 64 KB.
    * @param {Object} data - A data file with `segments` and `operands`.
    */
   static load(memory, data) {
     data.segments.forEach((segment) => {
-      memory.set(ScreenComposer.base64(segment.bytes), segment.address);
+      memory.set(ScreenComposer.base64(segment.bytes), ScreenComposer.address(segment.key));
     });
-    (data.operands || []).forEach((pair) => {
-      memory[pair[0]] = pair[1];
+    (data.operands || []).forEach((item) => {
+      memory[ScreenComposer.address(item.key)] = item.value;
     });
   } // load
+
+  /**
+   * Where a key of the data lies in the original's memory.
+   * @param {string} key
+   * @returns {number}
+   */
+  static address(key) {
+    var address = ScreenComposer.MEMORY[key];
+    if (address === undefined) {
+      throw new Error('ScreenComposer: no place in the memory for the key '+key);
+    }
+    return address;
+  } // address
 
   /**
    * Bytes out of base64.
@@ -499,5 +513,35 @@ ScreenComposer.FONT = 0xE15D;
 ScreenComposer.SET_F2 = 0x8335;
 /** ★ `LD HL,$D23C` at `$6C0A`: the table of words of `$6C03` */
 ScreenComposer.WORDS = 0xD23C;
+
+/**
+ * Where the keys of data/zx/screen.json lie in the original's memory. The
+ * data carry keys only; tools/dumpscreen.py holds every key against this
+ * table (svision/tools/retro/datakeys.py).
+ */
+ScreenComposer.MEMORY = {
+  // data/zx/screen.json (tools/dumpscreen.py)
+  specialKeys: 0x67CA,
+  screenData1: 0x68C8,
+  screenData2: 0x69D8,
+  charRoutineLow: 0x6C01,
+  charRoutineHigh: 0x6C02,
+  screenData3: 0x6CBE,
+  grassStream: 0x6DA8,
+  screenData4: 0x7DA5,
+  screenData5: 0x7F45,
+  screenData6: 0x818D,
+  screenData7: 0x81A5,
+  screenData8: 0x84B5,
+  screenData9: 0x8C15,
+  screenData10: 0x9245,
+  screenData11: 0x95DD,
+  screenData12: 0x982D,
+  screenRows: 0xA2BD,
+  menuScenery: 0xBA4F,
+  charsetLow: 0xE15D,
+  charsetHigh: 0xE15E,
+  titleSign: 0xF6BF,
+};
 
 export default ScreenComposer;

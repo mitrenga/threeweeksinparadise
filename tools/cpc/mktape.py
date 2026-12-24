@@ -129,7 +129,7 @@ def main():
     ap.add_argument('--dir', default=L.DATA)
     args = ap.parse_args()
     record = {k: json.load(open(os.path.join(LOADING, k + '.json'))) for k in ('screen', 'program')}
-    out = {'note': 'kazeta CPC: zavaděč originálu, tvar bloků, firmware a obraz (tools/cpc/mktape.py)'}
+    out = {}
     tape = {}
     for name, kind in (('loader', 'screen'), ('program', 'program')):
         out[name] = dict(record[kind]['params'], level=record[kind]['level'])
@@ -204,9 +204,7 @@ def main():
     picture = bytes(0 if S.hidden(S.SCREEN + i) else b for i, b in enumerate(stored[:size]))
     path = os.path.join(args.dir, 'loading.json')
     with open(path, 'w') as fh:
-        json.dump({'note': 'úvodní obrázek kazety CPC: bajty prvního bloku pro videopaměť $C000, '
-                           'skryté části nulové (tools/cpc/mktape.py)',
-                   'address': S.SCREEN, 'visible': S.VISIBLE, 'picture': S.b64(picture)}, fh, indent=1)
+        json.dump({'address': S.SCREEN, 'visible': S.VISIBLE, 'picture': S.b64(picture)}, fh, indent=1)
         fh.write('\n')
     print('obrázek: %d B, z toho %d viditelných, nenulových %d -> %s'
           % (size, sum(1 for i in range(size) if not S.hidden(S.SCREEN + i)),

@@ -38,41 +38,41 @@ sys.path.insert(0, HERE)
 import simlib as S                                                # noqa: E402
 
 WHOLE = [
-    (0xA41F, 0xA43D, 'adresy řádků obrazovky běžícího textu'),
-    (0xB930, 0xB959, 'proměnné hry: výchozí hodnoty'),
-    (0xBD28, 0xBD49, 'řádek podlahy místnosti (ztráta života)'),
-    (0xC46B, 0xC48F, '12 kroků skoku: body, řádky, fáze'),
-    (0xC60C, 0xC977, 'šablony pravidel a skripty 31 místností'),
-    (0xD2A7, 0xD39D, 'běžící texty'),
-    (0xD7CC, 0xD821, 'plošiny místností'),
-    (0xDF08, 0xDF0D, 'místnosti poutníka'),
-    (0xF518, 0xF6A6, 'noty hudby ve hře'),
+    (0xA41F, 0xA43D, 'scrollTextRows'),     # adresy řádků obrazovky běžícího textu
+    (0xB930, 0xB959, 'gameVariables'),      # proměnné hry: výchozí hodnoty
+    (0xBD28, 0xBD49, 'roomFloors'),         # řádek podlahy místnosti (ztráta života)
+    (0xC46B, 0xC48F, 'jumpSteps'),          # 12 kroků skoku: body, řádky, fáze
+    (0xC60C, 0xC977, 'roomScripts'),        # šablony pravidel a skripty 31 místností
+    (0xD2A7, 0xD39D, 'scrollTexts'),        # běžící texty
+    (0xD7CC, 0xD821, 'roomPlatforms'),      # plošiny místností
+    (0xDF08, 0xDF0D, 'wandererRooms'),      # místnosti poutníka
+    (0xF518, 0xF6A6, 'gameTune'),           # noty hudby ve hře
 ]
 # M4: tabulky rutin místností a konce hry (★ data mezi kódem; část je stav –
 # polohy a ukazatele fází zvířat, které hra přepisuje)
 WHOLE_RULES = [
-    (0xBB20, 0xBB90, 'texty konce hry'),
-    (0xBC3D, 0xBC6E, 'CONGRATULATIONS! a sprite závěru'),
-    (0xCF3A, 0xCF42, 'proud místnosti 1'),
-    (0xD1A0, 0xD1C0, 'tabulka proudů místnosti 5'),
-    (0xD21E, 0xD22E, 'tabulka proudů místnosti 29'),
-    (0xD8E9, 0xD907, 'zvířata místnosti 12'),
-    (0xD92E, 0xD94C, 'zvířata šachty'),
-    (0xD9D3, 0xD9F6, 'zvířata místností 0, 3, 15 a 23, fáze'),
-    (0xDA74, 0xDA81, 'fáze postavy místnosti 30'),
-    (0xDAB7, 0xDAC4, 'fáze místnosti 16'),
-    (0xDAEB, 0xDAF6, 'fáze zvířat místnosti 3'),
-    (0xDB9B, 0xDBA5, 'meze a seznam místnosti 23'),
-    (0xDBD3, 0xDBF1, 'zvířata místnosti 18'),
-    (0xDC1E, 0xDC20, 'poloha zvířete místností 13 a 28'),
-    (0xDC3D, 0xDC65, 'padající věci místnosti 24'),
-    (0xDCC9, 0xDCD8, 'fáze zvířete místnosti 1'),
-    (0xDCFA, 0xDD05, 'fáze zvířete místnosti 26'),
-    (0xDD7B, 0xDD84, 'fáze zvířete místnosti 17'),
-    (0xDDC8, 0xDDCA, 'sprite místnosti 17'),
-    (0xDDED, 0xDDEF, 'poloha zvířete místnosti 6'),
-    (0xDE4B, 0xDE54, 'fáze zvířete místností 1, 29 a 30'),
-    (0xE083, 0xE093, 'čtyři věci místnosti 2'),
+    (0xBB20, 0xBB90, 'endTexts'),               # texty konce hry
+    (0xBC3D, 0xBC6E, 'finaleText'),             # CONGRATULATIONS! a sprite závěru
+    (0xCF3A, 0xCF42, 'room1Stream'),            # proud místnosti 1
+    (0xD1A0, 0xD1C0, 'room5Streams'),           # tabulka proudů místnosti 5
+    (0xD21E, 0xD22E, 'room29Streams'),          # tabulka proudů místnosti 29
+    (0xD8E9, 0xD907, 'room12Animals'),          # zvířata místnosti 12
+    (0xD92E, 0xD94C, 'shaftAnimals'),           # zvířata šachty
+    (0xD9D3, 0xD9F6, 'animalsAndPhases'),       # zvířata místností 0, 3, 15 a 23, fáze
+    (0xDA74, 0xDA81, 'room30FigurePhases'),     # fáze postavy místnosti 30
+    (0xDAB7, 0xDAC4, 'room16Phases'),           # fáze místnosti 16
+    (0xDAEB, 0xDAF6, 'room3AnimalPhases'),      # fáze zvířat místnosti 3
+    (0xDB9B, 0xDBA5, 'room23Bounds'),           # meze a seznam místnosti 23
+    (0xDBD3, 0xDBF1, 'room18Animals'),          # zvířata místnosti 18
+    (0xDC1E, 0xDC20, 'room13AnimalPlace'),      # poloha zvířete místností 13 a 28
+    (0xDC3D, 0xDC65, 'room24FallingThings'),    # padající věci místnosti 24
+    (0xDCC9, 0xDCD8, 'room1AnimalPhases'),      # fáze zvířete místnosti 1
+    (0xDCFA, 0xDD05, 'room26AnimalPhases'),     # fáze zvířete místnosti 26
+    (0xDD7B, 0xDD84, 'room17AnimalPhases'),     # fáze zvířete místnosti 17
+    (0xDDC8, 0xDDCA, 'room17Sprite'),           # sprite místnosti 17
+    (0xDDED, 0xDDEF, 'room6AnimalPlace'),       # poloha zvířete místnosti 6
+    (0xDE4B, 0xDE54, 'sharedAnimalPhases'),     # fáze zvířete místností 1, 29 a 30
+    (0xE083, 0xE093, 'room2Things'),            # čtyři věci místnosti 2
 ]
 OTHERS = ('rooms.json', 'sprites.json', 'panel.json')
 # stav, který si hra zapíše sama, než ho čte (zápisy nástroje se nepočítají)
@@ -99,7 +99,7 @@ def main():
     have = set()
     for name in OTHERS:
         for seg in json.load(open(os.path.join(args.dir, name)))['segments']:
-            have.update(range(seg['address'], seg['address'] + seg['length']))
+            have.update(range(*S.MEMORY.range(seg)))
     inside = lambda a, parts: any(lo <= a < hi for lo, hi, *_ in parts)
     missing = [(lo, hi) for lo, hi, _ in whole if not any(lo <= a < hi for a in reads)]
     if missing and '--partial' not in sys.argv:
@@ -107,11 +107,8 @@ def main():
     rest = {a for a in reads - have if not inside(a, whole) and not inside(a, STATE)}
     parts = [(lo, hi, what) for lo, hi, what in whole]
     for lo, hi in S.segments(rest):
-        parts.append((lo, hi, 'sprity a proudy hry'))
-    S.data_file(os.path.join(args.dir, 'game.json'),
-                'hra: skripty, plošiny, texty, hudba, zvířata a zařízení místností, sprity (tools/dumpgame.py)',
-                parts,
-                {'scripts': 0xC620, 'platforms': 0xD7ED, 'tune': 0xF518})
+        parts.append((lo, hi, 'gameData'))              # sprity a proudy hry
+    S.data_file(os.path.join(args.dir, 'game.json'), parts)
 
 
 if __name__ == '__main__':

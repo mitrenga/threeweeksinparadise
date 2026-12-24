@@ -42,15 +42,15 @@ import simlib as S                                                # noqa: E402
 import tracephysics as T                                          # noqa: E402
 
 WHOLE = [
-    (0x2E77, 0x2E9F, 'proměnné hry: výchozí hodnoty'),
-    (0x33B3, 0x33D4, 'řádek podlahy místnosti (ztráta života)'),
-    (0x3531, 0x3562, 'tabulky podmínek a akcí skriptů, proměnné interpretu'),
-    (0x3AD3, 0x3AF7, '12 kroků skoku: body, řádky, fáze'),
-    (0x3C68, 0x3FCD, 'šablony pravidel a skripty 31 místností'),
-    (0x4945, 0x4A3A, 'běžící texty'),
-    (0x4DA0, 0x4DF5, 'plošiny místností'),
-    (0x55BD, 0x55C2, 'místnosti poutníka'),
-    (0x5E74, 0x5E90, 'adresy řádků obrazovky běžícího textu'),
+    (0x2E77, 0x2E9F, 'gameVariables'),      # proměnné hry: výchozí hodnoty
+    (0x33B3, 0x33D4, 'roomFloors'),         # řádek podlahy místnosti (ztráta života)
+    (0x3531, 0x3562, 'scriptTables'),       # tabulky podmínek a akcí skriptů, proměnné interpretu
+    (0x3AD3, 0x3AF7, 'jumpSteps'),          # 12 kroků skoku: body, řádky, fáze
+    (0x3C68, 0x3FCD, 'roomScripts'),        # šablony pravidel a skripty 31 místností
+    (0x4945, 0x4A3A, 'scrollTexts'),        # běžící texty
+    (0x4DA0, 0x4DF5, 'roomPlatforms'),      # plošiny místností
+    (0x55BD, 0x55C2, 'wandererRooms'),      # místnosti poutníka
+    (0x5E74, 0x5E90, 'scrollTextRows'),     # adresy řádků obrazovky běžícího textu
 ]
 # CPC-M4: seznamy a fáze zvířat, tabulky tisků rutin místností, texty konců –
 # data ležící mezi instrukcemi těchhle úseků kódu se berou celá, ne jen co
@@ -83,8 +83,8 @@ def main():
     for name in OTHERS:
         other = json.load(open(os.path.join(args.dir, name)))
         for seg in other['segments']:
-            have.update(range(seg['address'], seg['address'] + seg['length']))
-        low.update(a for a, v in other.get('variables', []))
+            have.update(range(*S.MEMORY.range(seg)))
+        low.update(S.MEMORY.map()[item['key']] for item in other.get('variables', []))
     inside = lambda a, parts: any(lo <= a < hi for lo, hi, *_ in parts)
     missing = [(lo, hi) for lo, hi, _ in WHOLE if not any(lo <= a < hi for a in reads)]
     if missing and not args.partial:
@@ -101,14 +101,12 @@ def main():
     for lo, hi in S.segments(rest):
         if lo >= S.SCREEN:
             hidden += hi - lo
-            parts.append((lo, hi, 'znaková sada ve skryté části videopaměti'))
+            parts.append((lo, hi, 'gameCharset'))           # znaková sada ve skryté části videopaměti
         else:
-            parts.append((lo, hi, 'sprity, proudy a znělka hry'))
-    S.data_file(os.path.join(args.dir, 'game.json'),
-                'Three Weeks in Paradise (CPC): hra – skripty, plošiny, texty, znělka, sprity '
-                '(tools/cpc/dumpgame.py)',
-                parts,
-                {'scripts': 0x3C7C, 'platforms': 0x4DC1, 'variables': variables})
+            parts.append((lo, hi, 'gameData'))              # sprity, proudy a data rutin místností
+    S.MEMORY.check([(S.variable_key(a), a) for a, _ in variables])
+    S.data_file(os.path.join(args.dir, 'game.json'), parts,
+                {'variables': [{'key': S.variable_key(a), 'value': v} for a, v in variables]})
     print('ze skryté videopaměti %d B, pod programem %s'
           % (hidden, ['$%04X=%d' % (a, v) for a, v in variables]))
 

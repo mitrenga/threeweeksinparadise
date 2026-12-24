@@ -67,6 +67,8 @@
 var CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
 /** the data files the memory is filled with (db/appData.php) */
 var DATA_FILES = ['cpc/rooms', 'cpc/sprites', 'cpc/panel', 'cpc/game', 'cpc/sound'];
+// ★ 31 rooms (the tables `$47F1`, `$5AB6`, `$5AF4`)
+var ROOMS = 31;
 // ? a proposal (★ the original's pass: 77.8-82.7 ms)
 var PASS_MS = 80;
 // ? a tick of a blocking sequence (★ the original: 77 ms between the
@@ -278,7 +280,7 @@ function newGame(initData) {
   });
   var title = screen.title;
   state.display = {mode: title.mode, inks: title.inks.slice(), border: title.border, crtc: title.crtc};
-  state.rooms = data['cpc/rooms'].rooms.length;
+  state.rooms = ROOMS;
   // the test flight (testFlightPage.php, tools/cpc/mkflight.mjs), or null:
   // a game from the original's start, so nothing of the developer's applies
   var flight = initData.flight || null;

@@ -25,14 +25,14 @@ import simlib as S                                                # noqa: E402
 import dumpsprites                                                # noqa: E402
 
 WHOLE = [
-    (0xAA90, 0xAB90, 'hladina v okně panelu: 16 řádků po 16 B'),
-    (0xC2F3, 0xC2F9, 'dvě postavy panelu: bod, řádek, sprite'),
-    (0xC35F, 0xC367, 'čtyři obličeje životů: bod, řádek'),
-    (0xC26A, 0xC292, 'proud okna s běžícím textem'),
-    (0xD23C, 0xD284, 'tabulka slov $6C03: adresy příznaků'),
-    (0xD407, 0xD416, 'proud mazání řádků jmen'),
-    (0xD41F, 0xD42D, 'NOTHING. pro obě kapsy'),
-    (0xE562, 0xE69A, 'jména 20 předmětů'),
+    (0xAA90, 0xAB90, 'panelLevel'),         # hladina v okně panelu: 16 řádků po 16 B
+    (0xC2F3, 0xC2F9, 'panelFigures'),       # dvě postavy panelu: bod, řádek, sprite
+    (0xC35F, 0xC367, 'lifeFaces'),          # čtyři obličeje životů: bod, řádek
+    (0xC26A, 0xC292, 'scrollWindowStream'),  # proud okna s běžícím textem
+    (0xD23C, 0xD284, 'wordTable'),          # tabulka slov $6C03: adresy příznaků
+    (0xD407, 0xD416, 'nameEraseStream'),    # proud mazání řádků jmen
+    (0xD41F, 0xD42D, 'nothingText'),        # NOTHING. pro obě kapsy
+    (0xE562, 0xE69A, 'objectNames'),        # jména 20 předmětů
 ]
 # stav hry, který si start zapíše sám, a příznaky – ne data
 STATE = [(0xB930, 0xB959), (0xF6A6, 0xF700), (0xFF3E, 0xFFCE), (0xE526, 0xE562), (0x9C6D, 0x9CBD)]
@@ -55,11 +55,8 @@ def main():
         raise SystemExit('panel necetl tabulku $%04X' % missing[0][0])
     parts = list(WHOLE)
     for lo, hi in S.segments({a for a in reads if not elsewhere(a, WHOLE)}):
-        parts.append((lo, hi, 'proudy panelu a znaky, které tisknou'))
-    S.data_file(os.path.join(args.dir, 'panel.json'),
-                'panel: proudy, hladina, jména předmětů (tools/dumppanel.py)',
-                parts,
-                {'names': 0xE562, 'objects': 20, 'words': 0xD23C})
+        parts.append((lo, hi, 'panelStreams'))          # proudy panelu a znaky, které tisknou
+    S.data_file(os.path.join(args.dir, 'panel.json'), parts)
 
 
 if __name__ == '__main__':

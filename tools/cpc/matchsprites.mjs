@@ -20,7 +20,7 @@
  *
  * `TWIP_RENDERER` = kopie převodu se záměrnou chybou.
  */
-import { newRenderer, json, Counter, hidden, SCREEN } from './matchlib.mjs';
+import { newRenderer, json, Counter, hidden, SCREEN, segmentLength } from './matchlib.mjs';
 
 const counter = new Counter('matchsprites');
 const record = json('build/cpc/sprites/sprites.json');
@@ -79,8 +79,9 @@ counter.section(group);
 Object.keys(METHODS).forEach((routine) => {
   counter.check(seen[routine] > 0, 'rutina $'+routine+' v záznamu chybí');
 });
-const sets = json('data/cpc/sprites.json').sets;
-counter.check(seen['6021'] >= sets.objects.count*12 && seen['603F'] >= sets.wally.count*12
-              && seen['63A7'] >= (sets.objects.count+sets.panel.count)*24, 'záznam nemá všechny sprity z dat');
+// sada spritů = tabulka ukazatelů, slovo na sprite
+const count = (key) => segmentLength('data/cpc/sprites.json', key)/2;
+counter.check(seen['6021'] >= count('objectSpriteSet')*12 && seen['603F'] >= count('wallySpriteSet')*12
+              && seen['63A7'] >= (count('objectSpriteSet')+count('panelSpriteSet'))*24, 'záznam nemá všechny sprity z dat');
 console.log('obdélníky $6DC7: '+seen['6DC7']+' volání, mazání $6D09: '+seen['6D09']+' volání');
 counter.done();

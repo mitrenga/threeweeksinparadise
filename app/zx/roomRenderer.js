@@ -80,13 +80,14 @@ class RoomRenderer {
   } // setWord
 
   /**
-   * Puts segments of the original's memory in their places.
-   * @param {Object[]} segments - `{address, bytes}`, the bytes in base64.
+   * Puts segments of the original's memory in their places. The data name
+   * a segment by its key; where the key lies is in `RoomRenderer.MEMORY`.
+   * @param {Object[]} segments - `{key, bytes}`, the bytes in base64.
    */
   load(segments) {
     for (var s = 0; s < segments.length; s++) {
       var binary = atob(segments[s].bytes);
-      var address = segments[s].address;
+      var address = RoomRenderer.address(segments[s].key);
       for (var i = 0; i < binary.length; i++) {
         this.memory[address+i] = binary.charCodeAt(i);
       }
@@ -94,16 +95,37 @@ class RoomRenderer {
   } // load
 
   /**
-   * Puts a data file in the memory: its segments, the state in the
-   * operands and the ROM's font, when the file is given one.
-   * @param {Object} file - data/zx/rooms.json, sprites.json or panel.json.
+   * Single bytes of the original's memory: the state it keeps in the
+   * operands of its instructions and in its variables.
+   * @param {Object[]} [values] - `{key, value}`.
+   */
+  preset(values) {
+    for (var i = 0; values && i < values.length; i++) {
+      this.memory[RoomRenderer.address(values[i].key)] = values[i].value;
+    }
+  } // preset
+
+  /**
+   * Where a key of the data lies in the original's memory.
+   * @param {string} key
+   * @returns {number}
+   */
+  static address(key) {
+    var address = RoomRenderer.MEMORY[key];
+    if (address === undefined) {
+      throw new Error('RoomRenderer: no place in the memory for the key '+key);
+    }
+    return address;
+  } // address
+
+  /**
+   * Puts a data file in the memory: its segments and the state in the
+   * operands.
+   * @param {Object} file - A file of data/zx/.
    */
   loadFile(file) {
     this.load(file.segments);
-    var pairs = file.operands || [];
-    for (var i = 0; i < pairs.length; i++) {
-      this.memory[pairs[i][0]] = pairs[i][1];
-    }
+    this.preset(file.operands);
   } // loadFile
 
   /**
@@ -1246,6 +1268,120 @@ RoomRenderer.SET_F2 = 0x8335;
 RoomRenderer.WORDS = 0xD23C;
 /** ★ the operand of `LD DE,nn` at `$E408`: the set of sprites in force */
 RoomRenderer.SPRITES = 0xE409;
+
+/**
+ * Where the keys of the data files lie in the original's memory. The data
+ * (data/zx/*.json) carry keys only; the tools that write them hold every
+ * key against this table (svision/tools/retro/datakeys.py).
+ */
+RoomRenderer.MEMORY = {
+  // data/zx/sprites.json (tools/dumpsprites.py)
+  mirroredBytes: 0x6B00,
+  objectColours: 0x9C6D,
+  objectSprites: 0x9CBD,
+  screenRows: 0xA2BD,
+  attributePage: 0xA46E,
+  spriteColumnLow: 0xA65F,
+  spriteColumnHigh: 0xA660,
+  spriteShift: 0xA664,
+  panelSprites: 0xB790,
+  spriteSetLow: 0xE409,
+  spriteSetHigh: 0xE40A,
+  wallySprites: 0xE71C,
+  // data/zx/panel.json (tools/dumppanel.py)
+  panelStreams1: 0x7093,
+  panelStreams2: 0x7EFD,
+  panelStreams3: 0x7F55,
+  panelLevel: 0xAA90,
+  scrollWindowStream: 0xC26A,
+  panelFigures: 0xC2F3,
+  lifeFaces: 0xC35F,
+  wordTable: 0xD23C,
+  nameEraseStream: 0xD407,
+  nothingText: 0xD41F,
+  objectNames: 0xE562,
+  // data/zx/rooms.json (tools/dumprooms.py)
+  charRoutineLow: 0x6C01,
+  charRoutineHigh: 0x6C02,
+  roomStreams1: 0x6C5C,
+  roomStreams2: 0x6EC7,
+  roomStreams3: 0x6F08,
+  roomStreams4: 0x70F6,
+  roomStreams5: 0x723A,
+  roomStreams6: 0x7659,
+  roomStreams7: 0x7A13,
+  roomStreams8: 0x7B90,
+  roomPieces: 0x7C87,
+  roomStreams9: 0x7DA5,
+  roomStreams10: 0x7F2D,
+  roomStreams11: 0x7F65,
+  roomStreams12: 0x8B6D,
+  roomStreams13: 0x8FF5,
+  roomStreams14: 0x9035,
+  roomStreams15: 0x93BD,
+  roomStreams16: 0x9555,
+  roomStreams17: 0x96BD,
+  wallyMirrored: 0xB932,
+  roomStreams18: 0xC08C,
+  roomLists: 0xC977,
+  roomColours: 0xD170,
+  charsetLow: 0xE15D,
+  charsetHigh: 0xE15E,
+  objectPlaces: 0xE526,
+  roomRoutinesAfter: 0xE69A,
+  roomRoutinesBefore: 0xE6D8,
+  // data/zx/game.json (tools/dumpgame.py)
+  gameData1: 0x6C13,
+  gameData2: 0x6ED3,
+  gameData3: 0x764B,
+  gameData4: 0x7B7B,
+  gameData5: 0x8AED,
+  gameData6: 0x9B15,
+  scrollTextRows: 0xA41F,
+  gameData7: 0xA6CB,
+  gameData8: 0xA930,
+  gameData9: 0xAB90,
+  gameData10: 0xB850,
+  gameVariables: 0xB930,
+  gameData11: 0xBA4F,
+  endTexts: 0xBB20,
+  finaleText: 0xBC3D,
+  roomFloors: 0xBD28,
+  gameData12: 0xBE94,
+  gameData13: 0xBEA2,
+  gameData14: 0xC084,
+  jumpSteps: 0xC46B,
+  roomScripts: 0xC60C,
+  room1Stream: 0xCF3A,
+  room5Streams: 0xD1A0,
+  room29Streams: 0xD21E,
+  scrollTexts: 0xD2A7,
+  roomPlatforms: 0xD7CC,
+  room12Animals: 0xD8E9,
+  shaftAnimals: 0xD92E,
+  animalsAndPhases: 0xD9D3,
+  room30FigurePhases: 0xDA74,
+  room16Phases: 0xDAB7,
+  room3AnimalPhases: 0xDAEB,
+  room23Bounds: 0xDB9B,
+  room18Animals: 0xDBD3,
+  room13AnimalPlace: 0xDC1E,
+  room24FallingThings: 0xDC3D,
+  room1AnimalPhases: 0xDCC9,
+  room26AnimalPhases: 0xDCFA,
+  room17AnimalPhases: 0xDD7B,
+  room17Sprite: 0xDDC8,
+  room6AnimalPlace: 0xDDED,
+  sharedAnimalPhases: 0xDE4B,
+  wandererRooms: 0xDF08,
+  room2Things: 0xE083,
+  gameData15: 0xE716,
+  gameData16: 0xF4CC,
+  gameTune: 0xF518,
+  // data/zx/sound.json (tools/dumpsound.py)
+  romNoise: 0x0000,
+  effectTable: 0xA70B,
+};
 
 if (typeof self !== 'undefined') { self.RoomRenderer = RoomRenderer; }
 if (typeof module !== 'undefined' && module.exports) { module.exports = RoomRenderer; }

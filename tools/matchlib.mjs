@@ -22,6 +22,8 @@ export const RoomRenderer = loadClassicScript(
 
 export const json = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
 export const bytes = (text) => Uint8Array.from(Buffer.from(text, 'base64'));
+/** délka úseku datového souboru v bajtech (počty místností, předmětů a spritů data jinak nenesou) */
+export const segmentLength = (file, key) => bytes(json(file).segments.find((segment) => segment.key === key).bytes).length;
 export const hex = (v, n = 2) => '$'+v.toString(16).toUpperCase().padStart(n, '0');
 
 export const DATA_FILES = ['data/zx/rooms.json', 'data/zx/sprites.json', 'data/zx/panel.json'];

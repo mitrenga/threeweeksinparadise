@@ -49,7 +49,11 @@ export class TitleTune128 {
       for (var i = 0; i < binary.length; i++) {
         bytes[i] = binary.charCodeAt(i);
       }
-      return {address: segment.address, data: bytes};
+      var address = TitleTune128.MEMORY[segment.key];
+      if (address === undefined) {
+        throw new Error('TitleTune128: no place in the memory for the key '+segment.key);
+      }
+      return {address: address, data: bytes};
     });
     this.voices = data.tune.voices;
     this.turns = data.tune.turns;
@@ -259,6 +263,18 @@ export class TitleTune128 {
 
 /** the player's memory and data lie from this address on, and how many bytes of them */
 TitleTune128.BASE = 0xC000;
+
+/**
+ * Where the keys of data/zx/tune128.json lie in the memory of the 128K's
+ * cassette. The data carry keys only; tools/dumptune128.py holds every key
+ * against this table (svision/tools/retro/datakeys.py).
+ */
+TitleTune128.MEMORY = {
+  // data/zx/tune128.json (tools/dumptune128.py)
+  playerMemory: 0xC125,
+  notePeriods: 0xC2AB,
+  tuneVoices: 0xC30D,
+};
 TitleTune128.SIZE = 0x0500;
 /** ★ the clock of the Z80 of the Spectrum 128, in Hz; the chip has a half of it */
 TitleTune128.CLOCK = 3546900;

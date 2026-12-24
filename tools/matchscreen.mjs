@@ -107,7 +107,6 @@ function main() {
   for (let i = 0; i < rom.length; i++) {
     count(composer.memory[0x3D00+i] === rom[i], () => `font: znak ${hex(0x20+(i >> 3))} linka ${i & 7}`);
   }
-  count(data.romFont.address >= 0x3D00 && data.romFont.end <= 0x4000, 'originál čte ROM mimo font');
   section('font svision na místě fontu ROM (96 znaků)', c0, d0);
 
   // --- the screens

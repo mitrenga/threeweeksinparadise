@@ -46,12 +46,11 @@ def main():
     end += 3
     assert (loop - NOTES) % 3 == 0 and NOTES < loop < end
     S.data_file(os.path.join(args.dir, 'sound.json'),
-                'zvuk: tabulka efektu $A741, bajty ROM pro sum $A8FF a uvodni hudba $F813 (tools/dumpsound.py)',
-                [(EFFECTS[0], EFFECTS[1], 'tabulka efektů $A741: 9 × (C, B, E, D, L, H)'),
-                 (ROM[0], ROM[1], 'ROM 48K: délky pulzů šumu $A8FF')],
-                {'tune': {'table': {'address': TABLE[0], 'bytes': S.b64(M[TABLE[0]:TABLE[1]])},
-                          'notes': {'address': NOTES, 'loop': loop, 'count': (end - NOTES) // 3 - 1,
-                                    'bytes': S.b64(M[NOTES:end])}}})
+                [(EFFECTS[0], EFFECTS[1], 'effectTable'),      # tabulka efektů $A741: 9 × (C, B, E, D, L, H)
+                 (ROM[0], ROM[1], 'romNoise')],                # ROM 48K: délky pulzů šumu $A8FF
+                # úvodní hudba: tabulka půlvln, noty po třech bajtech a nota, od které jde dokola
+                {'tune': {'table': S.b64(M[TABLE[0]:TABLE[1]]), 'notes': S.b64(M[NOTES:end]),
+                          'loop': (loop - NOTES) // 3}})
     print('uvodni hudba: %d not od $%04X, dokola od $%04X; tabulka pulvln %d B'
           % ((end - NOTES) // 3 - 1, NOTES, loop, TABLE[1] - TABLE[0]))
 

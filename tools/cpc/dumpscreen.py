@@ -47,6 +47,8 @@ FONTS = (0x2B5E, 59)    # tabulka znakových sad pro kód `$FB n`
 LINES = (0x5D10, 192)   # tabulka adres řádků obrazu
 MASKS = (0x6199, 16)    # masky per režimu 0
 BIG_FONT = 0x6DFA       # font 16 × 16: 8 B na znak
+# tři ukazatele hry, které mazání obrazovky vrací na začátek (první je seznam spritů k mazání)
+POINTER_KEYS = ('eraseListPointer', 'clearedPointer2', 'clearedPointer3')
 
 
 def word(a):
@@ -74,7 +76,7 @@ def numbers():
     pointers = []
     for k in range(3):
         v0, v1, a0, a1 = expect(CLEAR + 3 + 6 * k, 0x21, None, None, 0x22, None, None)
-        pointers.append([a0 | a1 << 8, v0 | v1 << 8])
+        pointers.append((POINTER_KEYS[k], a0 | a1 << 8, v0 | v1 << 8))
     i0, i1, lines = expect(CLEAR + 21, 0xDD, 0x21, None, None, 0x0E, None, 0xAF)
     width = expect(CLEAR + 38, 0x06, None, 0x77)[0]
     if (i0 | i1 << 8, lines) != LINES:
@@ -129,31 +131,33 @@ def main():
     title.update(shown)
 
     # celé tabulky místo čtených kousků
-    whole = [(LINES[0], LINES[0] + 2 * LINES[1], 'adresy 192 řádků obrazu'),
-             (MASKS[0], MASKS[0] + MASKS[1], 'masky 16 per režimu 0'),
-             (FONTS[0], FONTS[0] + 2 * FONTS[1], 'tabulka znakových sad kódu $FB')]
+    whole = [(LINES[0], LINES[0] + 2 * LINES[1], 'screenRows'),         # adresy 192 řádků obrazu
+             (MASKS[0], MASKS[0] + MASKS[1], 'penMasks'),               # masky 16 per režimu 0
+             (FONTS[0], FONTS[0] + 2 * FONTS[1], 'charsetTable')]       # tabulka znakových sad kódu $FB
+    # ukazatele mazání: v datech klíč a hodnota (slovo), adresu drží tabulka aplikace
+    S.SCREEN_MEMORY.check([(key, a) for key, a, _ in title['clear']['pointers']])
+    title['clear']['pointers'] = [{'key': key, 'value': v} for key, _, v in title['clear']['pointers']]
     for lo, hi, what in whole:
         reads -= set(range(lo, hi))
     for y in range(LINES[1]):
         if word(LINES[0] + 2 * y) != 0xC000 + (y >> 3) * 64 + (y & 7) * 0x800:
             raise SystemExit('tabulka řádků: řádek %d nesedí na vzorec' % y)
-    operands = [[a, MEM[a]] for a in (VECTOR + 1, VECTOR + 2, FONT, FONT + 1, TABLE + 11, TABLE + 12)]
-    reads -= {a for a, v in operands}
-    names = {title['scenery']['table']: 'tabulka kulisy a proudy nápisů'}
+    operands = [('charRoutineLow', VECTOR + 1), ('charRoutineHigh', VECTOR + 2), ('charsetLow', FONT),
+                ('charsetHigh', FONT + 1), ('streamPrinterLow', TABLE + 11), ('streamPrinterHigh', TABLE + 12)]
+    reads -= {a for _, a in operands}
+    names = {title['scenery']['table']: 'titleScenery'}             # tabulka kulisy a proudy nápisů
     parts = list(whole)
     for lo, hi in S.segments(reads):
         if lo >= S.SCREEN:
-            what = 'znaková sada ve skryté části videopaměti'
+            what = 'titleCharset'                                   # znaková sada ve skryté části videopaměti
         elif lo >= BIG_FONT:
-            what = 'font 16 × 16: znaky nápisu'
+            what = 'bigFont'                                        # font 16 × 16: znaky nápisu
         else:
-            what = next((names[k] for k in names if lo <= k < hi), 'proudy kulisy a znaky')
+            what = next((names[k] for k in names if lo <= k < hi), 'titleStreams')  # proudy kulisy a znaky
         parts.append((lo, hi, what))
-    S.data_file(os.path.join(args.dir, 'screen.json'),
-                'Three Weeks in Paradise (CPC): úvodní obrazovka – čísla z operandů a úseky paměti, '
-                'které její tisk čte (tools/cpc/dumpscreen.py)',
-                parts, {'title': title, 'vectors': {'single': CHAR, 'double': CHAR_DOUBLE},
-                        'operands': operands})
+    S.data_file(os.path.join(args.dir, 'screen.json'), parts,
+                {'title': title, 'vectors': {'single': CHAR, 'double': CHAR_DOUBLE},
+                 'operands': S.values(operands, S.SCREEN_MEMORY)}, S.SCREEN_MEMORY)
     hid = sum(hi - lo for lo, hi, what in parts if lo >= S.SCREEN)
     print('kulisa: %d proudů z $%04X; nápis $%04X, text $%04X; ze skryté videopaměti %d B'
           % (title['scenery']['entries'], title['scenery']['table'], title['heading']['stream'],

@@ -50,7 +50,8 @@ for (const item of record.cases) {
   counter.effects(before, memory, item.writes, what);
   pairs.add(item.pokes[0][1]+','+item.pokes[1][1]);
 }
-const objects = json('data/cpc/panel.json').objects;
+// ★ 20 předmětů (tabulka jmen `$5987`, tools/cpc/tracepanel.py `OBJECTS`)
+const objects = 20;
 counter.check(pairs.size === (objects+1)*(objects+1), 'záznam nemá všechny dvojice předmětů');
 counter.section(`nesené předměty: ${record.cases.length} případů, ${pairs.size} dvojic`);
 counter.done();

@@ -41,7 +41,7 @@ function compare(what, mine, theirs) {
   }
 }
 
-counter.check(DATA.tune.clock === TitleTune128.CLOCK && TRACE.clock === TitleTune128.CLOCK, 'hodiny stroje');
+counter.check(TRACE.clock === TitleTune128.CLOCK, 'hodiny stroje');
 
 // 1. kola za sebou
 let tune = new TitleTune128(DATA);

@@ -14,7 +14,7 @@
  *
  * `TWIP_RENDERER` = kopie převodu se záměrnou chybou.
  */
-import { newRenderer, json, bytes, Counter } from './matchlib.mjs';
+import { newRenderer, json, bytes, Counter, segmentLength } from './matchlib.mjs';
 
 const counter = new Counter('matchpanel');
 const record = json('build/panel/panel.json');
@@ -52,7 +52,8 @@ for (const item of record.cases) {
   counter.effects(before, memory, item.writes, what);
   pairs.add(item.pokes[0][1]+','+item.pokes[1][1]);
 }
-const objects = json('data/zx/panel.json').objects;
+// předmět = tři bajty tabulky bod, řádek, místnost
+const objects = segmentLength('data/zx/rooms.json', 'objectPlaces')/3;
 counter.check(pairs.size === (objects+1)*(objects+1), 'záznam nemá všechny dvojice předmětů');
 counter.section(`nesené předměty: ${record.cases.length} případů, ${pairs.size} dvojic`);
 counter.done();

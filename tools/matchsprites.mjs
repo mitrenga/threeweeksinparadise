@@ -19,7 +19,7 @@
  *
  * `TWIP_RENDERER` = kopie převodu se záměrnou chybou.
  */
-import { newRenderer, json, Counter, hex } from './matchlib.mjs';
+import { newRenderer, json, Counter, hex, segmentLength } from './matchlib.mjs';
 
 const counter = new Counter('matchsprites');
 const record = json('build/sprites/sprites.json');
@@ -61,7 +61,8 @@ counter.section(group);
 Object.keys(METHODS).forEach((routine) => {
   counter.check(seen[routine] > 0, 'rutina $'+routine+' v záznamu chybí');
 });
-const sprites = json('data/zx/sprites.json');
-counter.check(seen['E3FD'] >= sprites.objects.count*16 && seen['E269'] >= sprites.wally.count*8, 'záznam nemá všechny sprity z dat');
+// sprite předmětu má 64 B, fáze Wallyho 192 B
+const objects = segmentLength('data/zx/sprites.json', 'objectSprites')/64, wally = segmentLength('data/zx/sprites.json', 'wallySprites')/192;
+counter.check(seen['E3FD'] >= objects*16 && seen['E269'] >= wally*8, 'záznam nemá všechny sprity z dat');
 console.log('mazání $E17E: '+seen['E17E']+' volání');
 counter.done();
