@@ -84,8 +84,9 @@ stránka `?testFlight` (`testFlightPage.php`) je schová do
 - Dokud průchody letu nedojdou, bere `pass3087()` šest ovládání z letu;
   `room`, `pokes` a `immortal` se neberou.
 - Snímek nese `flight` = kolik průchodů letu už proběhlo (jinak `null`).
-- `speed` > 1: každý obraz stojí `ms / speed` a je **beze zvuku** (zvuk se
-  klade na hodiny hry a ty drží skutečný čas); obrazovka konce stojí svůj čas.
+- `speed` > 1: každý obraz stojí `ms / speed`; **zvuky hraje** (`ay`
+  i `sounds` – operátor 2026-12-25), ale žádný zvuk obraz nedrží: `ayT` je
+  čas posledního zápisu snímku; obrazovka konce stojí svůj čas.
 - Po posledním průchodu hra skončila závěrem – `gameOver` přijde jako jindy.
 
 ## Worker → model

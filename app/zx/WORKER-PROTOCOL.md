@@ -235,6 +235,7 @@ schová do `window.appIconSprite` a `GameModel` je pošle v `init` jako
   (nahrávka mění klávesy i uvnitř průchodu a mačká i klávesy, které remake
   nemá). Hráčovo ovládání, `MUSIC`, `room`, `pokes` a `immortal` se neberou.
 - Snímek nese `flight` = kolik průchodů letu už proběhlo (jinak `null`).
-- `speed` > 1: každý obraz stojí `ms / speed` a je **beze zvuku** (zvuk se
-  klade na hodiny hry a ty drží skutečný čas); obrazovka konce stojí svůj čas.
+- `speed` > 1: každý obraz stojí `ms / speed`; **zvuky hraje** (`sounds` –
+  operátor 2026-12-25), ale žádný zvuk obraz nedrží; hudba hry běží svou
+  rychlostí; obrazovka konce stojí svůj čas.
 - Po posledním průchodu hra skončila závěrem – `gameOver` přijde jako jindy.

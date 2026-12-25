@@ -445,12 +445,12 @@ function post() {
   // its sound when that is longer
   state.shownMs = Math.max(shown.ms, shown.beeperT/T_PER_MS);
   if (state.flight && state.flight.speed > 1 && !shown.ending) {
-    // a test flight that goes faster is silent: the sound is placed by the
-    // game's clock, and that keeps the real time
+    // a test flight that goes faster: its sounds play (operator,
+    // 2026-12-25 — they are prepared ones, the frame names them), but no
+    // sound holds its picture; the game's tune plays on at its own speed
     shown.beeper = [];
     shown.beeperT = 0;
     shown.beeperTune = [];
-    shown.sounds = [];
     state.shownMs = shown.ms/state.flight.speed;
   }
   state.ending = shown.ending;

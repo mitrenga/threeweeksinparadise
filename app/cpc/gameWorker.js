@@ -416,11 +416,11 @@ function post() {
   // its sound when that is longer
   state.shownMs = Math.max(shown.ms, shown.ayT/1000);
   if (state.flight && state.flight.speed > 1 && !shown.ending) {
-    // a test flight that goes faster is silent: the sound is placed by the
-    // game's clock, and that keeps the real time
-    shown.ay = [];
-    shown.sounds = [];
-    shown.ayT = 0;
+    // a test flight that goes faster: its sounds play (operator,
+    // 2026-12-25), but no sound holds its picture — the frame's sound ends
+    // with its last write (the prepared ones play by themselves), so the
+    // game's clock keeps the real time
+    shown.ayT = shown.ay.length >= 3 ? shown.ay[shown.ay.length-3] : 0;
     state.shownMs = shown.ms/state.flight.speed;
   }
   state.ending = shown.ending;
