@@ -23,7 +23,8 @@ const { VolumeControl } = await import('../svision/js/platform/canvas2D/dialogs/
  *
  * **The platform** (R-065): when the server says the game has more than one
  * version (`window.appPlatforms`), the menu gets the item SWITCH TO <the other version>; choosing
- * it writes the cookie and restarts the page (AbstractApp.switchPlatform).
+ * it opens the screen SWITCH TO (switchModel.js), where OK writes the
+ * cookie and restarts the page (AbstractApp.switchPlatform).
  * With one version the item is not there.
  *
  * PLAYER NAME, SOUNDS and SETTINGS are screens of their own
@@ -270,9 +271,9 @@ export class MenuModel extends SceneryModel {
         return true;
 
       case 'switchPlatform':
-        // the next version in the server's order; the page restarts and
-        // boots on it (R-065)
-        this.app.switchPlatform(this.nextPlatform());
+        // a screen of its own with the other version and its picture
+        // (switchModel.js; the operator, 2026-12-25) — OK there switches
+        this.app.setModel('SwitchModel');
         return true;
 
       case 'showAbout':

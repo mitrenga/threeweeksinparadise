@@ -12,6 +12,7 @@ const { HallOfFameModel } = await import('./hallOfFameModel.js?ver='+window.srcV
 const { SettingsModel } = await import('./settingsModel.js?ver='+window.srcVersion);
 const { VolumeModel } = await import('./volumeModel.js?ver='+window.srcVersion);
 const { PlayerNameModel } = await import('./playerNameModel.js?ver='+window.srcVersion);
+const { SwitchModel } = await import('./switchModel.js?ver='+window.srcVersion);
 const { GameModel } = await import('./gameModel.js?ver='+window.srcVersion);
 const { GameOverModel } = await import('./gameOverModel.js?ver='+window.srcVersion);
 const { TapeLoadingModel } = await import('./tapeLoadingModel.js?ver='+window.srcVersion);
@@ -344,6 +345,8 @@ export class GameApp extends AbstractApp {
         selectionItem = VolumeModel.KINDS[this.model.id].menuEvent;
       } else if (this.model.id in PlayerNameModel.KINDS) {
         selectionItem = PlayerNameModel.KINDS[this.model.id].menuEvent;
+      } else if (this.model.id == 'SwitchModel') {
+        selectionItem = 'switchPlatform';
       }
       this.model.shutdown();
       needResizeApp = true;
@@ -376,6 +379,10 @@ export class GameApp extends AbstractApp {
       case 'NewPlayerModel':
         // one screen for both ways in (playerNameModel.js)
         this.model = new PlayerNameModel(this, model);
+        break;
+      case 'SwitchModel':
+        // SWITCH TO with the other version and its picture (switchModel.js)
+        this.model = new SwitchModel(this);
         break;
       case 'MainModel':
         this.model = new MainModel(this);

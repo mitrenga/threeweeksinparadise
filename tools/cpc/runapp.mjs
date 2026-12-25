@@ -14,8 +14,10 @@
  * - start: `CPCBootModel`, bez dat chybový panel, s daty `MenuModel`
  * - menu: osm položek na kulise titulky originálu – **pod položkami,
  *   verzí a řádkem remaku je kulisa prázdná**; `PLATFORM` s textem
- *   `AMSTRAD CPC`; další platforma v pořadí serveru – cookie `twPlatform`
- *   a restart stránky; totéž z druhé strany z menu verze ZX
+ *   `AMSTRAD CPC`; položka otevírá obrazovku `SWITCH TO` (nadpis, sprite
+ *   druhého stroje mezi nadpisem a tlačítky, CANCEL a OK, bez výběru;
+ *   Escape a CANCEL nic nepřepnou) a OK / Enter přepne – cookie
+ *   `twPlatform` a restart stránky; totéž z druhé strany z menu verze ZX
  * - `START GAME`: bez jména dialog, se jménem titulka originálu
  *   (`MainModel`) – videopaměť proti originálu (`build/cpc/screen/`),
  *   režim 0, pera, obraz 32 × 24; Escape → menu, klávesa → hra
@@ -223,7 +225,35 @@ const switchFrom = async (model, application, from, to) => {
   let cookie = null, replaced = null;
   globalThis.document = new Proxy(realDocument || {}, {set: (target, key, value) => { if (key == 'cookie') { cookie = value; } else { target[key] = value; } return true; }});
   window.location = {href: 'https://example.test/threeweeksinparadise/?devPlatform='+from, replace: (url) => { replaced = url; }};
+  // the item opens the screen SWITCH TO: the heading, the picture of the
+  // other machine between it and the buttons, CANCEL and OK on the row of
+  // buttons; no menu
+  const loop = () => { application.now = (application.now || 0)+10; application.model.loopModel(application.now); };
   model.handleEvent({id: 'switchPlatform'});
+  for (let i = 0; i < 5; i++) { loop(); }
+  let m = application.model;
+  const picture = to == 'zx' ? '125x72' : '232x86';
+  check(m.id == 'SwitchModel' && m.sceneryEntity && m.panelEntity.entities.some((e) => e.text == 'SWITCH TO' && e.y == 16), from+': the item opens the screen SWITCH TO: '+m.id);
+  check(!m.menuEntity && m.platform == to, from+': no menu on the screen, the version it goes to: '+m.platform);
+  const buttons = m.panelEntity.entities.filter((e) => e.text == 'CANCEL' || e.text == 'OK');
+  check(buttons.length == 2 && buttons[0].text == 'CANCEL' && buttons[0].y == buttons[1].y && buttons[0].width == buttons[1].width && buttons[1].x+buttons[1].width == m.panelWidth-3 && buttons[0].x+buttons[0].width+2 == buttons[1].x
+        && buttons[0].y+buttons[0].height == m.panelHeight-2-8, from+': CANCEL and OK on the row of buttons: '+buttons.map((b) => [b.text, b.x, b.y, b.width, b.height]).join(' / '));
+  const icon = m.iconEntity;
+  check(icon && icon.hide !== true && icon.spriteWidth+'x'+icon.spriteHeight == picture, from+': the picture of the other machine shows: '+(icon && icon.spriteWidth+'x'+icon.spriteHeight));
+  const over = icon ? icon.y-(16+8) : -1, under = icon ? buttons[0].y-(icon.y+icon.spriteHeight) : -1;
+  check(icon && icon.x == Math.floor((m.panelWidth-icon.spriteWidth)/2) && icon.x >= 0 && over >= 0 && under >= 0 && Math.abs(over-under) <= 1, from+': the picture centred between the heading and the buttons: '+(icon && [icon.x, icon.y, over, under]));
+  check(icon && Object.values(icon.sharedPalette).every((colour) => typeof colour == 'string' && colour[0] == '#'), from+': the drawing in the colours of the version');
+  // Escape and CANCEL switch nothing; they go back to the menu on its item
+  for (const leave of [{id: 'keyPress', key: 'Escape'}, {id: 'closeSwitch'}]) {
+    application.model.handleEvent(leave);
+    for (let i = 0; i < 3; i++) { loop(); }
+    const back = application.model;
+    check(back.id == 'MenuModel' && back.menuItems[back.menuOptions.selection].event.id == 'switchPlatform' && cookie === null && replaced === null, from+': '+(leave.key || 'CANCEL')+' back to the menu on its item, nothing switched');
+    back.handleEvent({id: 'switchPlatform'});
+    for (let i = 0; i < 5; i++) { loop(); }
+  }
+  // Enter is OK
+  application.model.handleEvent({id: 'keyPress', key: 'Enter'});
   await new Promise((resolve) => setTimeout(resolve, 20));
   check(cookie !== null && cookie.startsWith('twPlatform='+to+';') && cookie.includes('path=/'), 'PLATFORM from '+from+' writes the cookie twPlatform='+to+': '+cookie);
   check(replaced == 'https://example.test/threeweeksinparadise/', 'PLATFORM restarts the page without devPlatform: '+replaced);
@@ -231,6 +261,9 @@ const switchFrom = async (model, application, from, to) => {
   globalThis.document = realDocument; window.location = realLocation;
 };
 await switchFrom(menu, app, 'cpc', 'zx');
+app.setModel('MenuModel');
+for (let i = 0; i < 3; i++) { pump(); }
+menu = app.model;
 
 // --- the screens off the menu
 for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'HallOfFameModel'], ['setSettings', 'SettingsModel'], ['setSounds', 'SoundsModel']]) {
