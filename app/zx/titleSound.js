@@ -48,10 +48,15 @@ export class TitleSound {
    */
   constructor(data) {
     this.effects = null;
+    // ★ the 256 bytes of the ROM the noise `$A8FF` is made of
+    this.rom = null;
     for (var i = 0; i < data.segments.length; i++) {
       var segment = data.segments[i];
       if (segment.key == 'effectTable') {
         this.effects = TitleSound.bytes(segment.bytes);
+      }
+      if (segment.key == 'romNoise') {
+        this.rom = TitleSound.bytes(segment.bytes);
       }
     }
     this.table = TitleSound.bytes(data.tune.table);
@@ -171,6 +176,129 @@ export class TitleSound {
     } while (hl >> 8);
     return {writes: run.writes, length: run.t+10};
   } // solved
+
+  /**
+   * ★ `$A8EE`: a pocket has changed — 32 tones of two waves, each of the
+   * half-wave `$0100`.
+   * @returns {Object} `{writes, length}` in T states.
+   */
+  static pockets() {
+    var run = {t: 11, writes: []};
+    for (var b = 0x20; b > 0; b--) {
+      run.t += 49;
+      TitleSound.beep(run, 0x0100, 0x0001);
+      run.t += b > 1 ? 23 : 18;
+    }
+    return {writes: run.writes, length: run.t+10};
+  } // pockets
+
+  /**
+   * ★ `$A8FF`: the noise of the rooms' devices — 256 pulses, the two
+   * halves of each as long as a byte of the ROM `$0000`-`$00FF` says.
+   * @returns {Object} `{writes, length}` in T states.
+   */
+  noise() {
+    var run = {t: 17, writes: []};
+    for (var hl = 0x0000; hl < 0x0100; hl++) {
+      var wait = (this.rom[hl] || 0x100)*16-5;
+      run.t += 35;
+      run.writes.push(run.t, 0x10);
+      run.t += 26+wait;
+      run.writes.push(run.t, 0x00);
+      run.t += 34+wait+(hl < 0xFF ? 13 : 8);
+    }
+    return {writes: run.writes, length: run.t+10};
+  } // noise
+
+  /**
+   * A sound of the game by its name, as the worker's frames name them
+   * (gameWorker.js `sounds`): `effect0`-`effect12` (`$A741`), `pockets`
+   * (`$A8EE`), `solved` (`$A91E`), `noise` (`$A8FF`).
+   * @param {string} name - The name.
+   * @returns {Object|boolean} `{writes, length}` in T states, or false.
+   */
+  gameSound(name) {
+    var effect = /^effect(\d+)$/.exec(name);
+    if (effect) {
+      return this.effect(Number(effect[1]));
+    }
+    switch (name) {
+      case 'pockets': return TitleSound.pockets();
+      case 'solved': return TitleSound.solved();
+      case 'noise': return this.rom ? this.noise() : false;
+    }
+    return false;
+  } // gameSound
+
+  /**
+   * Sounds one after another, as the original plays those of one pass.
+   * @param {Object[]} runs - `{writes, length}` each.
+   * @returns {Object} `{writes, length}` in T states.
+   */
+  static sequence(runs) {
+    var writes = [], t = 0;
+    runs.forEach(function(run) {
+      for (var i = 0; i < run.writes.length; i += 2) {
+        writes.push(t+run.writes[i], run.writes[i+1]);
+      }
+      t += run.length;
+    });
+    return {writes: writes, length: t};
+  } // sequence
+
+  // ----------------------------------------------------- the game's tune
+
+  /**
+   * ★ `$F49C`: a note of the game's tune — 1024 turns of a loop that
+   * counts the note down and flips the speaker when it gets to nought (a
+   * turn that flips takes 46 T, any other 55).
+   * @param {Object} run - `{t, writes}`.
+   * @param {number} note - The half-wave, in turns.
+   * @param {number} a - The byte the speaker was left with.
+   * @returns {number} The byte the speaker is left with.
+   */
+  static note(run, note, a) {
+    var t = run.t+80;
+    var l = note;
+    for (var i = 0; i < 0x400; i++) {
+      l = (l-1) & 0xFF;
+      if (l === 0) {
+        a ^= 0x10;
+        l = note;
+        run.writes.push(t+15, a);
+        t += 33;
+      } else {
+        t += 42;
+      }
+      t += (i & 0xFF) != 0xFF ? 13 : i != 0x3FF ? 24 : 19;
+    }
+    run.t = t+70;
+    return a;
+  } // note
+
+  /**
+   * ★ `$F4D1`: the tune of the game, one round — two notes every other
+   * pass out of the list `$F518` (`$FE` is a rest, `$FF` the end). ? The
+   * remake plays the round over and over on a bus of its own, a step
+   * every `stepT`.
+   * @param {Uint8Array} notes - The list from `$F518` on.
+   * @param {number} stepT - T states between two pairs of notes.
+   * @returns {Object} `{writes, length}` in T states.
+   */
+  static gameTune(notes, stepT) {
+    var run = {t: 0, writes: []};
+    var a = 0x00, steps = 0;
+    for (var n = 0; n+1 < notes.length && notes[n] != 0xFF; n += 2) {
+      run.t = steps*stepT;
+      for (var voice = 0; voice < 2; voice++) {
+        if (notes[n+voice] != 0xFE) {
+          a = TitleSound.note(run, notes[n+voice], a);
+        }
+      }
+      steps++;
+    }
+    return {writes: run.writes, length: steps*stepT};
+  } // gameTune
 
   // -------------------------------------------------------------- the tune
 
@@ -358,9 +486,11 @@ export class TitleSound {
    * @param {Object} run - `{writes, length}`.
    * @param {number} sampleRate - The audio context's rate.
    * @param {number} volume - 0 to 1.
+   * @param {boolean} [whole] - The pulses take the whole length of the run,
+   *        the silence at its end too (a round that is repeated).
    * @returns {Object|boolean} The pulse data, or false with nothing to play.
    */
-  static pulses(run, sampleRate, volume) {
+  static pulses(run, sampleRate, volume, whole) {
     var edges = [];
     var level = 0;
     for (var i = 0; i < run.writes.length; i += 2) {
@@ -373,8 +503,13 @@ export class TitleSound {
     if (edges.length < 2) {
       return false;
     }
-    if (level !== 0) {
+    if (level !== 0 || (whole && edges[edges.length-1] < run.length)) {
       edges.push(run.length);
+    }
+    if (whole) {
+      // a round played over and over: as long as the run, the time before
+      // its first edge at its end
+      edges.push(run.length+edges[0]);
     }
     var fragments = [], index = new Map(), pulses = [];
     var written = 0;

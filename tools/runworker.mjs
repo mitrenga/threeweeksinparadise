@@ -94,7 +94,7 @@ function newWorker() {
     take() { return messages.splice(0, messages.length); }
   };
 }
-const init = (extra) => Object.assign({headless: true, seed: 1, data: DATA, font: FONT}, extra || {});
+const init = (extra) => Object.assign({headless: true, seed: 1, data: DATA, font: FONT, writes: true}, extra || {});
 const none = () => Object.fromEntries(CONTROLS.map((key) => [key, false]));
 const held = (...keys) => Object.assign(none(), Object.fromEntries(keys.map((key) => [key, true])));
 function tick(worker) {
@@ -565,6 +565,18 @@ counter.section('ovládání');
   check(frames.every((f) => Array.isArray(f.beeper) && typeof f.beeperT === 'number' && f.holdMs >= (f.blocking ? BLOCKING_MS : PASS_MS)),
         'každý snímek nese beeper, beeperT a holdMs');
   check(frames.every((f) => f.music === true), 'hudba je od startu zapnutá');
+  // zvuky snímku jménem: noty mezi nimi nejsou (hudbu hraje vlastní sběrnice)
+  check(frames.every((f) => Array.isArray(f.sounds)) && frames.slice(5).every((f) => f.sounds.length === 0), 'sounds: noty hudby se nejmenují');
+  {
+    // bez writes (aplikace) snímek zápisy na port nenese, délku zvuku ano
+    const plain = newWorker();
+    plain.send({id: 'init', session: 1, initData: init({writes: false})});
+    const got = [plain.take()[0]];
+    for (let i = 0; i < 8; i++) { got.push(tick(plain)); }
+    check(got.every((f) => f.beeper === undefined && f.beeperTune === undefined && typeof f.beeperT === 'number' && Array.isArray(f.sounds)),
+          'bez writes snímek nese sounds a beeperT, zápisy na port ne');
+    check(got.every((f, i) => f.beeperT === frames[i].beeperT && f.holdMs === frames[i].holdMs), 'a stojí stejně dlouho');
+  }
   const withSound = frames.slice(5).filter((f) => f.beeperT > 0).length;
   // ★ dvojice not může být celá pomlka (`$FE $FE`)
   check(withSound >= 7 && withSound <= 10, 'hudba: noty nejvýš v každém druhém průchodu, z 20 jich má zvuk '+withSound);
@@ -600,6 +612,7 @@ counter.section('ovládání');
   check(steps.length >= 5 && steps.length <= 6, 'bez hudby kroky: efekt 5 každý třetí průchod chůze, z 18 jich má zvuk '+steps.length);
   check(steps.every((f) => f.beeperT === 38582 && f.beeper.length === 44), 'krok je efekt 5: 22 zápisů, 38 582 T');
   check(steps.every((f) => f.beeperTune.length === 0), 'krok není nota: beeperTune prázdné');
+  check(frames.every((f) => f.sounds.join() === (f.beeperT > 0 ? 'effect5' : '')), 'krok se jmenuje effect5, jiný snímek zvuk nemá');
   // zpráva music: hudba zpátky, kroky zmizí
   quiet.send({id: 'music', on: true});
   frames = [];
@@ -618,6 +631,7 @@ counter.section('ovládání');
   check(long >= 0, 'místnost 16: šum $A8FF přijde (Wally v pásu, už při stavbě místnosti)');
   if (long >= 0) {
     const f = frames[long];
+    check(f.sounds.includes('noise'), 'snímek se šumem ho jmenuje: '+f.sounds.join('+'));
     check(Math.abs(f.holdMs-f.beeperT/T_PER_MS) < 1e-9 && f.holdMs > 300, 'snímek se šumem stojí, dokud šum zní: '+f.holdMs.toFixed(1)+' ms');
     const next = tick(noisy);
     check(Math.abs(next.clock-f.clock-f.holdMs) < 1e-6, 'hodiny hry jdou po snímku se šumem o jeho délku dál: '+(next.clock-f.clock).toFixed(1)+' ms');

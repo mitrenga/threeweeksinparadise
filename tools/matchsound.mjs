@@ -70,7 +70,7 @@ function compare(what, mine, writes, length) {
 // ------------------------------------------------------ 1. rutiny samy
 const title = new TitleSound(SOUND);
 const routines = json('build/sound/routines.json');
-let notes = 0;
+let notes = 0, fromStart = 0;
 for (const item of routines) {
   const logic = newSound();
   const memory = logic.memory;
@@ -92,6 +92,26 @@ for (const item of routines) {
   }
   if (item.address === SOLVED) {
     compare(what+' (titleSound.js)', TitleSound.solved(), item.writes, item.length);
+  }
+  // připravené zvuky hry (AudioManager): tytéž rutiny podruhé
+  if (item.address === POCKETS) {
+    compare(what+' (titleSound.js)', TitleSound.pockets(), item.writes, item.length);
+  }
+  if (item.address === NOISE && item.pokes.length === 0) {
+    compare(what+' (titleSound.js)', title.noise(), item.writes, item.length);
+  }
+  if (item.address === NOTE) {
+    // nota hudby hry: stav čítače je na začátku noty nota sama (tak ji volá $F4D1)
+    const fresh = {t: 0, writes: []};
+    const twin = newSound();
+    for (const [address, value] of item.pokes) { twin.memory[address] = value; }
+    const note = twin.memory[0xF4B2];
+    if (twin.memory[0xF4CA] === note) {
+      const level = TitleSound.note(fresh, note, twin.memory[0xF4CC]);
+      compare(what+' (titleSound.js)', {writes: fresh.writes, length: fresh.t}, item.writes, item.length);
+      counter.check(level === item.state[1], () => what+' (titleSound.js): úroveň '+hex(level));
+      fromStart++;
+    }
   }
 }
 counter.check(routines.length === 12+notes && notes > 0, 'rutin '+routines.length+', not '+notes);

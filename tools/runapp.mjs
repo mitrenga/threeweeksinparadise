@@ -499,40 +499,81 @@ check(game.borderEntity.bkColor === ZXColor.color(5) && ZXColor.color(5) !== ZXC
   game.textSmooth = true;
 }
 {
-  // ★ M6: zvuk snímku jde do čipu Beeper – zápisy v T-stavech od místa snímku na hodinách hry
+  // zvuk snímku: worker zvuky jmenuje, model je spouští událostí a data
+  // má AudioManager připravená (operátor 2026-12-25, jako Manic Miner)
   const am = app.audioManager;
-  const chip = [];
-  const write = am.writeChip;
-  am.writeChip = (bus, batch) => chip.push([bus, batch]);
+  const game = app.model;
+  const heard = [];
+  const sendEvent = game.sendEvent;
+  game.sendEvent = (delay, event) => {
+    if (event.id == 'playSound' || event.id == 'stopAudioBus') { heard.push([event.id, event.bus, event.sound, event.options && event.options.repeat]); }
+  };
   const frame = (extra) => app.worker.onmessage({data: Object.assign({id: 'frame', session: app.workerSession, screen: screen.slice(), border: 5, room: 0, music: true}, extra)});
-  frame({pass: 3, clock: 240, beeper: [10, 0x10, 500, 0x00], beeperT: 7000});
-  check(chip.length == 1 && chip[0][0] == 'game' && chip[0][1].frame === 240 && JSON.stringify(chip[0][1].writes) == JSON.stringify([[10, 0, 0x10], [500, 0, 0x00]]),
-        'zvuk snímku: zápisy do sběrnice game na hodinách hry');
-  frame({pass: 4, clock: 241, beeper: [20, 0x10], beeperT: 3500});
-  check(chip.length == 2 && chip[1][1].frame === 241 && chip[1][1].writes[0][0] === 20+3500, 'zvuk dalšího snímku jde až za zvuk, který ještě zní (posun o 1 ms = 3500 T)');
-  frame({pass: 5, clock: 320, beeper: [], beeperT: 0});
-  check(chip.length == 2, 'snímek bez zvuku do čipu nic neposílá');
-  frame({pass: 6, clock: 400, beeper: [5, 0x10], beeperT: 100});
-  check(chip.length == 3 && chip[2][1].writes[0][0] === 5, 'po tichu jde zvuk zase od místa snímku');
-  frame({pass: 7, clock: 480, beeper: [5, 0x10, 90, 0x00, 200, 0x10, 300, 0x00, 400, 0x10], beeperT: 500, beeperTune: [2, 6]});
-  check(chip.length == 5 && chip[3][0] == 'game' && JSON.stringify(chip[3][1].writes) == JSON.stringify([[5, 0, 0x10], [300, 0, 0x00], [400, 0, 0x10]])
-        && chip[4][0] == 'gameMusic' && chip[4][1].frame === 480 && JSON.stringify(chip[4][1].writes) == JSON.stringify([[90, 0, 0x00], [200, 0, 0x10]]),
-        'noty hudby (beeperTune) jdou sběrnicí gameMusic, ostatní zápisy sběrnicí game');
-  frame({pass: 8, clock: 560, beeper: [5, 0x10, 90, 0x00], beeperT: 100, beeperTune: [0, 4]});
-  check(chip.length == 6 && chip[5][0] == 'gameMusic', 'snímek jen s hudbou do sběrnice game nic neposílá');
-  am.writeChip = write;
-  check(JSON.stringify(Object.keys(am.constructor.GAME_OPTIONS).sort()) == JSON.stringify(['chip', 'chipSource', 'clock', 'gain', 'latency', 'lines', 'maxLead', 'rate'])
-        && am.constructor.GAME_OPTIONS.chip == 'Beeper' && am.constructor.GAME_OPTIONS.rate*am.constructor.GAME_OPTIONS.lines == 3500000,
-        'sběrnice game: čip Beeper, jednotka zápisu T-stav');
-  // ? MUSIC: OFF za hry – worker dostane zprávu music
+  game.tunePlays = false;
+  frame({pass: 3, clock: 240, sounds: [], beeperT: 0});
+  check(heard.length == 1 && heard[0].join() == 'playSound,gameMusic,gameTune,true', 'první snímek hry pustí hudbu hry dokola na sběrnici gameMusic: '+heard.join(' | '));
+  frame({pass: 4, clock: 320, sounds: ['effect3'], beeperT: 155295});
+  check(heard.length == 2 && heard[1].slice(0, 3).join() == 'playSound,sounds,game:effect3', 'zvuk snímku je událost playSound na sběrnici sounds');
+  frame({pass: 5, clock: 400, sounds: [], beeperT: 0});
+  check(heard.length == 2, 'snímek bez zvuku nic nespouští a hudbu nepouští znovu');
+  frame({pass: 6, clock: 480, sounds: ['effect8', 'effect8'], beeperT: 1});
+  check(heard.length == 3 && heard[2][2] == 'game:effect8+effect8', 'víc zvuků jednoho průchodu jde jako jeden zvuk po sobě');
+  frame({pass: 7, clock: 560, sounds: [], ending: 'gameOver'});
+  check(heard.length == 4 && heard[3].slice(0, 2).join() == 'stopAudioBus,gameMusic', 'obrazovka konce hudbu hry zastaví');
+  frame({pass: 8, clock: 640, sounds: []});
+  check(heard.length == 5 && heard[4][2] == 'gameTune', 'a další snímek hry ji pustí znovu');
+  game.sendEvent = sendEvent;
+  // připravená data: seznamy pulzů z rutin originálu
+  const ctx = am.ctx;
+  am.ctx = {sampleRate: 48000};
+  am.audioDataCache.sounds = {};
+  am.audioDataCache.gameMusic = {};
+  const samples = (data) => data.pulses.reduce((sum, pulse) => sum+data.fragments[pulse], 0);
+  const title = am.getTitleSound();
+  for (const name of ['effect0', 'effect5', 'effect12', 'pockets', 'solved', 'noise']) {
+    const data = am.audioData('sounds', 'game:'+name, {});
+    const run = title.gameSound(name);
+    check(data && data.volume === am.busVolume('sounds') && Math.abs(samples(data)*3500000/48000-run.length) < run.length*0.2+7000,
+          'připravený zvuk '+name+': pulzy v délce rutiny, hlasitost SOUNDS');
+    check(am.audioData('sounds', 'game:'+name, {}) === data, 'zvuk '+name+' se připraví jednou');
+  }
+  const twice = am.audioData('sounds', 'game:effect8+effect8', {}), once = am.audioData('sounds', 'game:effect8', {});
+  check(twice && once && twice.pulses.length >= 2*once.pulses.length && twice.pulses.length <= 2*once.pulses.length+1, 'dva zvuky po sobě = dvakrát tolik pulzů');
+  check(am.audioData('sounds', 'game:nothing', {}) === false, 'neznámý zvuk hry nic nehraje');
+  const tune = am.audioData('gameMusic', 'gameTune', {});
+  const round = 198*am.constructor.TUNE_STEP_MS*48;
+  check(tune && tune.volume === am.busVolume('gameMusic') && samples(tune) === round, 'hudba hry: kolo 198 kroků po '+am.constructor.TUNE_STEP_MS+' ms na vzorek přesně ('+(tune && samples(tune))+' / '+round+'), hlasitost MUSIC');
+  check(am.audioData('gameMusic', 'gameTune', {}) === tune, 'hudba hry se připraví jednou');
+  am.ctx = ctx;
+  check(am.constructor.GAME_OPTIONS === undefined && typeof am.hearFrame == 'undefined', 'čip Beeper zvuk hry nehraje');
+  // ? hudba ztlumená (pauza MUSIC: MUTE) nebo na nule – worker dostane
+  // zprávu music, vypne hudbu originálu a jsou slyšet kroky (operátor 2026-12-25)
   posted.length = 0;
-  app.displayOptions.music = 'off';
+  game.musicSent = true;
+  app.muted.music = true;
   frame({pass: 7, clock: 480});
   frame({pass: 8, clock: 560});
-  check(posted.filter((m) => m.id == 'music').length == 1 && posted.find((m) => m.id == 'music').on === false, 'MUSIC: OFF za hry pošle workeru zprávu music jednou');
-  app.displayOptions.music = 'on';
+  check(posted.filter((m) => m.id == 'music').length == 1 && posted.find((m) => m.id == 'music').on === false, 'MUSIC: MUTE za hry pošle workeru zprávu music jednou');
+  app.muted.music = false;
   frame({pass: 9, clock: 640});
   check(posted.filter((m) => m.id == 'music').length == 2 && posted.filter((m) => m.id == 'music')[1].on === true, 'MUSIC: ON zase zprávu music');
+  const level = am.volume.music;
+  am.volume.music = 0;
+  check(game.musicWanted() === false, 'hudba na nule = hudba originálu vypnutá (kroky)');
+  frame({pass: 10, clock: 720});
+  am.volume.music = level;
+  frame({pass: 11, clock: 800});
+  check(posted.filter((m) => m.id == 'music').map((m) => m.on).join() == 'false,true,false,true', 'posuvník na nulu a zpět: zprávy music');
+  {
+    const heard2 = [];
+    const send2 = game.sendEvent;
+    game.sendEvent = (delay, event) => { if (event.id == 'playSound' || event.id == 'stopAudioBus') { heard2.push(event.id+' '+event.bus+' '+(event.sound || '')); } };
+    game.tunePlays = true;
+    frame({pass: 12, clock: 880, music: false, sounds: ['effect5']});
+    check(heard2.join() == 'playSound sounds game:effect5,stopAudioBus gameMusic ', 'snímek bez hudby originálu: krok se spustí a hudba hry stojí: '+heard2.join());
+    game.sendEvent = send2;
+    game.tunePlays = false;
+  }
   posted.length = 0;
 }
 drawn = 0;

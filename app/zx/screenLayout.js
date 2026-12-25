@@ -46,8 +46,8 @@ export const ScreenLayout = {
   // within one pass): the 95 pictures of the loss of a life come 58 ms
   // apart and the pass takes 5.3-5.5 s, the 4 steps of the wipe of a room
   // 80 ms apart (tools/tracephysics.py, without contended memory).
-  // ? The remake shows such a picture every 60 ms (ZADANI chap. 10/4).
-  BLOCKING_MS: 60,
+  // ? The remake shows such a picture every 80 ms, the tick of a pass (ZADANI chap. 10/4).
+  BLOCKING_MS: 80,
 
   // ★ The original's screen of the end (`DEAD-E-POOS!` or the end of the
   // sequence `CONGRATULATIONS!`, both with `YOU SOLVED nn%`) waits for a

@@ -32,10 +32,25 @@ z `init` – a nad ní
 (`gameLogic.js`) dávají **každý zápis na port `$FE`** s T-stavem, ve kterém
 jeho `OUT` začíná (`tools/matchsound.mjs` drží každý zápis proti originálu).
 
-Snímek nese zvuky od minulého obrazu (`beeper`, `beeperT`) – zvuk, který
-zazněl před obrazem, jde s ním; v posledním snímku průchodu je i všechno po
-posledním obrazu. Model je dá čipu `Beeper` svision (`ChipStream`) od místa
-snímku na hodinách hry (`clock`).
+? Slyšet ale nejsou ty zápisy (operátor 2026-12-25, jako Manic Miner):
+snímek **jmenuje zvuky**, které průchod od minulého obrazu zavolal
+(`sounds`: `effect0`–`effect12`, `pockets`, `solved`, `noise`), a model je
+spustí událostí `playSound` na sběrnici `sounds` jako jeden zvuk
+(`game:effect8+effect8` – zvuky jednoho průchodu za sebou). Data –
+seznamy pulzů z týchž rutin – připravuje `AudioManager` (`titleSound.js`)
+a drží si je. Zvuk, který zazněl před obrazem, jde s ním; v posledním
+snímku průchodu je i všechno po posledním obrazu. Z převedených rutin
+workeru zbývá délka zvuku (`beeperT`); zápisy samotné (`beeper`,
+`beeperTune`) nese snímek jen nástrojům (`initData.writes`).
+
+? **Kroky** (efekt 5) hraje originál jen s vypnutou hudbou: model posílá
+zprávu `music` podle toho, jestli je hudba slyšet (pauza `MUSIC: MUTE`,
+posuvník MUSIC na nule), a bez hudby tak jdou kroky mezi `sounds`.
+
+? **Hudba ve hře hraje sama** na sběrnici `gameMusic`: celé kolo (198 dvojic
+not ze seznamu `$F518`, dvojice po 160 ms = dva tiky, 31,7 s) jako
+připravený seznam pulzů dokola od prvního snímku hry do obrazovky konce,
+ať hra dělá cokoli. Noty se mezi `sounds` nejmenují.
 
 ★ **Zvuk originálu smyčku drží.** ? Zvuk kratší než tik nic nemění; **obraz,
 jehož zvuk je delší než jeho tik, stojí, dokud zvuk nedozní** (`holdMs` =
@@ -150,7 +165,7 @@ XOR registr R). Nástroje dosadí bajty registru R ze záznamu originálu
 
 | `id` | pole | význam |
 |---|---|---|
-| `init` | `session`, `initData` | nová hra; `initData`: `seed` (0–65535), `passMs`, `blockingMs` a `endMs` (ms, nepovinné), `finishedMs` (nepovinné: ms obrazu závěru podle počtu otáček zpoždění `$BC35`, klíče 750 a 3500), `immortal` (nepovinné: ★ schovaná volba originálu `$F6F6` – dotyky životy neberou; `?devImmortal=1`), `test` (nepovinné, jen nástroje: `random` = bajty registru R), `headless` (bez časovače, tiká se zprávou `tick`), `data` (povinné: objekt se soubory `zx/rooms`, `zx/sprites`, `zx/panel`, `zx/game`), `font` (povinné: 768 bajtů fontu ROM `$3D00`–`$3FFF` – ROM v repozitáři není, model dává font svision), `room` (nepovinné, 0–30: místnost startu, `?devRoom=`), `pokes` (nepovinné: dvojice adresa–hodnota zapsané do dat originálu při startu, `?devPoke=B934:E,F6AB:60`), `music` (nepovinné, výchozí `true`: hudba ve hře; `false` = worker ji v prvním průchodu vypne klávesou `5` originálu). `data` od M6 i `zx/sound` |
+| `init` | `session`, `initData` | nová hra; `initData`: `seed` (0–65535), `passMs`, `blockingMs` a `endMs` (ms, nepovinné), `finishedMs` (nepovinné: ms obrazu závěru podle počtu otáček zpoždění `$BC35`, klíče 750 a 3500), `immortal` (nepovinné: ★ schovaná volba originálu `$F6F6` – dotyky životy neberou; `?devImmortal=1`), `test` (nepovinné, jen nástroje: `random` = bajty registru R), `writes` (nepovinné, jen nástroje: snímky nesou i zápisy na port `$FE`), `headless` (bez časovače, tiká se zprávou `tick`), `data` (povinné: objekt se soubory `zx/rooms`, `zx/sprites`, `zx/panel`, `zx/game`), `font` (povinné: 768 bajtů fontu ROM `$3D00`–`$3FFF` – ROM v repozitáři není, model dává font svision), `room` (nepovinné, 0–30: místnost startu, `?devRoom=`), `pokes` (nepovinné: dvojice adresa–hodnota zapsané do dat originálu při startu, `?devPoke=B934:E,F6AB:60`), `music` (nepovinné, výchozí `true`: hudba ve hře; `false` = worker ji v prvním průchodu vypne klávesou `5` originálu). `data` od M6 i `zx/sound` |
 | `music` | `on` | ? vypínač hudby za hry: další průchod zmáčkne klávesu `5` originálu, když hudba není, jak má být |
 | `controls` | `left`, `right`, `jump`, `action`, `pick1`, `pick2` | celý stav ovládání (pravdivostní hodnoty); neznámá pole se ignorují, chybějící se nemění |
 | `pause` | – | zastaví časovač |
@@ -192,7 +207,8 @@ relace (`GameApp.workerSession`).
 | `sprites` | vrstvy ostatních spritů, nebo `null`: `cells` jako u `wally` (dávají se po jeho), `under` a `over` = vrstvy pod a nad body Wallyho v pořadí kreslení, každá `{pen, points}` – atribut pera (inkoust a BRIGHT) a dvojice (offset v bitmapě, bity); `holes` = dvojice (offset v bitmapě, bity) děr masek k rozsvícení černě |
 | `controls` | stav ovládání, jak ho worker drží |
 | `seed`, `random` | semínko a poslední bajt generátoru |
-| `beeper` | ★ M6: zápisy na port `$FE` od minulého obrazu – `[t, bajt, …]`, `t` v T-stavech od začátku zvuku snímku (zvuky jdou za sebou) |
+| `sounds` | ? jména zvuků, které průchod od minulého obrazu zavolal, v pořadí originálu (`effectN`, `pockets`, `solved`, `noise`; noty hudby ne) – model je spustí jako připravený zvuk |
+| `beeper`, `beeperTune` | jen s `initData.writes` (nástroje): zápisy na port `$FE` od minulého obrazu – `[t, bajt, …]`, `t` v T-stavech od začátku zvuku snímku – a které z nich jsou noty hudby (`[od, do, …]`) |
 | `beeperT` | kolik T-stavů zvuky snímku trvají dohromady |
 | `holdMs` | jak dlouho snímek stojí: jeho tik, nebo jeho zvuk, když je delší |
 | `text` | ? běžící text, o který rutina místnosti od minulého obrazu žádala (`$D39D` – ať už ho originál pustil, nebo mu jiný ještě běží): `{id, text}` – číslo textu tabulky `$D2A7` a jeho znaky (bez 15 mezer konce); pruh z nich skládá zobrazení připraveným tučným fontem ROM (`GameApp.boldFont`); `null` = nikdo nežádá; `false` = snímek není obraz hry (závěr, obrazovka konce). Zobrazení text originálu ze snímku maže a pouští ho samo entitou (`GameModel.runText`) |

@@ -52,11 +52,16 @@
  * its passes, timed by the program itself: the effects `$A741`, the tones
  * `$A886`, the noise `$A8FF`, the notes of the tune `$F49C`. The converted
  * routines give **every write of port `$FE`** in T states (gameLogic.js;
- * tools/matchsound.mjs holds every write against the original) and a frame
- * carries those made since the last picture (`beeper`, `beeperT`), one
- * sound after another, with the place of the frame on the game's clock
- * (`clock`, in ms): the model hands them to svision's beeper, which keeps
- * their spacing whatever the timers do.
+ * tools/matchsound.mjs holds every write against the original), and by
+ * them the worker knows how long the sounds of a pass take (`beeperT`).
+ * ? What is heard is not those writes (the operator, 2026-12-25): a frame
+ * **names the sounds** called since the last picture (`sounds`:
+ * `effect0`-`effect12`, `pockets`, `solved`, `noise`), and the model
+ * starts them — lists of pulses the audio manager has prepared from the
+ * same routines (audioManager.js, titleSound.js). The notes of the tune
+ * are not among them: the tune plays by itself on a bus of its own. The
+ * writes themselves (`beeper`, `beeperTune`) go into a frame only for the
+ * tools (`writes` of `init`).
  *
  * ★ **The original's sound holds its loop**: the game stands while a
  * sound lasts. ? In the remake a sound that fits into a tick changes
@@ -79,7 +84,7 @@ var PASS_MS = 80;
 // ? a tick of a blocking sequence (★ the original: 58 ms between the
 // pictures of the loss of a life, 80 ms between the steps of the wipe of
 // a room, tools/tracephysics.py)
-var BLOCKING_MS = 60;
+var BLOCKING_MS = 80;
 // ? how long the screen of the end stays when no control is pressed (★ the
 // original waits for a key), and how long it stays at least
 var END_MS = 6000;
@@ -99,6 +104,9 @@ var POCKETS = 0xB934;         // the two carried objects
 var COLOUR_OFF = 0xF6CF;      // Wally takes the room's colours (key 3)
 var SOLVED = 0xF6A6;          // the parts of the game solved
 var IMMORTAL = 0xF6F6;        // ★ the hidden option: the lives are not taken
+// ? the sound routines of the original the model has a prepared sound for
+// (the effect `$A741` is `effect` and its number; a note `$F49C` has none)
+var SOUND_NAMES = {0xA8EE: 'pockets', 0xA91E: 'solved', 0xA8FF: 'noise'};
 var MUSIC = 0xF6FA;           // ★ bit 7: the tune is off (key 5)
 var TEXTS = 0xD2A7;           // the table of the running texts
 var TEXT_BLANKS = 15;         // the blanks that roll a text out are in its length
@@ -151,6 +159,11 @@ function reset() {
     // byte, …], tune: [from, to, …]} (GameLogic.beeper); `tune` says which
     // places of `writes` are the notes of the game's tune
     beeper: null,
+    // ? the names of the sounds called since the last picture, the notes
+    // of the tune left out — the model starts them (audioManager.js)
+    sounds: [],
+    // the tools' game: a frame carries the writes of port `$FE` too
+    writes: false,
     // the frame being shown is the screen of the end: 'gameOver' or 'solved'
     ending: false,
     // when it was posted (Date.now())
@@ -311,7 +324,9 @@ function picture(blocking, ms) {
                scenery: game ? state.logic.sceneryShown() : null, blocking: blocking,
                ms: ms === undefined ? (blocking ? state.blockingMs : state.passMs) : ms, ending: false,
                text: textShown(),
-               beeper: beeper.writes, beeperT: beeper.t, beeperTune: beeper.tune};
+               beeper: beeper.writes, beeperT: beeper.t, beeperTune: beeper.tune,
+               sounds: state.sounds};
+  state.sounds = [];
   beeper.writes = [];
   beeper.tune = [];
   beeper.t = 0;
@@ -336,6 +351,7 @@ function soundBefore(shown, before) {
     shown.beeper = before.beeper;
   }
   if (before) {
+    shown.sounds = before.sounds.concat(shown.sounds);
     shown.beeperT += before.beeperT;
     // ? and so does the running text it was asked for
     if (shown.text === null) {
@@ -391,15 +407,19 @@ function frame(shown) {
     // for, false when the picture is not the game's. The display
     // runs it by itself (GameModel.runText)
     text: shown.text,
-    // ★ M6: the writes of port `$FE` the frame's sounds are, `[t, byte, …]`
-    // in T states from the frame's start, how long they take together, and
+    // ? the sounds the model is to start with this frame, in the order
+    // the original called them: names of prepared sounds (audioManager.js)
+    sounds: shown.sounds,
+    // ★ M6: how long the frame's sounds take together, in T states, and
     // how long the frame stays (a tick, or its sound when that is longer)
-    beeper: shown.beeper,
     beeperT: shown.beeperT,
-    // ? which of the writes are the notes of the game's tune (`$F49C`):
-    // `[from, to, …]`, places in `beeper` — the music has a volume of its own
-    beeperTune: shown.beeperTune,
     holdMs: state.shownMs,
+    // the tools' game only (`writes` of `init`): the writes of port `$FE`
+    // the frame's sounds are, `[t, byte, …]` in T states from the frame's
+    // start, and which of them are the notes of the tune (`$F49C`):
+    // `[from, to, …]`, places in `beeper`
+    beeper: state.writes ? shown.beeper : undefined,
+    beeperTune: state.writes ? shown.beeperTune : undefined,
     music: (memory[MUSIC] & 0x80) === 0
   };
 } // frame
@@ -429,6 +449,7 @@ function post() {
     shown.beeper = [];
     shown.beeperT = 0;
     shown.beeperTune = [];
+    shown.sounds = [];
     state.shownMs = shown.ms/state.flight.speed;
   }
   state.ending = shown.ending;
@@ -588,6 +609,14 @@ function newGame(initData) {
   // ★ M6: the sound routines write here what they write to port `$FE`
   state.beeper = {t: 0, writes: [], tune: []};
   logic.beeper = state.beeper;
+  state.writes = initData.writes === true;
+  state.sounds = [];
+  logic.onSound = function(address, a) {
+    var name = address === 0xA741 ? 'effect'+a : SOUND_NAMES[address];
+    if (name) {
+      state.sounds.push(name);
+    }
+  };
   logic.loadFont(initData.font);
   DATA_FILES.forEach(function(name) { logic.loadFile(data[name]); });
   state.memory = memory;

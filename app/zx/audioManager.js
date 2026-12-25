@@ -17,16 +17,16 @@ const { TitleTune128 } = await import('./titleTune128.js?ver='+window.srcVersion
  * bit 4 of port `$FE` and nothing else, so there is one slider (R-024) —
  * and three buses, by how the sound comes about:
  *
- * **`game`** (M6) is the game's own sound. ★ The original makes it in loops
- * inside its passes (the effects `$A741`, the tones `$A886`, the noise
- * `$A8FF`, the notes of the tune `$F49C`), so there is no list of sounds
- * to prepare: every frame of the worker carries **the original's writes
- * of port `$FE`** made since the last one (held write by write against the
- * original by tools/matchsound.mjs) and {@link AudioManager#hearFrame}
- * hands them, placed in T states on the game's clock, to svision's beeper
- * in an AudioWorklet (`AudioChipHandler`, `ChipStream`,
- * `audio/chip/beeper.js`). The audio thread keeps the spacing of the
- * writes whatever the worker's timer does.
+ * **`sounds`** plays the game's own sounds too, **prepared here and only
+ * started while the game runs** (the operator, 2026-12-25, as Manic Miner
+ * has them). ★ The original makes them in loops inside its passes — the
+ * effects `$A741`, the tones of the pockets `$A8EE` and of a puzzle solved
+ * `$A91E`, the noise `$A8FF` — and each is given by its number alone, so
+ * it is a list of pulses made once from the routine's writes of port `$FE`
+ * (titleSound.js, held write by write against the original by
+ * tools/matchsound.mjs). The worker's frame names the sounds its pass has
+ * called (`sounds`) and the model starts them with `playSound`
+ * (`game:effect8+effect8` — those of one pass one after another).
  *
  * **`title`** (M6) is the original's sound outside its game: the click
  * after each picture of the intro and the tune over its last one
@@ -62,10 +62,11 @@ const { TitleTune128 } = await import('./titleTune128.js?ver='+window.srcVersion
  *   sample of the MUSIC dialog (`musicSample`, the first notes of the
  *   tune) as samples, like `title`, which keeps only the intro's clicks
  * - **`tune128`**: the title's tune of the 128K variant
- * - **`gameMusic`**: the tune of the game. ★ The original has one speaker
- *   and plays a note or an effect, never both; the worker says which of a
- *   frame's writes are the notes (`beeperTune`) and hearFrame sends those
- *   to a second beeper, on the same clock as the first
+ * - **`gameMusic`**: the tune of the game. ★ The original plays two
+ *   notes of it every other pass, inside the pass; ? the remake plays the
+ *   whole round (198 pairs of notes, `gameTune`) as a prepared list of
+ *   pulses over and over on this bus, a pair every two ticks of the
+ *   worker, whatever the game does (the operator, 2026-12-25)
  *
  * The tape is the three blocks as data/zx/tape.json times them
  * (tools/mktape.py) —
@@ -82,19 +83,6 @@ const { TitleTune128 } = await import('./titleTune128.js?ver='+window.srcVersion
  * The remake's menu is silent (R-024).
  */
 export class AudioManager extends AbstractAudioManager {
-
-  /**
-   * ★ The bus of the game's sound: the beeper, and the unit a write is
-   * placed by is a **T state** of the 48K's Z80 — the stream's "frame" is a
-   * millisecond of the game's clock (3 500 T), so a picture may stay for
-   * any time. The writes are placed 70 ms ahead of the audio thread; a
-   * frame that comes more than half a second early or at all late
-   * re-anchors the stream (svision `ChipStream`).
-   */
-  static get GAME_OPTIONS() {
-    return {chip: 'Beeper', chipSource: 'audio/chip/beeper.js', clock: TitleSound.CLOCK,
-            rate: 1000, lines: TitleSound.CLOCK/1000, latency: 0.07, maxLead: 0.5, gain: 1};
-  } // GAME_OPTIONS
 
   /**
    * ★ The bus of the 128K variant's tune: the AY at the clock of the
@@ -132,48 +120,51 @@ export class AudioManager extends AbstractAudioManager {
     this.tune128 = null;
     // a chip's bus has failed: this browser has no AudioWorklet
     this.chipless = false;
-    // until when, on the game's clock in ms, the sound handed over so far runs
-    this.busy = 0;
   } // constructor
 
-  /** a new game: its clock starts anew */
-  resetGame() {
-    this.busy = 0;
-  } // resetGame
+  /**
+   * ★ The sounds of a pass of the game, one after another, as svision's
+   * pulse handlers play them — made once for the bus (the cache is the
+   * bus's: a bus opened again has the slider's level anew).
+   * @param {string} bus - The bus.
+   * @param {string} sound - `game:` and the names of TitleSound#gameSound joined by `+`.
+   * @returns {Object|boolean} The pulse data, or false without the data.
+   */
+  gameSounds(bus, sound) {
+    var title = this.getTitleSound();
+    if (!title) {
+      return false;
+    }
+    var runs = sound.slice(5).split('+').map((name) => title.gameSound(name));
+    if (runs.some((run) => !run)) {
+      return false;
+    }
+    var audioData = TitleSound.pulses(TitleSound.sequence(runs), this.getSampleRate(), this.busVolume(bus));
+    if (audioData && this.audioDataCache[bus]) {
+      this.audioDataCache[bus][sound] = audioData;
+    }
+    return audioData;
+  } // gameSounds
 
   /**
-   * ★ The sound of a frame of the worker (M6): the original's writes of
-   * port `$FE` its sounds are (`beeper`: `t, byte` a write, in T from the
-   * frame's start), placed from the frame's place on the game's clock
-   * (`clock`, in ms) — or after the sound before, when that still runs.
-   * ? The notes of the game's tune (`beeperTune`: from, to — places in
-   * `beeper`) go to the bus `gameMusic`, the rest to `game`: the same
-   * times on two beepers, so that the music has its own volume.
-   * @param {Object} data - The `frame` message.
+   * ★ A round of the game's tune (`$F4D1`, the notes from `$F518`) as
+   * pulses, to be played over and over.
+   * @param {string} bus - The bus.
+   * @returns {Object|boolean} The pulse data, or false without the data.
    */
-  hearFrame(data) {
-    var beeper = data.beeper;
-    if (!beeper || !beeper.length) {
-      return;
+  gameTune(bus) {
+    var game = this.loadDataFile('zx/game');
+    var segment = game && game.segments ? game.segments.find((item) => item.key == 'gameTune') : null;
+    if (!segment) {
+      return false;
     }
-    var perMs = TitleSound.CLOCK/1000;
-    var shift = Math.max(0, Math.round((this.busy-data.clock)*perMs));
-    var tune = data.beeperTune || [];
-    var writes = [], music = [], next = 0;
-    for (var i = 0; i < beeper.length; i += 2) {
-      while (next < tune.length && i >= tune[next+1]) {
-        next += 2;
-      }
-      (next < tune.length && i >= tune[next] ? music : writes).push([shift+beeper[i], 0, beeper[i+1]]);
+    var run = TitleSound.gameTune(TitleSound.bytes(segment.bytes), AudioManager.TUNE_STEP_MS*TitleSound.CLOCK/1000);
+    var audioData = TitleSound.pulses(run, this.getSampleRate(), this.busVolume(bus), true);
+    if (audioData && this.audioDataCache[bus]) {
+      this.audioDataCache[bus].gameTune = audioData;
     }
-    this.busy = data.clock+(shift+data.beeperT)/perMs;
-    if (writes.length > 0) {
-      this.writeChip('game', {frame: data.clock, writes: writes});
-    }
-    if (music.length > 0) {
-      this.writeChip('gameMusic', {frame: data.clock, writes: music});
-    }
-  } // hearFrame
+    return audioData;
+  } // gameTune
 
   /**
    * The original's sound outside its game out of data/zx/sound.json, once
@@ -371,10 +362,10 @@ export class AudioManager extends AbstractAudioManager {
       return sampleHandler;
     }
 
-    if (bus == 'game' || bus == 'gameMusic' || bus == 'tune128') {
-      // a chip in a worklet: no fallback, a browser without AudioWorklet
-      // plays the game silent (the pulse handlers of the other bus fall
-      // back to the ScriptProcessor on their own). ? The intro then plays
+    if (bus == 'tune128') {
+      // a chip in a worklet: no fallback (the pulse handlers of the other
+      // buses fall back to the ScriptProcessor on their own). ? Without
+      // AudioWorklet the intro plays
       // the 48K tune instead of the 128K variant's (`chipless`, mainModel.js)
       if (this.unsupportedAudioBus !== false) {
         // (with no AudioContext at all nothing plays, whichever tune)
@@ -384,7 +375,7 @@ export class AudioManager extends AbstractAudioManager {
         }
         return new AudioSilentHandler(this.app);
       }
-      Object.assign(options, bus == 'tune128' ? AudioManager.TUNE128_OPTIONS : AudioManager.GAME_OPTIONS);
+      Object.assign(options, AudioManager.TUNE128_OPTIONS);
       var chipHandler = new AudioChipHandler(this.app);
       chipHandler.setBusVolume(volume);
       return chipHandler;
@@ -422,6 +413,13 @@ export class AudioManager extends AbstractAudioManager {
     }
     if (bus == 'tune128') {
       return sound == 'titleTune128' ? this.tune128Script() : false;
+    }
+
+    if (bus == 'gameMusic') {
+      return sound == 'gameTune' ? this.gameTune(bus) : false;
+    }
+    if (sound.indexOf('game:') === 0) {
+      return this.gameSounds(bus, sound);
     }
 
     var sampleRate = this.getSampleRate();
@@ -473,6 +471,8 @@ export class AudioManager extends AbstractAudioManager {
 
 /** the buses the slider MUSIC sets; the slider SOUNDS has the others */
 AudioManager.MUSIC_BUSES = ['music', 'tune128', 'gameMusic'];
+/** ? a pair of notes of the game's tune every two ticks of the worker, in ms */
+AudioManager.TUNE_STEP_MS = 160;
 /** how many notes of the title's tune the sample of the MUSIC dialog is */
 AudioManager.SAMPLE_NOTES = 12;
 /** the block of the tape that carries the loading picture */

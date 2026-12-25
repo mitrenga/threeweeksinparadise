@@ -69,7 +69,12 @@ M6 – zvuk:
 Od M6 drží `runworker.mjs` i zvuk ve snímcích (`beeper`, `beeperT`,
 `holdMs`) proti `build/sound/`, hudbu, kroky a vypínač `music`
 (1 582 237 234 kontrol / 0) a `runapp.mjs` úvod se zvukem, `hearFrame`,
-řádek `MUSIC` a ukázku SOUNDS (160 kontrol / 0). `tracerules.py` dostal
+řádek `MUSIC` a ukázku SOUNDS (160 kontrol / 0). Od 2026-12-25 zvuk hry
+hrají připravené seznamy pulzů (`AudioManager`, `titleSound.js`) spouštěné
+událostí a hudba hry dokola na vlastní sběrnici: `matchsound.mjs` drží
+i připravené rutiny (`pockets`, `noise`, `note`; 14 271 970 / 0),
+`runworker.mjs` jména zvuků ve snímku (`sounds`; 1 582 237 243 / 0)
+a `runapp.mjs` události a připravená data (222 / 0). `tracerules.py` dostal
 jen háček `stops` a třídu hry jako parametr – jeho výstup se nezměnil.
 
 `simlib.py` od M2: `GAME_STACK` (data hry leží i za blokem kazety),

@@ -91,15 +91,15 @@ export class GameModel extends AbstractModel {
     this.app.stack.flashState = false;
     this.sendEvent(330, {id: 'changeFlashState'});
 
-    // ★ the game's sound: the beeper fed with the original's writes of
-    // port `$FE` (audioManager.js hearFrame)
-    this.app.audioManager.resetGame();
-    this.sendEvent(0, {id: 'openAudioBus', bus: 'game',
+    // ? the game's sounds are prepared by the audio manager and only
+    // started here, as the worker's frames name them (`sounds`); the tune
+    // of the game plays over and over on a bus of its own, started with
+    // the first frame (the operator, 2026-12-25, as Manic Miner)
+    this.sendEvent(0, {id: 'openAudioBus', bus: 'sounds',
                        options: {muted: this.app.muted.sounds}});
-    // ? the notes of the game's tune on a beeper of their own: the menu's
-    // MUSIC sets their volume
     this.sendEvent(0, {id: 'openAudioBus', bus: 'gameMusic',
                        options: {muted: this.app.muted.music}});
+    this.tunePlays = false;
 
     this.gameAreaEntity = new GameAreaEntity(this.desktopEntity, 0, 0);
     this.desktopEntity.addEntity(this.gameAreaEntity);
@@ -329,14 +329,37 @@ export class GameModel extends AbstractModel {
   } // handleEvent
 
   /**
-   * ? Whether the tune of the game is wanted: MUSIC of SETTINGS > DISPLAY
-   * (★ the original's key 5 turns it off and on, and with it off the
-   * steps are heard).
+   * ? Whether the tune of the game is wanted: not when the music is muted
+   * (the pause's MUSIC: MUTE) or its slider is at nought. ★ The original's
+   * key 5 turns the tune off and on, and with it off the steps are heard
+   * (the effect 5) — so a player without the music hears Wally walk (the
+   * operator, 2026-12-25); the worker presses the key.
    * @returns {boolean}
    */
   musicWanted() {
-    return !(this.app.displayOptions && this.app.displayOptions.music == 'off');
+    return !this.app.muted.music && this.app.audioManager.volume.music > 0;
   } // musicWanted
+
+  /**
+   * ? What a frame sounds like: the sounds its pass has called, one
+   * after another as one prepared sound, and the tune of the game — on
+   * from the first frame of the game to the screen of its end.
+   * @param {Object} data - The `frame` message.
+   */
+  hearFrame(data) {
+    if (data.sounds && data.sounds.length > 0) {
+      this.sendEvent(0, {id: 'playSound', bus: 'sounds', sound: 'game:'+data.sounds.join('+'), options: false});
+    }
+    var tune = !data.ending && data.music !== false;
+    if (tune !== this.tunePlays) {
+      this.tunePlays = tune;
+      if (tune) {
+        this.sendEvent(0, {id: 'playSound', bus: 'gameMusic', sound: 'gameTune', options: {repeat: true}});
+      } else {
+        this.sendEvent(0, {id: 'stopAudioBus', bus: 'gameMusic'});
+      }
+    }
+  } // hearFrame
 
   /** pauses the worker and opens the pause menu */
   pauseGame() {
@@ -361,10 +384,9 @@ export class GameModel extends AbstractModel {
           this.fps.room = data.room;
           this.showFps();
         }
-        // ★ M6: what the frame sounds like goes to the beeper's stream
-        this.app.audioManager.hearFrame(data);
-        // ? MUSIC changed in the settings under the pause: the worker
-        // presses the original's key 5
+        this.hearFrame(data);
+        // ? the music muted or back under the pause: the worker presses
+        // the original's key 5
         if (this.musicSent !== this.musicWanted()) {
           this.musicSent = this.musicWanted();
           this.sendWorkerMessage({id: 'music', on: this.musicSent});
