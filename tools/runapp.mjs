@@ -177,6 +177,8 @@ wait.close(); pump();
 app.inputEventsManager.needEventForAudio = () => false;
 
 // --- obrazovky z menu
+// ukázka MUSIC je začátek hudby hry: její data má obrazovka MUSIC už tady (ostatní data hry až níž)
+store['tw.zx/game'] = JSON.stringify(json('data/zx/game.json'));
 for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'HallOfFameModel'], ['setSettings', 'SettingsModel'], ['setSounds', 'SoundsModel'], ['setMusic', 'MusicModel']]) {
   app.model.handleEvent({id: event});
   check(app.model.id == id, event+' -> '+app.model.id);
@@ -291,8 +293,10 @@ check(app.model === main, 'úvod čeká na klávesu');
   check(am.audioData('title', 'cosi', false) === false, 'neznámý zvuk sběrnice title není');
   // hlasitost hudby: vlastní posuvník, sběrnice music / tune128 / gameMusic
   const sample = am.audioData('music', 'musicSample', false);
-  check(sample && sample.samples.length/rate > 1.5 && sample.samples.length/rate < 6 && same(Buffer.from(sample.samples.buffer, 0, 4000), Buffer.from(round.samples.buffer, 0, 4000)),
-        'ukázka MUSIC je začátek kola hudby: '+(sample ? (sample.samples.length/rate).toFixed(2) : '?')+' s');
+  check(sample && Math.abs(sample.samples.length/rate-5.76) < 0.001 && sample === am.audioData('music', 'musicSample', false)
+        && sample.samples.some((value) => Math.abs(value) > 0.3),
+        'ukázka MUSIC je začátek hudby hry, 36 kroků = 5,76 s: '+(sample ? (sample.samples.length/rate).toFixed(2) : '?')+' s');
+  delete store['tw.zx/game'];
   const kept = [am.volume.sounds, am.volume.music];
   am.volume.sounds = 3; am.volume.music = 8;
   check(['music', 'tune128', 'gameMusic'].every((bus) => am.busVolume(bus) === am.volumeLevel(8)) && ['title', 'game', 'sounds'].every((bus) => am.busVolume(bus) === am.volumeLevel(3)),

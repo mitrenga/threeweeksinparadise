@@ -31,6 +31,11 @@ export class VolumeModel extends SceneryModel {
     this.volumeEntity = null;
   } // constructor
 
+  moreDataFiles() {
+    // the sample of MUSIC is the beginning of the game's tune
+    return this.id == 'MusicModel' ? ['zx/game'] : [];
+  } // moreDataFiles
+
   initPanel(panel, w, h) {
     // the look of the menu's dialogs, in the menu's font — the game's bold
     // letters, proportional, as ABOUT GAME and SETTINGS have them

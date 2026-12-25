@@ -26,7 +26,7 @@ const { VolumeControl } = await import('../svision/js/platform/canvas2D/dialogs/
  * it writes the cookie and restarts the page (AbstractApp.switchPlatform).
  * With one version the item is not there.
  *
- * PLAYER NAME, SOUNDS, MUSIC and SETTINGS are screens of their own
+ * PLAYER NAME, SOUNDS and SETTINGS are screens of their own
  * (PlayerNameModel, VolumeModel, SettingsModel); the only window over the
  * menu is the one asking for the browser's gesture for audio.
  *
@@ -47,7 +47,6 @@ export class MenuModel extends SceneryModel {
       {t1: 'PLAYER NAME', event: {id: 'setPlayerName'}, penColor: game, t2: 'playerName'},
       {t1: 'HALL OF FAME', event: {id: 'showHallOfFame'}, penColor: game},
       {t1: 'SOUNDS', event: {id: 'setSounds'}, penColor: choice, t2: 'sounds'},
-      {t1: 'MUSIC', event: {id: 'setMusic'}, penColor: choice, t2: 'music'},
       {t1: 'SETTINGS', event: {id: 'setSettings'}, penColor: choice},
       {t1: 'LOAD TAPE', event: {id: 'startTapeLoading'}, penColor: about},
       {t1: 'ABOUT GAME', event: {id: 'showAbout'}, penColor: about}
@@ -58,7 +57,7 @@ export class MenuModel extends SceneryModel {
     if (this.platforms.length > 1) {
       // the item names the version it goes to (operator 2026-12-21; it
       // was PLATFORM with the running version at the right)
-      this.menuItems.splice(6, 0, {t1: 'SWITCH TO '+MenuModel.platformLabel(this.nextPlatform()), event: {id: 'switchPlatform'}, penColor: choice});
+      this.menuItems.splice(5, 0, {t1: 'SWITCH TO '+MenuModel.platformLabel(this.nextPlatform()), event: {id: 'switchPlatform'}, penColor: choice});
     }
     // eight items 15 px apart, or nine with SWITCH TO 13 px apart: 120 px at
     // most (initData)
@@ -169,8 +168,6 @@ export class MenuModel extends SceneryModel {
             return self.app.playerName;
           case 'sounds':
             return self.volumeText(self.app.audioManager.volume.sounds);
-          case 'music':
-            return self.volumeText(self.app.audioManager.volume.music);
         }
         break;
 
@@ -265,11 +262,6 @@ export class MenuModel extends SceneryModel {
       case 'setSounds':
         // a screen of its own (VolumeModel)
         this.app.setModel('SoundsModel');
-        return true;
-
-      case 'setMusic':
-        // a screen of its own (VolumeModel)
-        this.app.setModel('MusicModel');
         return true;
 
       case 'setSettings':

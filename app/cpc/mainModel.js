@@ -95,13 +95,14 @@ export class MainModel extends AbstractModel {
     // gesture the browser wants for audio); without the sound's data the
     // title is silent
     var audio = this.app.audioManager;
-    // the bus `music`: the tune has the volume of the menu's MUSIC
-    this.sendEvent(0, {id: 'openAudioBus', bus: 'music', options: {muted: this.app.muted.music}});
-    this.sendEvent(0, {id: 'playSound', bus: 'music', sound: 'titleTune', options: {repeat: true}});
+    // the bus `sounds`: ★ the CPC version has no tune in the game, so the
+    // title's tune has the volume of the menu's SOUNDS (operator 2026-12-25)
+    this.sendEvent(0, {id: 'openAudioBus', bus: 'sounds', options: {muted: this.app.muted.sounds}});
+    this.sendEvent(0, {id: 'playSound', bus: 'sounds', sound: 'titleTune', options: {repeat: true}});
 
     if (this.tape) {
       // ? the end of LOAD TAPE: one round of the tune, then the menu
-      var heard = !this.app.muted.music && audio.volume.music > 0;
+      var heard = !this.app.muted.sounds && audio.volume.sounds > 0;
       var round = audio.tuneMs('titleTune');
       this.sendEvent(heard && round > 0 ? round : MainModel.TAPE_END_MS, {id: 'titleEnd'});
     }

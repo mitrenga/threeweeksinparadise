@@ -4,7 +4,7 @@ const { DialogTheme } = await import('../svision/js/platform/canvas2D/dialogs/di
 // begin code
 
 /**
- * SOUNDS and MUSIC — the volume of one of the two — as a screen of its own
+ * SOUNDS — the volume — as a screen of its own
  * on the background of SceneryModel (the grass and the palm; operator
  * 2026-12-22), the way SETTINGS is one (settingsModel.js): the volume panel
  * of svision (CPCVolumeEntity) fills the model's panel under the heading —
@@ -12,15 +12,15 @@ const { DialogTheme } = await import('../svision/js/platform/canvas2D/dialogs/di
  * the grass). The panel paints no background of its own, so the palm's
  * leaves stay behind it.
  *
- * One class for both: the application makes it as `SoundsModel` (the
- * volume `sounds`) and as `MusicModel` (the volume `music`), see
- * VolumeModel.KINDS. CLOSE (Escape, GamepadExit) goes back to the menu.
+ * The application makes it as `SoundsModel` (VolumeModel.KINDS; ★ the CPC
+ * version has no MUSIC — no tune in the game, the title's tune has the
+ * level of SOUNDS). CLOSE (Escape, GamepadExit) goes back to the menu.
  */
 export class VolumeModel extends SceneryModel {
 
   /**
    * @param {GameApp} app
-   * @param {string} id - `SoundsModel` or `MusicModel` (VolumeModel.KINDS).
+   * @param {string} id - `SoundsModel` (VolumeModel.KINDS).
    */
   constructor(app, id) {
     super(app);
@@ -67,8 +67,7 @@ VolumeModel.TOP = SceneryModel.TOP;
  * menu's item to come back to.
  */
 VolumeModel.KINDS = {
-  SoundsModel: {title: 'SOUNDS', bus: 'sounds', cookie: 'audioBusSoundsLevel', sample: 'volumeSample', menuEvent: 'setSounds'},
-  MusicModel: {title: 'MUSIC', bus: 'music', cookie: 'audioBusMusicLevel', sample: 'musicSample', menuEvent: 'setMusic'}
+  SoundsModel: {title: 'SOUNDS', bus: 'sounds', cookie: 'audioBusSoundsLevel', sample: 'volumeSample', menuEvent: 'setSounds'}
 };
 
 export default VolumeModel;

@@ -59,8 +59,8 @@ const { TitleTune128 } = await import('./titleTune128.js?ver='+window.srcVersion
  * {@link AudioManager.MUSIC_BUSES} play —
  *
  * - **`music`**: the title's 48K tune (`titleRest`, `titleTune`) and the
- *   sample of the MUSIC dialog (`musicSample`, the first notes of the
- *   tune) as samples, like `title`, which keeps only the intro's clicks
+ *   sample of the MUSIC screen (`musicSample`, the first notes of the
+ *   game's tune) as samples, like `title`, which keeps only the intro's clicks
  * - **`tune128`**: the title's tune of the 128K variant
  * - **`gameMusic`**: the tune of the game. ★ The original plays two
  *   notes of it every other pass, inside the pass; ? the remake plays the
@@ -153,18 +153,30 @@ export class AudioManager extends AbstractAudioManager {
    * @returns {Object|boolean} The pulse data, or false without the data.
    */
   gameTune(bus) {
-    var game = this.loadDataFile('zx/game');
-    var segment = game && game.segments ? game.segments.find((item) => item.key == 'gameTune') : null;
-    if (!segment) {
+    var run = this.gameTuneRun();
+    if (!run) {
       return false;
     }
-    var run = TitleSound.gameTune(TitleSound.bytes(segment.bytes), AudioManager.TUNE_STEP_MS*TitleSound.CLOCK/1000);
     var audioData = TitleSound.pulses(run, this.getSampleRate(), this.busVolume(bus), true);
     if (audioData && this.audioDataCache[bus]) {
       this.audioDataCache[bus].gameTune = audioData;
     }
     return audioData;
   } // gameTune
+
+  /**
+   * The writes of the game's tune out of data/zx/game.json.
+   * @param {number} [count] - Only the first so many pairs of notes.
+   * @returns {Object|boolean} `{writes, length}`, or false without the data.
+   */
+  gameTuneRun(count) {
+    var game = this.loadDataFile('zx/game');
+    var segment = game && game.segments ? game.segments.find((item) => item.key == 'gameTune') : null;
+    if (!segment) {
+      return false;
+    }
+    return TitleSound.gameTune(TitleSound.bytes(segment.bytes), AudioManager.TUNE_STEP_MS*TitleSound.CLOCK/1000, count);
+  } // gameTuneRun
 
   /**
    * The original's sound outside its game out of data/zx/sound.json, once
@@ -184,14 +196,15 @@ export class AudioManager extends AbstractAudioManager {
   /**
    * A sound of the bus `title` as samples at the context's rate, made once:
    * `introClick` (★ the effect 7 after a picture of the intro), `titleRest`
-   * (★ the first note of the tune, a rest), `musicSample` (the first notes
-   * of the round, the sample of the MUSIC dialog) and `titleTune` (★ a round of
+   * (★ the first note of the tune, a rest), `musicSample` (★ the first notes
+   * of the game's tune, the sample of the MUSIC screen) and `titleTune` (★ a round of
    * the tune, which goes on for ever).
    * @param {string} sound - The name.
    * @returns {PCMSample|boolean} The sample, or false without the data.
    */
   titleSample(sound) {
-    var title = this.getTitleSound();
+    // the sample of the MUSIC screen is the game's tune, not the title's
+    var title = sound == 'musicSample' ? this.gameTuneRun(AudioManager.SAMPLE_STEPS) : this.getTitleSound();
     if (!title) {
       return false;
     }
@@ -206,7 +219,7 @@ export class AudioManager extends AbstractAudioManager {
         case 'introClick': run = title.effect(AudioManager.INTRO_EFFECT); break;
         case 'titleRest': run = title.tuneRest(false); break;
         case 'titleTune': run = title.tuneRound(false, 0x00); break;
-        case 'musicSample': run = title.tune(36, title.loop, 0x00, false, true, title.loop+AudioManager.SAMPLE_NOTES); break;
+        case 'musicSample': run = title; break;
       }
       samples[sound] = run ? new PCMSample(TitleSound.pcm(run, sampleRate), sampleRate) : false;
     }
@@ -473,8 +486,8 @@ export class AudioManager extends AbstractAudioManager {
 AudioManager.MUSIC_BUSES = ['music', 'tune128', 'gameMusic'];
 /** ? a pair of notes of the game's tune every two ticks of the worker, in ms */
 AudioManager.TUNE_STEP_MS = 160;
-/** how many notes of the title's tune the sample of the MUSIC dialog is */
-AudioManager.SAMPLE_NOTES = 12;
+/** how many pairs of notes of the game's tune the sample of the MUSIC screen is: three phrases, 5.76 s */
+AudioManager.SAMPLE_STEPS = 36;
 /** the block of the tape that carries the loading picture */
 AudioManager.SCREEN_BLOCK = 3;
 /** a frame of the script of the 128K variant's tune, in T states: a hundredth of a second */

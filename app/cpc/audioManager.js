@@ -76,10 +76,8 @@ export class AudioManager extends AbstractAudioManager {
     // first time
     this.volume = {};
     this.volume.sounds = Math.min(10, Math.max(0, Math.round(Number(Tool.readCookie('audioBusSoundsLevel', 5)))));
-    // the second slider (the menu's MUSIC, as the ZX version has it): the
-    // title's tune, on the bus `music`. ★ The CPC version has no tune in
-    // the game, so the game's bus has only the slider SOUNDS
-    this.volume.music = Math.min(10, Math.max(0, Math.round(Number(Tool.readCookie('audioBusMusicLevel', 5)))));
+    // ★ no slider MUSIC: the CPC version has no tune in the game, and the
+    // title's tune has the level of SOUNDS (operator 2026-12-25)
     // the original's tune player (titleTune.js), built when
     // data/cpc/sound.json is there, and its scripts by name
     this.titleTune = null;
@@ -154,7 +152,7 @@ export class AudioManager extends AbstractAudioManager {
         return false;
       }
       var run;
-      if (sound == 'titleTune' || sound == 'musicSample') {
+      if (sound == 'titleTune') {
         // ★ every round writes the same: the counters of the fading the
         // rounds differ by are set again by each voice's first note
         tune.reset();
@@ -165,12 +163,6 @@ export class AudioManager extends AbstractAudioManager {
         run = tune.jingle();
       }
       var frames = TitleTune.script(run, AudioManager.SCRIPT_FRAME_US);
-      if (sound == 'musicSample') {
-        // the sample of the MUSIC dialog: the first three seconds of the
-        // tune, and the three voices switched off after them
-        frames = frames.slice(0, AudioManager.SAMPLE_FRAMES);
-        frames.push([[0, 8, 0], [0, 9, 0], [0, 10, 0]]);
-      }
       this.scripts[sound] = {script: frames, ms: frames.length*AudioManager.SCRIPT_FRAME_US/1000};
     }
     return this.scripts[sound];
@@ -217,10 +209,7 @@ export class AudioManager extends AbstractAudioManager {
       return data;
     }
 
-    if (bus == 'sounds' && (sound == 'volumeSample' || sound == 'jingle' || sound == 'noise')) {
-      return this.tuneScript(sound);
-    }
-    if (bus == 'music' && (sound == 'titleTune' || sound == 'musicSample')) {
+    if (bus == 'sounds' && (sound == 'volumeSample' || sound == 'jingle' || sound == 'noise' || sound == 'titleTune')) {
       return this.tuneScript(sound);
     }
     return false;
@@ -243,13 +232,12 @@ export class AudioManager extends AbstractAudioManager {
   } // refreshVolume
 
   /**
-   * The level of a bus: the slider MUSIC for the bus `music`, the slider
-   * SOUNDS for the others.
+   * The level of a bus: the one slider SOUNDS.
    * @param {string} bus - The bus.
    * @returns {number} The gain.
    */
   busVolume(bus) {
-    return this.volumeLevel(bus == 'music' ? this.volume.music : this.volume.sounds);
+    return this.volumeLevel(this.volume.sounds);
   } // busVolume
 
   volumeLevel(volume) {
@@ -263,5 +251,3 @@ export class AudioManager extends AbstractAudioManager {
 AudioManager.AY_CLOCK = 1000000;
 /** a frame of a script of the chip, in µs */
 AudioManager.SCRIPT_FRAME_US = 10000;
-/** how many frames of the title's tune the sample of the MUSIC dialog is: three seconds */
-AudioManager.SAMPLE_FRAMES = 300;

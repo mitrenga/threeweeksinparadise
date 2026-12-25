@@ -283,12 +283,13 @@ export class TitleSound {
    * every `stepT`.
    * @param {Uint8Array} notes - The list from `$F518` on.
    * @param {number} stepT - T states between two pairs of notes.
+   * @param {number} [count] - Only the first so many pairs (the sample of the MUSIC screen).
    * @returns {Object} `{writes, length}` in T states.
    */
-  static gameTune(notes, stepT) {
+  static gameTune(notes, stepT, count) {
     var run = {t: 0, writes: []};
     var a = 0x00, steps = 0;
-    for (var n = 0; n+1 < notes.length && notes[n] != 0xFF; n += 2) {
+    for (var n = 0; n+1 < notes.length && notes[n] != 0xFF && !(steps >= count); n += 2) {
       run.t = steps*stepT;
       for (var voice = 0; voice < 2; voice++) {
         if (notes[n+voice] != 0xFE) {

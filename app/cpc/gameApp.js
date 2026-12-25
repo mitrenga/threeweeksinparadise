@@ -80,7 +80,7 @@ export class GameApp extends AbstractApp {
     this.audioManager = new AudioManager(this);
     // one switch, SOUNDS in the pause menu (pauseGameEntity.js) and in the
     // main menu; there is no key for it
-    this.muted = {sounds: false, music: false};
+    this.muted = {sounds: false};
 
     // The fonts of the remake's own screens: the character set of the
     // machine's firmware out of svision — upper and lower case in one set —
@@ -393,7 +393,6 @@ export class GameApp extends AbstractApp {
         this.model = new SettingsModel(this);
         break;
       case 'SoundsModel':
-      case 'MusicModel':
         // one screen for both volumes (volumeModel.js)
         this.model = new VolumeModel(this, model);
         break;
