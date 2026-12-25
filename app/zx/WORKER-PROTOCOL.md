@@ -203,7 +203,7 @@ relace (`GameApp.workerSession`).
 | `pockets` | ★ dva nesené předměty `($B934)`, `($B935)`; 255 = nic |
 | `colourOff` | ★ `($F6CF)` ≠ 0: Wally bez vlastní barvy |
 | `solved` | ★ `($F6A6)`: kolik částí hry je vyřešeno |
-| `wally` | vrstva Wallyho, nebo `null`: `cells` = dvojice (offset atributu ve videopaměti, atribut před obarvením), `points` = dvojice (offset v bitmapě, jeho bity) |
+| `wally` | vrstva Wallyho, nebo `null`: `cells` = dvojice (offset atributu ve videopaměti, atribut před obarvením), `points` = dvojice (offset v bitmapě, jeho bity); `parts` = jeho barvy po bodech z `zx/colours` – vrstvy `{pen, points}` kreslené přes `points` (bez souboru prázdné) |
 | `sprites` | vrstvy ostatních spritů, nebo `null`: `cells` jako u `wally` (dávají se po jeho), `under` a `over` = vrstvy pod a nad body Wallyho v pořadí kreslení, každá `{pen, points}` – atribut pera (inkoust a BRIGHT) a dvojice (offset v bitmapě, bity); `holes` = dvojice (offset v bitmapě, bity) děr masek k rozsvícení černě |
 | `controls` | stav ovládání, jak ho worker drží |
 | `seed`, `random` | semínko a poslední bajt generátoru |

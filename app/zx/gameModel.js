@@ -729,7 +729,7 @@ export class GameModel extends AbstractModel {
 } // GameModel
 
 /** the data files the worker's memory is filled with (db/appData.php) */
-GameModel.DATA_FILES = ['zx/sound', 'zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game'];
+GameModel.DATA_FILES = ['zx/sound', 'zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game', 'zx/colours'];
 
 /** ? the running text: milliseconds a logical pixel — ★ the original's 8 points in a pass of 80 ms */
 GameModel.TEXT_MS = 10;

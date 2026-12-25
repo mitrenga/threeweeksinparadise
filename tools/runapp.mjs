@@ -99,7 +99,7 @@ store['tw.zx/sound'] = JSON.stringify(SOUND);
 // úvodní hudba varianty 128K (COLOURS: NO CLASH)
 const TUNE128 = json('data/zx/tune128.json');
 store['tw.zx/tune128'] = JSON.stringify(TUNE128);
-const GAME_FILES = ['zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game'];
+const GAME_FILES = ['zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game', 'zx/colours'];
 const WORKER_FILES = ['zx/sound'].concat(GAME_FILES);
 app.fetchData = () => '';
 app.setModel('MenuModel');
@@ -393,7 +393,7 @@ check(init && init.session === app.workerSession && init.initData.passMs == Scre
 check(init && init.initData.endMs === ScreenLayout.END_MS && init.initData.immortal === false
       && JSON.stringify(init.initData.finishedMs) == JSON.stringify(ScreenLayout.FINISHED_MS) && ScreenLayout.FINISHED_MS[0x02EE] > 0 && ScreenLayout.FINISHED_MS[0x0DAC] > 0,
       'zpráva init: doba obrazovky konce, časy závěru, bez schované volby');
-check(init && WORKER_FILES.every((name) => JSON.stringify(init.initData.data[name]) == JSON.stringify(json('data/'+name+'.json'))), 'zpráva init nese pět souborů dat hry (i zvuk)');
+check(init && WORKER_FILES.every((name) => JSON.stringify(init.initData.data[name]) == JSON.stringify(json('data/'+name+'.json'))), 'zpráva init nese šest souborů dat hry (i zvuk a barvy)');
 check(init && init.initData.music === true, 'zpráva init: hudba zapnutá (výchozí MUSIC: ON)');
 {
   // font pro worker = font, který skladatel klade na místo fontu ROM

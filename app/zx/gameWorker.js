@@ -117,6 +117,7 @@ var CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
 // the data files the memory is filled with; the sound's are the table of
 // the effects and ★ the 256 bytes of the ROM the noise `$A8FF` reads
 var DATA_FILES = ['zx/sound', 'zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game'];
+var COLOURS_FILE = 'zx/colours';
 
 var query = (typeof self !== 'undefined' && self.location) ? self.location.search : '';
 if (typeof importScripts === 'function') {
@@ -619,6 +620,10 @@ function newGame(initData) {
   };
   logic.loadFont(initData.font);
   DATA_FILES.forEach(function(name) { logic.loadFile(data[name]); });
+  // ? the colours of the sprites point by point (the sprite editor's file)
+  if (data[COLOURS_FILE]) {
+    logic.loadColours(data[COLOURS_FILE]);
+  }
   state.memory = memory;
   state.logic = logic;
   if (flight) {

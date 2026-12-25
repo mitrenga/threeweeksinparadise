@@ -103,7 +103,10 @@ export class GameAreaEntity extends ZXVideoRAMEntity {
     this.paint(sprites.behind || []);
     // in the original's order: what is behind Wally, he, what is in front
     this.paint(sprites.under);
-    this.paint([{pen: ScreenLayout.WALLY_ATTRIBUTE, points: points}]);
+    // ? Wally: his points in one colour, then his colours point by point
+    // (data/zx/colours.json) over them
+    this.paint([{pen: ScreenLayout.WALLY_BODY, points: points}]);
+    this.paint(data.wally && data.wally.parts ? data.wally.parts : []);
     this.paint(sprites.over);
     this.videoRAM.setPen(null);
     this.invalidate();

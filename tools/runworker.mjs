@@ -61,7 +61,7 @@ const BLOCKING_MS = ScreenLayout.BLOCKING_MS;
 const END_MS = ScreenLayout.END_MS;
 const GLOBAL = json('data/global.json');
 const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
-const DATA = Object.fromEntries(DATA_FILES.concat(['data/zx/game.json', 'data/zx/sound.json']).map((file) => [file.replace(/^data\/|\.json$/g, ''), json(file)]));
+const DATA = Object.fromEntries(DATA_FILES.concat(['data/zx/game.json', 'data/zx/sound.json', 'data/zx/colours.json']).map((file) => [file.replace(/^data\/|\.json$/g, ''), json(file)]));
 const FONT = Array.from(romFont());
 // místnost = bajt tabulky barev, předmět = tři bajty tabulky bod, řádek, místnost
 const ROOMS = segmentLength('data/zx/rooms.json', 'roomColours');
@@ -397,6 +397,7 @@ counter.section(played+' partií originálu přes controls a tick ('+playedEntit
   check(f.x === after, 'stisk během blokující sekvence se zahodil: x '+f.x+', po ztrátě života '+after);
   // vrstva Wallyho: buňky a body proti převodu nad stejnou pamětí
   const twin = newRules();
+  twin.loadColours(DATA['zx/colours']);
   twin.onRandom = () => 0;
   twin.gameBCCF();
   twin.passBBBA();
@@ -408,6 +409,27 @@ counter.section(played+' partií originálu přes controls a tick ('+playedEntit
   const wally = twin.wallyShown();
   check(f.wally && JSON.stringify(f.wally) === JSON.stringify(JSON.parse(JSON.stringify(wally))), 'vrstva Wallyho ve snímku = GameLogic.wallyShown()');
   check(wally && wally.cells.length === 2*12 && wally.points.length > 2*40, 'vrstva Wallyho: 12 buněk a body');
+  // barvy po bodech (data/zx/colours.json): každý bod Wallyho má právě jednu barvu
+  {
+    const all = new Map(), own = new Map();
+    for (let i = 0; i < wally.points.length; i += 2) { all.set(wally.points[i], wally.points[i+1]); }
+    let twice = 0;
+    for (const part of wally.parts) {
+      for (let i = 0; i < part.points.length; i += 2) {
+        twice += (own.get(part.points[i]) || 0) & part.points[i+1] ? 1 : 0;
+        own.set(part.points[i], (own.get(part.points[i]) || 0) | part.points[i+1]);
+      }
+    }
+    check(wally.parts.length >= 2 && twice === 0 && all.size === own.size && [...all].every(([offset, bits]) => own.get(offset) === bits),
+          'barvy Wallyho po bodech: '+wally.parts.length+' barev, každý jeho bod má právě jednu');
+    const bare = newRules();
+    bare.onRandom = () => 0;
+    bare.gameBCCF();
+    bare.passBBBA();
+    const a = bare.wallyShown(), b = wally;
+    check(a.parts.length === 0 && JSON.stringify(a.points) === JSON.stringify(b.points) && JSON.stringify(a.cells) === JSON.stringify(b.cells),
+          'bez souboru barev: žádné barvy po bodech, buňky a body tytéž');
+  }
   // vrstvy ostatních spritů proti převodu nad stejnou pamětí
   check(JSON.stringify(f.sprites) === JSON.stringify(JSON.parse(JSON.stringify(twin.spritesShown()))), 'vrstvy spritů ve snímku = GameLogic.spritesShown()');
   // poslední život: snímky a pak gameOver s procenty

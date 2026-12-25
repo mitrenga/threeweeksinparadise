@@ -31,6 +31,10 @@ export const ScreenLayout = {
   // ★ `$C25F`: the ink of Wally's cells — bright yellow on black
   WALLY_ATTRIBUTE: 0x46,
 
+  // ? COLOURS: NO CLASH — his colour under the colours point by point of
+  // data/zx/colours.json (GameLogic.loadColours)
+  WALLY_BODY: 0x06,
+
   // ★ the ZX Spectrum 48K: 69 888 T states a frame at 3.5 MHz, 50.08 Hz
   FRAME_TSTATES: 69888,
   CLOCK: 3500000,

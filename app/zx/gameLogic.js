@@ -233,7 +233,9 @@ class GameLogic extends RoomRenderer {
     super.wallyE269();
     var memory = this.memory;
     var from = (0xE71C+memory[0xF6B6]*192) & 0xFFFF;
-    this.drawn = {x: memory[0xF6AB], y: memory[0xF6AC], data: memory.slice(from, from+192)};
+    // ★ the pictures are mirrored where they lie; `$B932` says which way
+    this.drawn = {x: memory[0xF6AB], y: memory[0xF6AC], data: memory.slice(from, from+192),
+                  phase: memory[0xF6B6], mirrored: memory[0xB932] === 0};
     this.layers.push({wally: true});
   } // wallyE269
 
@@ -480,11 +482,11 @@ class GameLogic extends RoomRenderer {
           rubbed(this.holeBytes(this.drawn.x, this.drawn.y, 3, 0x20, this.drawn.data, 6, 0, this.drawn.data, 6, 3), k);
         }
         if (this.drawn && this.printed.size > 0 && this.wallyCells.size > 0) {
-          past(this.layerBytes(this.drawn.x, this.drawn.y, 3, 0x20, this.drawn.data, 3, true), k, 0x46);
+          past(this.layerBytes(this.drawn.x, this.drawn.y, 3, 0x20, this.drawn.data, 3, true), k, GameLogic.WALLY_BODY);
         }
         var lost = this.wallyLost(given);
         if (lost.length > 0) {
-          over.push({pen: 0x46, points: lost});
+          over.push({pen: GameLogic.WALLY_BODY, points: lost});
         }
         continue;
       }
@@ -983,6 +985,12 @@ class GameLogic extends RoomRenderer {
       return null;
     }
     var points = [];
+    // ? his colours point by point (the operator, 2026-12-25; loadColours):
+    // a layer for every colour, to be painted over his points
+    var colours = this.wallyColours || [];
+    var parts = colours.map(function(colour) {
+      return {pen: colour.pen, points: []};
+    });
     var drawn = this.drawn;
     if (drawn) {
       var shift = drawn.x & 0x07, column = drawn.x >> 3;
@@ -994,16 +1002,73 @@ class GameLogic extends RoomRenderer {
         // the three bytes of the picture (behind the three of the mask)
         var bits = ((drawn.data[line*6+3] << 24) | (drawn.data[line*6+4] << 16) | (drawn.data[line*6+5] << 8)) >>> shift;
         var base = this.word(RoomRenderer.ROWS+row*2)-0x4000;
+        // the colours of the line, shifted as the picture is
+        var masks = [];
+        for (var n = 0; n < colours.length; n++) {
+          var mask = colours[n].lines[drawn.phase*0x20+line] || 0;
+          masks.push(((drawn.mirrored ? GameLogic.mirrored24(mask) : mask) << 8) >>> shift);
+        }
         for (var i = 0; i < 4 && column+i < 0x20; i++) {
           var byte = (bits >>> (24-8*i)) & 0xFF & memory[0x4000+base+column+i];
           if (byte !== 0 && mine[(row >> 3)*0x20+column+i]) {
             points.push(base+column+i, byte);
+            for (var k = 0; k < parts.length; k++) {
+              var own = (masks[k] >>> (24-8*i)) & byte;
+              if (own !== 0) {
+                parts[k].points.push(base+column+i, own);
+              }
+            }
           }
         }
       }
     }
-    return {cells: cells, points: points};
+    return {cells: cells, points: points, parts: parts};
   } // wallyShown
+
+  /**
+   * ? The colours of the sprites point by point (`data/zx/colours.json`,
+   * GameLogic.COLOUR_PENS): Wally's 18 pictures, as the cassette has them
+   * — he looks to the right. Kept as masks: for every attribute, 24 bits
+   * a line of a picture, the left point the highest.
+   * @param {Object} file - The file: {colors, sprites}.
+   */
+  loadColours(file) {
+    var frames = file.sprites.wally.clips.right.sprites;
+    var pens = {};
+    for (var f = 0; f < frames.length; f++) {
+      for (var y = 0; y < frames[f].length; y++) {
+        var row = frames[f][y];
+        for (var x = 0; x < row.length; x++) {
+          var pen = GameLogic.COLOUR_PENS[row[x]];
+          if (pen !== undefined) {
+            if (!pens[pen]) {
+              pens[pen] = [];
+            }
+            var index = f*0x20+y;
+            pens[pen][index] = (pens[pen][index] || 0) | (1 << (23-x));
+          }
+        }
+      }
+    }
+    this.wallyColours = Object.keys(pens).map(function(pen) {
+      return {pen: Number(pen), lines: pens[pen]};
+    });
+  } // loadColours
+
+  /**
+   * ? 24 bits the other way round: a line of a picture mirrored.
+   * @param {number} bits
+   * @returns {number}
+   */
+  static mirrored24(bits) {
+    var result = 0;
+    for (var x = 0; x < 24; x++) {
+      if ((bits >> x) & 1) {
+        result |= 1 << (23-x);
+      }
+    }
+    return result;
+  } // mirrored24
 
   /**
    * ★ `$D52F`. ? A new picture begins: nothing of Wally is in it yet.
@@ -2442,6 +2507,23 @@ class GameLogic extends RoomRenderer {
 
 /** what {@link GameLogic#exit} throws */
 GameLogic.EXIT = {exit: true};
+/**
+ * ? Wally's colours point by point (COLOURS: NO CLASH; the operator,
+ * 2026-12-25) are data: `data/zx/colours.json`, in the format of svision's
+ * sprite editor (`/spriteEditor`) — the pictures as rows of characters of
+ * its palette. Here the characters of that palette and the attribute each
+ * of them is: the ink and BRIGHT. tools/mkcolours.mjs holds the palette
+ * and the shape of the pictures.
+ */
+GameLogic.COLOUR_PENS = {
+  'k': 0x00, 'b': 0x01, 'r': 0x02, 'm': 0x03, 'g': 0x04, 'c': 0x05, 'y': 0x06, 'w': 0x07,
+  'B': 0x41, 'R': 0x42, 'M': 0x43, 'G': 0x44, 'C': 0x45, 'Y': 0x46, 'W': 0x47
+};
+
+// his colour where the display has none of the file's (his points seen
+// past an object or scenery in front of him)
+GameLogic.WALLY_BODY = 0x06;
+
 /**
  * ? The sprites' own colours for COLOURS: NO CLASH (the operator, 2026-12-19):
  * the set `($E409)` in hex and the sprite's number -> the attribute, ink
