@@ -455,7 +455,7 @@ class GameLogic extends RoomRenderer {
     var behind = [];
     var gaps = null;
     var seen = GameLogic.COVERED_ROOMS.indexOf(memory[0xF6CD]) < 0;
-    var past = function(found, index, pen) {
+    var past = function(found, index, pen, split) {
       var points = [];
       if (!seen) {
         return;
@@ -469,7 +469,9 @@ class GameLogic extends RoomRenderer {
           }
         }
       }
-      if (points.length > 0) {
+      if (points.length > 0 && split) {
+        Array.prototype.push.apply(behind, logic.wallyColoured(points));
+      } else if (points.length > 0) {
         behind.push({pen: pen, points: points});
       }
     };
@@ -482,11 +484,11 @@ class GameLogic extends RoomRenderer {
           rubbed(this.holeBytes(this.drawn.x, this.drawn.y, 3, 0x20, this.drawn.data, 6, 0, this.drawn.data, 6, 3), k);
         }
         if (this.drawn && this.printed.size > 0 && this.wallyCells.size > 0) {
-          past(this.layerBytes(this.drawn.x, this.drawn.y, 3, 0x20, this.drawn.data, 3, true), k, GameLogic.WALLY_BODY);
+          past(this.layerBytes(this.drawn.x, this.drawn.y, 3, 0x20, this.drawn.data, 3, true), k, GameLogic.WALLY_BODY, true);
         }
         var lost = this.wallyLost(given);
         if (lost.length > 0) {
-          over.push({pen: GameLogic.WALLY_BODY, points: lost});
+          Array.prototype.push.apply(over, this.wallyColoured(lost));
         }
         continue;
       }
@@ -949,6 +951,57 @@ class GameLogic extends RoomRenderer {
     }
     return result;
   } // wallyLost
+
+  /**
+   * ? Wally's points by his colours (loadColours) — for his points that
+   * are not in his own layer: seen past the scenery in front of him, taken
+   * by an object in front of him.
+   * @param {number[]} points - Pairs of an offset into the bitmap and the
+   *        bits, of the Wally drawn last.
+   * @returns {Object[]} Layers {pen, points}: the points without a colour
+   *          of their own in GameLogic.WALLY_BODY, then a layer a colour.
+   */
+  wallyColoured(points) {
+    var drawn = this.drawn;
+    var colours = this.wallyColours || [];
+    var masks = {};
+    if (drawn) {
+      var shift = drawn.x & 0x07, column = drawn.x >> 3;
+      for (var line = 0; line < 0x20 && drawn.y+line < 0x80; line++) {
+        var base = this.word(RoomRenderer.ROWS+(drawn.y+line)*2)-0x4000;
+        for (var n = 0; n < colours.length; n++) {
+          var mask = colours[n].lines[drawn.phase*0x20+line] || 0;
+          mask = ((drawn.mirrored ? GameLogic.mirrored24(mask) : mask) << 8) >>> shift;
+          for (var i = 0; i < 4 && column+i < 0x20; i++) {
+            var byte = (mask >>> (24-8*i)) & 0xFF;
+            if (byte !== 0) {
+              masks[n+','+(base+column+i)] = byte;
+            }
+          }
+        }
+      }
+    }
+    var body = {pen: GameLogic.WALLY_BODY, points: []};
+    var parts = colours.map(function(colour) {
+      return {pen: colour.pen, points: []};
+    });
+    for (var p = 0; p < points.length; p += 2) {
+      var rest = points[p+1];
+      for (var k = 0; k < parts.length; k++) {
+        var own = points[p+1] & (masks[k+','+points[p]] || 0);
+        if (own !== 0) {
+          parts[k].points.push(points[p], own);
+          rest &= ~own;
+        }
+      }
+      if (rest !== 0) {
+        body.points.push(points[p], rest);
+      }
+    }
+    return [body].concat(parts).filter(function(layer) {
+      return layer.points.length > 0;
+    });
+  } // wallyColoured
 
   /**
    * ? Wally of the picture on the screen right now, for the display that
