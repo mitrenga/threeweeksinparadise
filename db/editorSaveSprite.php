@@ -10,7 +10,7 @@
  * musí být stejné jako v souboru na disku; jinak se nic nezapíše. (Tvar proti
  * originálu drží tools/mkcolours.mjs.) Zapisuje se do existujícího souboru na
  * místě, aby mu zůstal vlastník – soubor musí být pro uživatele webového
- * serveru zapisovatelný.
+ * serveru zapisovatelný (tools/checkPerms.sh).
  */
 class DataCommand {
 
