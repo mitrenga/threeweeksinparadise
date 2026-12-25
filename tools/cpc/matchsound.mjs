@@ -94,6 +94,10 @@ for (const item of routines) {
     counter.check(memory[PLAYER[0]+i] === value,
                   () => what+': paměť přehrávače '+hex(PLAYER[0]+i, 4)+' je '+hex(memory[PLAYER[0]+i])+', originál '+hex(value));
   });
+  if (item.address === NOISE) {
+    // připravený šum (AudioManager): tatáž rutina podruhé
+    compare(what+' (titleTune.js)', TitleTune.noise(), item.writes, item.length);
+  }
   if (item.address === JINGLE && item.pokes.length === 0) {
     compare(what+' (titleTune.js)', new TitleTune(SOUND).jingle(), item.writes, item.length);
   }

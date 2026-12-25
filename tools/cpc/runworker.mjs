@@ -112,7 +112,7 @@ function newWorker() {
   vm.runInContext(SOURCE, sandbox, {filename: FILE});
   return {messages, imported, send(message) { sandbox.onmessage({data: message}); }, take() { return messages.splice(0); }};
 }
-const init = (extra) => Object.assign({headless: true, seed: 1, passMs: PASS_MS, data: DATA}, extra || {});
+const init = (extra) => Object.assign({headless: true, seed: 1, passMs: PASS_MS, data: DATA, writes: true}, extra || {});
 function start(extra) {
   const worker = newWorker();
   worker.send({id: 'init', session: 1, initData: init(extra)});
@@ -389,6 +389,25 @@ const percentOf = (solved) => { const a = solved*3 & 0xFF; return a >= 0x50 ? a+
   w.send({id: 'init', session: 9, initData: init()});
   got = w.take();
   check(got.length === 1 && got[0].session === 9 && got[0].pass === 0 && same(got[0].video, frame0.video) && same(got[0].pockets, [NOTHING, NOTHING]), 'nová relace začíná znovu');
+}
+
+// --- připravené zvuky: šum místnosti 16 jménem, jeho zápisy v proudu čipu nejsou
+{
+  const run = (writes) => {
+    const [w, first] = start({room: 16, immortal: true, writes: writes, pokes: [[WALLY_X, 0x60]]});
+    const frames = [first];
+    for (let i = 0; i < 200 && !frames.some((f) => f.ayT > 400000); i++) { frames.push(tick(w)); }
+    return frames;
+  };
+  const all = run(true), app = run(false);
+  const at = all.findIndex((f) => f.ayT > 400000);
+  check(at >= 0 && app.length === all.length, 'místnost 16: šum $61AB přijde');
+  if (at >= 0) {
+    check(all[at].sounds.join() === 'noise' && app[at].sounds.join() === 'noise', 'snímek se šumem ho jmenuje: '+all[at].sounds);
+    check(all[at].ay.length-app[at].ay.length === 18*3, 'bez writes jeho 18 zápisů v proudu čipu není: '+all[at].ay.length/3+' a '+app[at].ay.length/3);
+    check(app[at].ayT === all[at].ayT && app[at].holdMs === all[at].holdMs, 'a snímek stojí stejně dlouho');
+    check(all.every((f, i) => i === at || (same(f.ay, app[i].ay) && f.sounds.length === 0)), 'ostatní snímky jsou stejné a nic nejmenují');
+  }
 }
 
 // --- room, pokes, immortal, blokující sekvence, konec hry

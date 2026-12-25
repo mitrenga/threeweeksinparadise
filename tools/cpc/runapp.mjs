@@ -336,6 +336,26 @@ check(game.fps.lastPass === 0 && game.needDraw === false, 'the frame 0 came with
 // ★ CPC-M6: the start silences the chip (`$2FAE`) — four writes at the game's clock 0
 check(chipWrites.length == 1 && chipWrites[0][0] == 'game' && chipWrites[0][1].frame === 0 && chipWrites[0][1].writes.length == 4
       && chipWrites[0][1].writes[0].join() == [52, 7, 0xB8].join(), 'the frame 0 silences the chip: '+JSON.stringify(chipWrites[0]));
+{
+  // ? the prepared sounds: a frame that names one starts it on the bus
+  // `sounds` and cuts the game's chip; its writes are not in the stream
+  const am = app.audioManager;
+  const before = [played.length, chipWrites.length];
+  am.hearFrame({clock: 5000, ay: [], ayT: 638610, sounds: ['jingle']});
+  check(chipWrites.length == before[1]+1 && chipWrites[before[1]][0] == 'game' && JSON.stringify(chipWrites[before[1]][1].writes) == '[[0,8,0]]',
+        'a prepared sound cuts the voice of the game\'s chip');
+  am.hearFrame({clock: 5100, ay: [10, 6, 0x0F], ayT: 60, sounds: []});
+  check(chipWrites[before[1]+1][1].writes[0][0] > 500000, 'the next frame\'s writes come after the prepared sound');
+  am.busy = 0;
+  for (const name of ['jingle', 'noise']) {
+    const data = am.audioData('sounds', name, {});
+    const want = name == 'jingle' ? 638.61 : 421.59;
+    check(data && Array.isArray(data.script) && Math.abs(data.ms-want) < 10 && am.audioData('sounds', name, {}) === data,
+          'the prepared '+name+': a script of the chip '+(data && data.ms)+' ms long, made once');
+  }
+  check(am.audioData('sounds', 'noise', {}).script.reduce((sum, frame) => sum+frame.length, 0) == 18, 'the noise is 18 writes');
+  check(played.length == before[0], 'the manager itself starts nothing');
+}
 const area = game.gameAreaEntity.videoRAM;
 check(area.mode === 0 && area.columns === 32 && area.rows === 24 && area.hsync === 42 && same(area.pens, SCREEN.title.inks) && area.border === 0, 'the game: mode 0, 32 x 24, the game\'s pens');
 // ★ CPC-M3: the frame 0 is the original's screen after the start, a pass its screen at the end of the pass

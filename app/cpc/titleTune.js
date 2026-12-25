@@ -220,6 +220,40 @@ export class TitleTune {
   } // jingle
 
   /**
+   * ★ `$61AB`: the noise of the rooms' devices — the noise's period down
+   * from `$1F` to `$19` and up from `$18` to `$1F`, the delay `$6233` of
+   * `$0FA0` turns after every write (★ `$0148` takes 60 µs and the chip
+   * gets the value 43 µs into it).
+   * @returns {Object} `{writes: [µs, register, value, …], length}`.
+   */
+  static noise() {
+    var t = 0, writes = [];
+    var ay = function(register, value) {
+      writes.push(t+43, register, value);
+      t += 60;
+    };
+    t += 26;
+    ay(0x08, 0x0F);
+    t += 9;
+    ay(0x07, 0xB7);
+    t += 2;
+    var c;
+    for (c = 0x1F; c !== 0x18; c--) {
+      t += 11;
+      ay(0x06, c);
+      t += 11+7*0x0FA0+2+(c === 0x19 ? 6 : 7);
+    }
+    for (; c !== 0x20; c++) {
+      t += 11;
+      ay(0x06, c);
+      t += 11+7*0x0FA0+2+(c === 0x1F ? 6 : 7);
+    }
+    t += 7;
+    ay(0x08, 0x00);
+    return {writes: writes, length: t};
+  } // noise
+
+  /**
    * Writes with their times as svision's `ChipStream` plays a script: a
    * list of frames, each a list of `[unit, register, value]`.
    * @param {Object} run - `{writes, length}`.

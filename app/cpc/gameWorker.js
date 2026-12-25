@@ -70,6 +70,8 @@ var DATA_FILES = ['cpc/rooms', 'cpc/sprites', 'cpc/panel', 'cpc/game', 'cpc/soun
 // ★ 31 rooms (the tables `$47F1`, `$5AB6`, `$5AF4`)
 var ROOMS = 31;
 // ? a proposal (★ the original's pass: 77.8-82.7 ms)
+// ? the sound routines of the original the model has a prepared sound for
+var SOUND_NAMES = {0x61F5: 'jingle', 0x61AB: 'noise'};
 var PASS_MS = 80;
 // ? a tick of a blocking sequence (★ the original: 77 ms between the
 // pictures of the loss of a life)
@@ -131,6 +133,9 @@ function reset() {
            // time of the sound routines: {t: µs, writes: [t, register,
            // value, …]} (GameLogic.ay)
            ay: {t: 0, writes: []},
+           // ? the prepared sounds called since the last picture, and
+           // where in `ay.writes` their writes are: from, to, …
+           sounds: [], scripted: [], writes: false,
            // where on the game's clock the frame being shown starts, ms: the
            // sum of the times the frames before it stayed
            clock: 0,
@@ -176,9 +181,30 @@ function randomByte() {
  */
 function picture(blocking, ms) {
   var ay = state.ay;
+  // ? the writes of the prepared sounds (the jingle, the noise) are not
+  // the stream's: the model starts those sounds by their names. The
+  // tools' game keeps every write (`writes` of `init`)
+  var writes = ay.writes;
+  var scripted = state.scripted;
+  if (scripted.length % 2) {
+    scripted.push(writes.length);
+  }
+  if (!state.writes && scripted.length > 0) {
+    writes = [];
+    for (var i = 0, range = 0; i < ay.writes.length; i += 3) {
+      while (range < scripted.length && i >= scripted[range+1]) {
+        range += 2;
+      }
+      if (!(range < scripted.length && i >= scripted[range])) {
+        writes.push(ay.writes[i], ay.writes[i+1], ay.writes[i+2]);
+      }
+    }
+  }
   var shown = {video: state.logic.screen(), blocking: blocking,
                ms: ms === undefined ? (blocking ? state.blockingMs : state.passMs) : ms,
-               ending: false, text: textShown(), ay: ay.writes, ayT: ay.t};
+               ending: false, text: textShown(), ay: writes, ayT: ay.t, sounds: state.sounds};
+  state.sounds = [];
+  state.scripted = [];
   ay.writes = [];
   ay.t = 0;
   return shown;
@@ -236,6 +262,7 @@ function soundBefore(shown, before) {
   }
   if (before) {
     shown.ayT += before.ayT;
+    shown.sounds = before.sounds.concat(shown.sounds);
     // ? and so does the running text it was asked for
     if (shown.text === null) {
       shown.text = before.text;
@@ -306,6 +333,20 @@ function newGame(initData) {
   var memory = logic.memory;
   state.ay = {t: 0, writes: []};
   logic.ay = state.ay;
+  state.writes = initData.writes === true;
+  state.sounds = [];
+  state.scripted = [];
+  logic.onSound = function(address) {
+    // a sound routine starts: the one before has made its writes
+    if (state.scripted.length % 2) {
+      state.scripted.push(state.ay.writes.length);
+    }
+    var name = SOUND_NAMES[address];
+    if (name) {
+      state.sounds.push(name);
+      state.scripted.push(state.ay.writes.length);
+    }
+  };
   // ? the register R of the original's chance: the game's own generator.
   // A tool's game has the bytes the original drew first (`test.random`)
   // — and a test flight those of its record
@@ -378,6 +419,7 @@ function post() {
     // a test flight that goes faster is silent: the sound is placed by the
     // game's clock, and that keeps the real time
     shown.ay = [];
+    shown.sounds = [];
     shown.ayT = 0;
     state.shownMs = shown.ms/state.flight.speed;
   }
@@ -408,6 +450,9 @@ function post() {
                  // original's sound routines take together, and how long
                  // the frame stays (a tick, or its sound when that is longer)
                  ay: shown.ay,
+                 // ? the prepared sounds the model is to start with this
+                 // frame (`jingle`, `noise`): their writes are not in `ay`
+                 sounds: shown.sounds,
                  ayT: shown.ayT,
                  holdMs: state.shownMs};
   postMessage(message, [message.video.buffer]);

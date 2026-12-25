@@ -20,6 +20,10 @@ const { TitleTune } = await import('./titleTune.js?ver='+window.srcVersion);
  * three to seven writes made by the main loop (`$30D7`) and the chip plays
  * it on by itself; the jingle of a puzzle solved (`$61F5`) and the noise of
  * the device of room 16 (`$61AB`) are loops of writes with delays. Every
+ * ? Those two are **prepared scripts** of the bus `sounds` (`jingle`,
+ * `noise`), started by the model when the worker's frame names them
+ * (`sounds`; the operator, 2026-12-25, as the ZX version's sounds); the
+ * writes of the short sounds stay a stream. Every
  * frame of the worker carries the writes made since the last one (`ay`:
  * `t, register, value`, held write by write against the original by
  * tools/cpc/matchsound.mjs) and {@link AudioManager#hearFrame} hands them
@@ -32,8 +36,10 @@ const { TitleTune } = await import('./titleTune.js?ver='+window.srcVersion);
  *   over and over as the original does (mainModel.js). ? A frame of the
  *   script is a hundredth of a second, so a round is played 4.1 ms longer
  *   than the original's
- * - `volumeSample`, the sample of the SOUNDS dialog: ★ the jingle of a
- *   puzzle solved (`$61F5`, 638.6 ms)
+ * - `volumeSample`, the sample of the SOUNDS dialog, and `jingle`: ★ the
+ *   jingle of a puzzle solved (`$61F5`, 638.6 ms), from the state of the
+ *   player the cassette has
+ * - `noise`: ★ the noise of the rooms' devices (`$61AB`, 421.6 ms)
  *
  * The remake's menu is silent (R-024); ★ the tape loads in silence too.
  */
@@ -97,11 +103,20 @@ export class AudioManager extends AbstractAudioManager {
    */
   hearFrame(data) {
     var ay = data.ay;
-    if (!ay || !ay.length) {
+    var scripted = data.sounds && data.sounds.length > 0;
+    if ((!ay || !ay.length) && !scripted) {
       return;
     }
     var shift = Math.max(0, Math.round((this.busy-data.clock)*1000));
     var writes = [];
+    if (scripted) {
+      // ? a prepared sound of the frame plays on the other chip (the bus
+      // `sounds`): what the game's chip still sounds is cut, as the
+      // routine's own writes would cut it (★ the effects use the voice A
+      // alone, and the routine clears their timers)
+      writes.push([shift, 8, 0]);
+    }
+    ay = ay || [];
     for (var i = 0; i < ay.length; i += 3) {
       writes.push([shift+ay[i], ay[i+1], ay[i+2]]);
     }
@@ -144,6 +159,8 @@ export class AudioManager extends AbstractAudioManager {
         // rounds differ by are set again by each voice's first note
         tune.reset();
         run = tune.round();
+      } else if (sound == 'noise') {
+        run = TitleTune.noise();
       } else {
         run = tune.jingle();
       }
@@ -200,7 +217,7 @@ export class AudioManager extends AbstractAudioManager {
       return data;
     }
 
-    if (bus == 'sounds' && sound == 'volumeSample') {
+    if (bus == 'sounds' && (sound == 'volumeSample' || sound == 'jingle' || sound == 'noise')) {
       return this.tuneScript(sound);
     }
     if (bus == 'music' && (sound == 'titleTune' || sound == 'musicSample')) {

@@ -97,6 +97,10 @@ export class GameModel extends AbstractModel {
     this.app.audioManager.resetGame();
     this.sendEvent(0, {id: 'openAudioBus', bus: 'game',
                        options: {muted: this.app.muted.sounds}});
+    // ? the jingle and the noise are prepared scripts of the bus `sounds`,
+    // started as the worker's frames name them
+    this.sendEvent(0, {id: 'openAudioBus', bus: 'sounds',
+                       options: {muted: this.app.muted.sounds}});
 
     this.gameAreaEntity = new GameAreaEntity(this.desktopEntity, 0, 0);
     this.desktopEntity.addEntity(this.gameAreaEntity);
@@ -336,6 +340,10 @@ export class GameModel extends AbstractModel {
         }
         // ★ CPC-M6: what the frame sounds like goes to the chip's stream
         this.app.audioManager.hearFrame(data);
+        if (data.sounds && data.sounds.length > 0) {
+          // one chip plays one script: the last one named wins
+          this.sendEvent(0, {id: 'playSound', bus: 'sounds', sound: data.sounds[data.sounds.length-1], options: false});
+        }
         this.updateBorder();
         this.fps.messageDraws++;
         this.drawModel();
