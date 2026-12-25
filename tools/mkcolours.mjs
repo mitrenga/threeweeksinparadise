@@ -74,7 +74,7 @@ for (let f = 0; f < WALLY.frames; f++) {
 const data = {
   colors: COLORS,
   sprites: {wally: {width: WALLY.width, height: WALLY.height, colourOnly: true,
-                    timelines: old && old.sprites.wally.timelines || {all: [{duration: 80, clip: 'right'}]},
+                    timelines: old && old.sprites.wally.timelines || {all: [{duration: 2000, clip: 'right'}]},
                     clips: {right: {type: 'sprite', sprites: frames}}}}
 };
 // stejný zápis jako PHP (JSON_PRETTY_PRINT), ať editor nedělá rozdíly v gitu

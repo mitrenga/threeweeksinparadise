@@ -25,7 +25,7 @@
             "timelines": {
                 "all": [
                     {
-                        "duration": 80,
+                        "duration": 2000,
                         "clip": "right"
                     }
                 ]
