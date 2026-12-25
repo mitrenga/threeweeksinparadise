@@ -1024,14 +1024,22 @@ class GameLogic extends RoomRenderer {
     var memory = this.memory;
     var cells = [];
     var mine = {};
+    var printed = this.printed;
+    var layer = this.layers.findIndex(function(one) {
+      return one.wally;
+    });
     this.yellow.forEach(function(under, cell) {
       var index = cell-0xF900;
       // ★ low in the room his cells run out of the 16 rows of the attributes
       // ★ a cell something coloured after him is not his any more (the
       // rooms' routines write the attributes on their own as well)
+      // ★ nor is a cell the room printed its scenery into after him, even
+      // in his own attribute (the columns of room 5): its points there are
+      // the scenery's; his points in its gaps are the layers `behind`
+      // (the cell gets back what it had all the same)
       if (index >= 0 && index < 0x200 && memory[cell] === ((under & 0x78) | 0x46)) {
         cells.push(0x1800+index, under);
-        mine[index] = true;
+        mine[index] = !(layer >= 0 && printed.get(cell) > layer);
       }
     });
     if (cells.length === 0) {
@@ -2655,12 +2663,16 @@ GameLogic.RECOLOURED = {
 /**
  * ? The cells of a room's scenery in front that cover the sprites whole
  * all the same: the room (decimal) -> [row, first column, last column] of
- * the cells. ★ Room 5: the feet of the two columns; rooms 6 and 13:
+ * the cells. ★ Room 5: the two columns whole (heads, shafts, feet); rooms 6 and 13:
  * the chest; room 25: the board TRADING POST and its post;
  * room 29: the post of the signpost.
  */
 GameLogic.COVERED_CELLS = {
-  5: [[14, 5, 10], [14, 21, 26]],
+  5: [[1, 5, 10], [1, 21, 26], [14, 5, 10], [14, 21, 26],
+      [2, 6, 9], [2, 22, 25], [3, 6, 9], [3, 22, 25], [4, 6, 9], [4, 22, 25], [5, 6, 9], [5,
+      22, 25], [6, 6, 9], [6, 22, 25], [7, 6, 9], [7, 22, 25], [8, 6, 9], [8, 22, 25], [9, 6,
+      9], [9, 22, 25], [10, 6, 9], [10, 22, 25], [11, 6, 9], [11, 22, 25], [12, 6, 9], [12,
+      22, 25], [13, 6, 9], [13, 22, 25]],
   6: [[12, 10, 14], [13, 10, 14], [14, 10, 14]],
   13: [[12, 9, 13], [13, 9, 13], [14, 9, 13]],
   25: [[5, 7, 12], [6, 7, 12], [7, 7, 12], [8, 7, 12],
