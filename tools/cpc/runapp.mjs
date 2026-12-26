@@ -371,6 +371,16 @@ check(chipWrites.length == 1 && chipWrites[0][0] == 'game' && chipWrites[0][1].f
   am.hearFrame({clock: 5100, ay: [10, 6, 0x0F], ayT: 60, sounds: []});
   check(chipWrites[before[1]+1][1].writes[0][0] > 500000, 'the next frame\'s writes come after the prepared sound');
   am.busy = 0;
+  // ? the short sounds of a frame are a prepared sound: made once, kept under its name, mixed into the stream
+  const short = [43, 8, 0x00, 120, 0, 0x5F, 197, 1, 0x01, 274, 8, 0x0F];
+  const preparedShort = am.frameSound(short);
+  check(preparedShort.name == '2b:0800+78:005f+c5:0101+112:080f' && am.effects[preparedShort.name] === preparedShort && am.frameSound(short.slice()) === preparedShort
+        && JSON.stringify(preparedShort.writes) == '[[43,8,0],[120,0,95],[197,1,1],[274,8,15]]', 'the short sounds of a frame are prepared once: '+preparedShort.name);
+  am.hearFrame({clock: 9000, ay: short, ayT: 300, sounds: []});
+  check(chipWrites[chipWrites.length-1][1].frame === 9000 && chipWrites[chipWrites.length-1][1].writes === preparedShort.writes, 'a frame of those sounds is given the prepared writes');
+  am.hearFrame({clock: 9000.1, ay: short, ayT: 300, sounds: []});
+  check(JSON.stringify(chipWrites[chipWrites.length-1][1].writes) == '[[243,8,0],[320,0,95],[397,1,1],[474,8,15]]', 'after a sound that still runs: the prepared writes later by what is left of it');
+  am.busy = 0;
   for (const name of ['jingle', 'noise']) {
     const data = am.audioData('sounds', name, {});
     const want = name == 'jingle' ? 638.61 : 421.59;

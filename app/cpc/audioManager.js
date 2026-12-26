@@ -22,12 +22,17 @@ const { TitleTune } = await import('./titleTune.js?ver='+window.srcVersion);
  * the device of room 16 (`$61AB`) are loops of writes with delays. Every
  * ? Those two are **prepared scripts** of the bus `sounds` (`jingle`,
  * `noise`), started by the model when the worker's frame names them
- * (`sounds`; the operator, 2026-12-25, as the ZX version's sounds); the
- * writes of the short sounds stay a stream. Every
- * frame of the worker carries the writes made since the last one (`ay`:
- * `t, register, value`, held write by write against the original by
- * tools/cpc/matchsound.mjs) and {@link AudioManager#hearFrame} hands them
- * over, placed in microseconds from the frame's place on the game's clock.
+ * (`sounds`; the operator, 2026-12-25, as the ZX version's sounds). Every
+ * frame of the worker carries the writes of the short sounds made since
+ * the last one (`ay`: `t, register, value`, held write by write against
+ * the original by tools/cpc/matchsound.mjs). ? They are **prepared** too
+ * (the operator, 2026-12-26, as Pyjamarama):
+ * {@link AudioManager#frameSound} makes the stream's writes of a frame's
+ * sounds once and keeps them under their name, and
+ * {@link AudioManager#hearFrame} mixes them into the chip's stream, placed
+ * in microseconds from the frame's place on the game's clock — the chip
+ * plays a short sound on while the next comes, a script of its own would
+ * clear the chip.
  *
  * **`sounds`** is the original's tune player as a script of the chip
  * (titleTune.js):
@@ -82,6 +87,8 @@ export class AudioManager extends AbstractAudioManager {
     // data/cpc/sound.json is there, and its scripts by name
     this.titleTune = null;
     this.scripts = {};
+    // the prepared short sounds of the game by name (frameSound)
+    this.effects = {};
     // until when, on the game's clock in ms, the sound handed over so far runs
     this.busy = 0;
   } // constructor
@@ -92,11 +99,34 @@ export class AudioManager extends AbstractAudioManager {
   } // resetGame
 
   /**
+   * ? The short sounds of a frame of the worker, prepared: the writes the
+   * chip's stream is given for them, made once and kept under their name —
+   * every write its microsecond, its register and its value in hex.
+   * @param {number[]} ay - `t, register, value` a write, in µs from the frame's sound start.
+   * @returns {Object} `{name, writes}`: the writes `[µs, register, value]`.
+   */
+  frameSound(ay) {
+    var name = '';
+    for (var i = 0; i < ay.length; i += 3) {
+      name += (i ? '+' : '')+ay[i].toString(16)+':'+('0'+ay[i+1].toString(16)).slice(-2)+('0'+ay[i+2].toString(16)).slice(-2);
+    }
+    if (!(name in this.effects)) {
+      var writes = [];
+      for (var k = 0; k < ay.length; k += 3) {
+        writes.push([ay[k], ay[k+1], ay[k+2]]);
+      }
+      this.effects[name] = {name: name, writes: writes};
+    }
+    return this.effects[name];
+  } // frameSound
+
+  /**
    * ★ The sound of a frame of the worker (CPC-M6): the original's writes
    * into the chip (`ay`: `t, register, value` a write, in µs from the
    * frame's sound start), placed from the frame's place on the game's
    * clock (`clock`, in ms) — or after the sound before, when that still
-   * runs.
+   * runs. ? The writes are the frame's prepared sound
+   * ({@link AudioManager#frameSound}), mixed into the chip's stream.
    * @param {Object} data - The `frame` message.
    */
   hearFrame(data) {
@@ -114,9 +144,14 @@ export class AudioManager extends AbstractAudioManager {
       // alone, and the routine clears their timers)
       writes.push([shift, 8, 0]);
     }
-    ay = ay || [];
-    for (var i = 0; i < ay.length; i += 3) {
-      writes.push([shift+ay[i], ay[i+1], ay[i+2]]);
+    var sound = ay && ay.length ? this.frameSound(ay).writes : [];
+    if (shift === 0 && !scripted) {
+      // the prepared writes as they are
+      writes = sound;
+    } else {
+      for (var i = 0; i < sound.length; i++) {
+        writes.push([shift+sound[i][0], sound[i][1], sound[i][2]]);
+      }
     }
     this.busy = data.clock+(shift+data.ayT)/1000;
     this.writeChip('game', {frame: data.clock, writes: writes});

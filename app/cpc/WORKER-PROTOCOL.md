@@ -125,7 +125,9 @@ Snímek nese zápisy od minulého obrazu (`ay`) s časem v mikrosekundách od
 začátku zvuku snímku a čas, který originál ve zvukových rutinách stráví
 (`ayT`); čas mimo ně se nepočítá. Model je předá čipu `AY` svision
 (`AudioManager.hearFrame`, sběrnice `game`) od místa snímku na hodinách
-hry (`clock`).
+hry (`clock`) – ? jako připravený zvuk: zápisy krátkých zvuků snímku se
+udělají jednou a drží pod jménem (`AudioManager.frameSound`, `effects`;
+operátor 2026-12-26, jako Pyjamarama) a do proudu čipu se přimíchají.
 
 ? **Snímek, jehož zvuk je delší než jeho tik, stojí, dokud zvuk nedozní**
 (`holdMs`): se znělkou 638,6 ms, se šumem 421,6 ms. Hodiny hry jdou o
