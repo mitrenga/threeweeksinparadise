@@ -56,8 +56,8 @@ export const ScreenLayout = {
   // ★ The original's screen of the end (`DEAD-E-POOS!` or the end of the
   // sequence `CONGRATULATIONS!`, both with `YOU SOLVED nn%`) waits for a
   // key and goes back to the menu. ? The remake keeps it for 6 s or until
-  // a control is pressed and goes on to its own GameOverModel (ZADANI
-  // chap. 10).
+  // a control is pressed and goes to the original's title (MainModel;
+  // operator 2026-12-26).
   END_MS: 6000,
 
   // ★ The pictures of the sequence of the end `$BC6E`, by the turns of its

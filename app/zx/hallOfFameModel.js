@@ -74,7 +74,7 @@ export class HallOfFameModel extends SceneryModel {
 
   /**
    * Draws the ten places.
-   * @param {Array} rows - [{name, score}] in descending order of score.
+   * @param {Array} rows - [{name, score, completed}] in the order of the table.
    * @param {boolean} original - True when there are no scores from the server
    *        to show (nobody has played yet, or offline).
    */
@@ -96,15 +96,18 @@ export class HallOfFameModel extends SceneryModel {
       var y = HallOfFameModel.TOP+i*12;
       var row = rows[i];
       var color = colors[i];
-      // place right-aligned in 32 px, the percentage right-aligned in the
-      // next 56 px, the name flush right in what is left of the width
+      // place right-aligned in 32 px; in the next 76 px the percentage, or
+      // COMPLETED in its own colour for a game played to its end (operator
+      // 2026-12-26, as Jet Set Willy has it); the name flush right in what
+      // is left of the width
       var place = new TextEntity(panel, fonts, 0, y, 32, 8, this.places[i], color, false, {align: 'right'});
       panel.addEntity(place);
       this.rowEntities.push(place);
-      var score = new TextEntity(panel, fonts, 32, y, 56, 8, row ? String(row.score)+' %' : '', color, false, {align: 'right'});
+      var completed = row && Number(row.completed) != 0;
+      var score = new TextEntity(panel, fonts, 32, y, 76, 8, row ? (completed ? 'COMPLETED' : String(row.score)+' %') : '', completed ? HallOfFameModel.COMPLETED_COLOR : color, false, {align: 'right'});
       panel.addEntity(score);
       this.rowEntities.push(score);
-      var name = new SlidingTextEntity(panel, fonts, 96, y, w-96, 8, row ? String(row.name) : '', color, false, {align: 'right', animation: 'pingPong', speed: 30});
+      var name = new SlidingTextEntity(panel, fonts, 116, y, w-116, 8, row ? String(row.name) : '', color, false, {align: 'right', animation: 'pingPong', speed: 30});
       panel.addEntity(name);
       this.rowEntities.push(name);
       this.nameEntities.push(name);
@@ -145,3 +148,5 @@ export class HallOfFameModel extends SceneryModel {
 /** the first place: the row 4, under the palm's leaves (rows 0-3) */
 HallOfFameModel.TOP = 4*8;
 
+/** the colour of COMPLETED, a game played to its end */
+HallOfFameModel.COMPLETED_COLOR = ZXColor.brightGreen;

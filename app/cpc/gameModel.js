@@ -214,10 +214,6 @@ export class GameModel extends AbstractModel {
 
     switch (event.id) {
 
-      case 'exitGame':
-        this.app.setModel('GameOverModel');
-        return true;
-
       case 'changeFlashState':
         this.app.stack.flashState = !this.app.stack.flashState;
         this.sendEvent(330, {id: 'changeFlashState'});
@@ -314,7 +310,7 @@ export class GameModel extends AbstractModel {
     }
     this.sendWorkerMessage({id: 'pause'});
     this.sendEvent(0, {id: 'pauseAllAudioBuses'});
-    this.desktopEntity.addModalEntity(new PauseGameEntity(this.desktopEntity, 80, 64, 160, 72, 'PAUSE GAME', 'GameOverModel'));
+    this.desktopEntity.addModalEntity(new PauseGameEntity(this.desktopEntity, 80, 64, 160, 72, 'PAUSE GAME', 'MenuModel'));
   } // pauseGame
 
   handleWorkerMessage(event) {
@@ -325,6 +321,10 @@ export class GameModel extends AbstractModel {
           this.fps.ticks += data.pass-this.fps.lastPass;
         }
         this.fps.lastPass = data.pass;
+        // how the game stands, for EXIT GAME of the pause
+        if (typeof data.percent === 'number') {
+          this.standing = {percent: data.percent};
+        }
         // the room goes to the readout at once, not with the next second
         if (typeof data.room === 'number' && data.room !== this.fps.room) {
           this.fps.room = data.room;
@@ -349,14 +349,27 @@ export class GameModel extends AbstractModel {
         this.drawModel();
         this.needDraw = false;
         break;
-      case 'gameOver':
-        // ★ the original's screen of the end has been shown; ? the
-        // percentage is the result
-        if (!this.gameOver) {
-          this.gameOver = true;
+      case 'result':
+        // the game has just found its end — the last life lost, or the game
+        // played to its end: the result goes to the hall of fame at once,
+        // before the original's screens of the end (operator 2026-12-26);
+        // a test flight stores its result too
+        if (!this.resultStored) {
+          this.resultStored = true;
           this.app.gameResult = {won: !!data.won, percent: data.percent};
           this.app.score = data.percent;
-          this.app.setModel('GameOverModel');
+          if (data.percent) {
+            this.fetchData('saveGame.db', false, {name: this.app.playerName, score: data.percent, completed: data.won ? 1 : 0});
+          }
+        }
+        break;
+      case 'gameOver':
+        // the original's screens of the end are over: its title with the
+        // tune, as the original goes (operator 2026-12-26; the remake has
+        // no screen of its own here)
+        if (!this.gameOver) {
+          this.gameOver = true;
+          this.app.setModel('MainModel');
         }
         break;
       case 'error':
@@ -364,6 +377,28 @@ export class GameModel extends AbstractModel {
         break;
     }
   } // handleWorkerMessage
+
+  /**
+   * EXIT GAME of the pause (PauseGameEntity calls it before it leaves for
+   * the menu): the game left unfinished goes to the hall of fame as it
+   * stands (operator 2026-12-26).
+   */
+  leaveGame() {
+    if (!this.resultStored && this.standing && this.standing.percent) {
+      this.resultStored = true;
+      this.fetchData('saveGame.db', false, {name: this.app.playerName, score: this.standing.percent, completed: 0});
+    }
+  } // leaveGame
+
+  /** saveGame.db has stored the result: the best score comes back */
+  setData(data) {
+    if (data.data && data.data.hiScore !== undefined) {
+      this.app.hiScore = data.data.hiScore;
+    }
+  } // setData
+
+  errorData(error) {
+  } // errorData
 
   /**
    * The border and the paper around the picture take the colour of the

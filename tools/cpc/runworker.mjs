@@ -94,11 +94,28 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function newWorker() {
   const messages = [];
+  let early = null;
   const imported = [];
   const sandbox = {
     onmessage: null,
     // jako prohlížeč: co je v seznamu k předání, o to odesílatel přijde
-    postMessage: (message, transfer) => messages.push(structuredClone(message, {transfer: transfer || []})),
+    postMessage: (message, transfer) => {
+      const copy = structuredClone(message, {transfer: transfer || []});
+      // ? `result`: výsledek hned, jak hra pozná konec – právě jednou, před snímky konce, a týž, jaký pak nese `gameOver`
+      if (early && early.session !== copy.session) { early = null; }
+      if (copy.id === 'result') {
+        check(early === null, 'result přijde jen jednou');
+        early = Object.assign(copy, {frames: 0});
+        return;
+      }
+      if (early && copy.id === 'frame') { early.frames++; }
+      if (copy.id === 'gameOver') {
+        check(early !== null && early.won === copy.won && early.percent === copy.percent && early.steps === copy.steps && early.frames >= 1,
+              'result před obrazovkami konce a stejný jako gameOver: '+JSON.stringify(early)+' × '+JSON.stringify(copy));
+        early = null;
+      }
+      messages.push(copy);
+    },
     setTimeout, clearTimeout, Date, Math, console, Uint8Array, Number, atob,
     importScripts: (...files) => files.forEach((file) => {
       imported.push(file);

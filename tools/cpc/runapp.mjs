@@ -292,9 +292,9 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
   } else if (id == 'HallOfFameModel') {
     // ? HALL OF FAME je obrazovka nad kulisou: nadpis na řádku 2, deset míst od řádku 4 na panelu, CLOSE na řádku tlačítek
     const model = app.model, panel = model.panelEntity;
-    model.setData({data: {a: {name: 'Wally', score: 100}, b: {name: 'Wilma', score: 42}}});
+    model.setData({data: {a: {name: 'Wally', score: 100, completed: 1}, b: {name: 'Wilma', score: 42, completed: 0}}});
     const texts = panel.entities.map((e) => e.text+'@'+e.y);
-    check(model.sceneryEntity && panel.entities.some((e) => e.text == 'HALL OF FAME' && e.y == 16) && ['1ST@32', '100 %@32', 'Wally@32', '2ND@44', '42 %@44', 'Wilma@44', '10TH@140', 'CLOSE@158'].every((t) => texts.includes(t))
+    check(model.sceneryEntity && panel.entities.some((e) => e.text == 'HALL OF FAME' && e.y == 16) && ['1ST@32', 'COMPLETED@32', 'Wally@32', '2ND@44', '42 %@44', 'Wilma@44', '10TH@140', 'CLOSE@158'].every((t) => texts.includes(t))
           && model.nameEntities.length == 10 && model.nameEntities.every((e) => e.x+e.width == model.panelWidth) && app.hiScore == 100, 'HALL OF FAME: '+texts.join(' '));
     model.handleEvent({id: 'closeHallOfFame'});
   } else {
@@ -500,24 +500,33 @@ check(!game.desktopEntity.modalEntity && app.worker.posted.some((message) => mes
 await sleep(ScreenLayout.PASS_MS*2+30);
 check(game.fps.lastPass > pausedAt, 'the worker ticks again');
 game.handleEvent({id: 'keyPress', key: 'Escape'});
+const left = [];
+game.fetchData = (...args) => left.push(args);
+game.standing = {percent: 12, steps: 345};
 game.desktopEntity.modalEntity.handleEvent({id: 'exitGame'});
-check(app.model.id == 'GameOverModel' && app.worker.posted[app.worker.posted.length-1].id == 'reset', 'EXIT GAME -> game over, the worker reset');
+check(left.length == 1 && left[0][0] == 'saveGame.db' && left[0][2].score === 12 && left[0][2].completed === 0, 'EXIT GAME: the game left is stored: '+JSON.stringify(left));
+check(app.model.id == 'MenuModel' && app.worker.posted[app.worker.posted.length-1].id == 'reset', 'EXIT GAME -> the menu, the worker reset: '+app.model.id);
 check(app.gameResult === null && app.score === 0, 'a game left has no result');
 const passAfter = game.fps.lastPass;
 await sleep(ScreenLayout.PASS_MS*2+30);
 check(game.fps.lastPass === passAfter, 'the worker is silent after reset');
-app.model.handleEvent({id: 'MenuModel'});
-check(app.model.id == 'MenuModel', 'game over -> the menu');
 // ★ CPC-M3: the last life lost -> the worker's gameOver with the percentage
 app.model.handleEvent({id: 'startGame'});
 app.model.handleEvent({id: 'keyPress', key: 'x'});
 check(app.model.id == 'GameModel', 'the second game');
 app.worker.onmessage({data: {id: 'gameOver', session: app.workerSession-1, won: false, percent: 99}});
 check(app.model.id == 'GameModel', 'gameOver of another session is dropped');
+// ? the result goes to the hall of fame the moment the game finds its end (`result`), not after the screens of the end
+const saved = [];
+app.model.fetchData = (...args) => saved.push(args);
+app.worker.onmessage({data: {id: 'result', session: app.workerSession, won: false, percent: 15}});
+app.worker.onmessage({data: {id: 'result', session: app.workerSession, won: false, percent: 16}});
+check(app.model.id == 'GameModel' && app.gameResult && app.gameResult.won === false && app.gameResult.percent === 15 && app.score === 15
+      && saved.length == 1 && saved[0][0] == 'saveGame.db' && saved[0][2].score === 15 && saved[0][2].completed === 0, 'result -> stored once, the game goes on: '+JSON.stringify(saved));
 app.worker.onmessage({data: {id: 'gameOver', session: app.workerSession, won: false, percent: 15}});
-check(app.model.id == 'GameOverModel' && app.gameResult && app.gameResult.won === false && app.gameResult.percent === 15 && app.score === 15, 'gameOver -> GameOverModel with the percentage');
-app.model.handleEvent({id: 'MenuModel'});
-check(app.model.id == 'MenuModel', 'game over -> the menu');
+check(app.model.id == 'MainModel' && saved.length == 1, 'gameOver -> the original\'s title: '+app.model.id);
+app.setModel('MenuModel');
+check(app.model.id == 'MenuModel', 'the title -> the menu');
 
 // --- LOAD TAPE
 app.model.handleEvent({id: 'startTapeLoading'});

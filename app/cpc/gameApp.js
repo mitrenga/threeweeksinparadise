@@ -15,7 +15,6 @@ const { PlayerNameModel } = await import('./playerNameModel.js?ver='+window.srcV
 const { SwitchModel } = await import('./switchModel.js?ver='+window.srcVersion);
 const { MainModel } = await import('./mainModel.js?ver='+window.srcVersion);
 const { GameModel } = await import('./gameModel.js?ver='+window.srcVersion);
-const { GameOverModel } = await import('./gameOverModel.js?ver='+window.srcVersion);
 const { TapeLoadingModel } = await import('./tapeLoadingModel.js?ver='+window.srcVersion);
 const { ZXErrorEntity } = await import('../svision/js/platform/canvas2D/zx/zxErrorEntity.js?ver='+window.srcVersion);
 const { Tool } = await import('../svision/js/tool.js?ver='+window.srcVersion);
@@ -25,7 +24,7 @@ const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.
 /**
  * Three Weeks in Paradise application shell of the CPC version, a CPC game
  * on CPCPlatform: CPCBootModel -> MenuModel -> MainModel (the original's
- * title) -> GameModel -> GameOverModel, plus TapeLoadingModel,
+ * title) -> GameModel -> MainModel again, plus TapeLoadingModel,
  * HallOfFameModel and AboutModel off the menu.
  *
  * ★ The screens of the original are here (the title with its tune, the
@@ -417,10 +416,6 @@ export class GameApp extends AbstractApp {
         break;
       case 'GameModel':
         this.model = new GameModel(this);
-        break;
-      case 'GameOverModel':
-        // the game is over either way: lost, or left through EXIT GAME
-        this.model = new GameOverModel(this, 'MenuModel');
         break;
       case 'TapeLoadingModel':
         this.model = new TapeLoadingModel(this);

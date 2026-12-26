@@ -410,6 +410,7 @@ function percent() {
  * the video memory as it is otherwise.
  */
 function post() {
+  announceResult();
   var shown = state.pending.length > 0 ? state.pending.shift() : picture(false);
   state.blocking = shown.blocking;
   // ★ the sound holds the loop: ? a picture stays its tick, or as long as
@@ -440,6 +441,9 @@ function post() {
                  border: display.border, crtc: display.crtc,
                  x: memory[WALLY], y: memory[WALLY+1], lives: memory[LIVES],
                  solved: memory[SOLVED],
+                 // the percentage the game stands at (EXIT GAME of the
+                 // pause stores it)
+                 percent: percent(),
                  pockets: [memory[POCKET_1], memory[POCKET_2]],
                  // the passes of the test flight played so far, or null
                  flight: state.flight ? state.flight.at : null,
@@ -457,6 +461,20 @@ function post() {
                  holdMs: state.shownMs};
   postMessage(message, [message.video.buffer]);
 } // post
+
+/**
+ * The game has just found its end — the last life lost (`gameOver`) or
+ * every part solved (`solved`): `result` with the original's percentage,
+ * at once and once, before the pictures of the end are shown. The model
+ * stores it in the hall of fame (operator 2026-12-26).
+ */
+function announceResult() {
+  if (!state.ended || state.ended === 'menu' || state.resultSession === state.session) {
+    return;
+  }
+  state.resultSession = state.session;
+  postMessage({id: 'result', session: state.session, won: state.ended === 'solved', percent: percent()});
+} // announceResult
 
 /**
  * The game is over and its last screen has been shown: `gameOver` with

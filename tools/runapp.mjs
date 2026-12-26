@@ -205,9 +205,9 @@ for (const [event, id] of [['showAbout', 'AboutModel'], ['showHallOfFame', 'Hall
   } else if (id == 'HallOfFameModel') {
     // ? HALL OF FAME je obrazovka nad kulisou: nadpis na řádku 2, deset míst od řádku 4 na panelu, CLOSE na řádku tlačítek
     const model = app.model, panel = model.panelEntity;
-    model.setData({data: {a: {name: 'Wally', score: 100}, b: {name: 'Wilma', score: 42}}});
+    model.setData({data: {a: {name: 'Wally', score: 100, completed: 1}, b: {name: 'Wilma', score: 42, completed: 0}}});
     const texts = panel.entities.map((e) => e.text+'@'+e.y);
-    check(model.sceneryEntity && panel.entities.some((e) => e.text == 'HALL OF FAME' && e.y == 16) && ['1ST@32', '100 %@32', 'Wally@32', '2ND@44', '42 %@44', 'Wilma@44', '10TH@140', 'CLOSE@158'].every((t) => texts.includes(t))
+    check(model.sceneryEntity && panel.entities.some((e) => e.text == 'HALL OF FAME' && e.y == 16) && ['1ST@32', 'COMPLETED@32', 'Wally@32', '2ND@44', '42 %@44', 'Wilma@44', '10TH@140', 'CLOSE@158'].every((t) => texts.includes(t))
           && model.nameEntities.length == 10 && model.nameEntities.every((e) => e.x+e.width == model.panelWidth) && app.hiScore == 100, 'HALL OF FAME: '+texts.join(' '));
     model.handleEvent({id: 'closeHallOfFame'});
   } else {
@@ -629,11 +629,13 @@ pause.handleEvent({id: 'changeMusicState'});
 check(app.muted.music === true && app.muted.sounds === false && pause.getMenuData(pause, 't2', 2) == 'MUTE', 'MUSIC v pauze ztlumí jen hudbu');
 pause.handleEvent({id: 'changeMusicState'});
 check(app.muted.music === false, 'MUSIC v pauze hudbu zase pustí');
+const left = [];
+game.fetchData = (...args) => left.push(args);
+game.standing = {percent: 12, steps: 345};
 pause.handleEvent({id: 'exitGame'});
-check(app.model.id == 'GameOverModel' && posted.some((m) => m.id == 'reset'), 'EXIT GAME: konec hry a reset workeru');
+check(app.model.id == 'MenuModel' && posted.some((m) => m.id == 'reset'), 'EXIT GAME: menu a reset workeru: '+app.model.id);
+check(left.length == 1 && left[0][0] == 'saveGame.db' && left[0][2].score === 12 && left[0][2].completed === 0, 'EXIT GAME: rozehraná hra uložená: '+JSON.stringify(left));
 check(app.gameResult === null, 'EXIT GAME: hra bez výsledku');
-app.model.handleEvent({id: 'MenuModel'});
-check(app.model.id == 'MenuModel', 'konec hry -> menu: '+app.model.id);
 {
   // konec hry z workeru: procenta originálu jsou výsledek
   app.model.handleEvent({id: 'startGame'});
@@ -642,11 +644,19 @@ check(app.model.id == 'MenuModel', 'konec hry -> menu: '+app.model.id);
   check(app.model.id == 'GameModel', 'druhá hra: '+app.model.id);
   app.worker.onmessage({data: {id: 'gameOver', session: app.workerSession-1, won: false, percent: 99}});
   check(app.model.id == 'GameModel', 'gameOver starší relace se zahodí');
-  app.worker.onmessage({data: {id: 'gameOver', session: app.workerSession, won: false, percent: 42}});
-  check(app.model.id == 'GameOverModel' && app.gameResult && app.gameResult.won === false && app.gameResult.percent === 42 && app.score === 42,
-        'zpráva gameOver: konec hry s procenty');
-  check(app.model.desktopEntity.entities.some((entity) => entity.text == 'YOU SOLVED 42%' || (entity.getText && entity.getText() == 'YOU SOLVED 42%')), 'GameOverModel ukazuje procenta');
-  app.model.handleEvent({id: 'MenuModel'});
+  // ? výsledek jde do síně slávy hned, jak hra pozná konec (zpráva result), ne až po obrazovkách konce
+  const saved = [];
+  app.model.fetchData = (...args) => saved.push(args);
+  app.worker.onmessage({data: {id: 'result', session: app.workerSession-1, won: true, percent: 99}});
+  check(saved.length == 0 && app.gameResult === null, 'result starší relace se zahodí');
+  app.worker.onmessage({data: {id: 'result', session: app.workerSession, won: true, percent: 42}});
+  app.worker.onmessage({data: {id: 'result', session: app.workerSession, won: true, percent: 43}});
+  check(app.model.id == 'GameModel' && app.gameResult && app.gameResult.won === true && app.gameResult.percent === 42 && app.score === 42
+        && saved.length == 1 && saved[0][0] == 'saveGame.db' && saved[0][2].score === 42 && saved[0][2].completed === 1 && saved[0][2].name == app.playerName,
+        'zpráva result: výsledek uložený jednou a hra běží dál: '+JSON.stringify(saved));
+  app.worker.onmessage({data: {id: 'gameOver', session: app.workerSession, won: true, percent: 42}});
+  check(app.model.id == 'MainModel' && saved.length == 1, 'zpráva gameOver: úvod originálu, nic dalšího se neukládá: '+app.model.id);
+  app.setModel('MenuModel');
   check(app.model.id == 'MenuModel', 'konec hry z workeru -> menu: '+app.model.id);
 }
 

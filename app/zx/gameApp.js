@@ -14,7 +14,6 @@ const { VolumeModel } = await import('./volumeModel.js?ver='+window.srcVersion);
 const { PlayerNameModel } = await import('./playerNameModel.js?ver='+window.srcVersion);
 const { SwitchModel } = await import('./switchModel.js?ver='+window.srcVersion);
 const { GameModel } = await import('./gameModel.js?ver='+window.srcVersion);
-const { GameOverModel } = await import('./gameOverModel.js?ver='+window.srcVersion);
 const { TapeLoadingModel } = await import('./tapeLoadingModel.js?ver='+window.srcVersion);
 const { ZXErrorEntity } = await import('../svision/js/platform/canvas2D/zx/zxErrorEntity.js?ver='+window.srcVersion);
 const { Tool } = await import('../svision/js/tool.js?ver='+window.srcVersion);
@@ -25,7 +24,7 @@ const { MENU_FONT } = await import('./menuFont.js?ver='+window.srcVersion);
 /**
  * Three Weeks in Paradise application shell of the ZX version, a ZX game on
  * ZXPlatform. LoadingModel -> MenuModel -> MainModel (the original's title)
- * -> GameModel (the game) -> GameOverModel, plus TapeLoadingModel,
+ * -> GameModel (the game) -> MainModel again, plus TapeLoadingModel,
  * HallOfFameModel and AboutModel off the menu.
  *
  * **One game, two versions** (R-065): the server picks the platform from
@@ -393,11 +392,6 @@ export class GameApp extends AbstractApp {
         break;
       case 'GameModel':
         this.model = new GameModel(this);
-        break;
-      case 'GameOverModel':
-        // the game is over either way: lost, or left through EXIT GAME; the
-        // score is stored in both cases (R-049, as manicminer / booty)
-        this.model = new GameOverModel(this, 'MenuModel');
         break;
       case 'TapeLoadingModel':
         this.model = new TapeLoadingModel(this);
