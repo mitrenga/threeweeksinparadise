@@ -1,5 +1,6 @@
 const { AbstractModel } = await import('../svision/js/abstractModel.js?ver='+window.srcVersion);
 const { BorderEntity } = await import('./borderEntity.js?ver='+window.srcVersion);
+const { PauseGameEntity } = await import('./pauseGameEntity.js?ver='+window.srcVersion);
 const { ScreenComposer } = await import('./screenComposer.js?ver='+window.srcVersion);
 const { GameAreaEntity } = await import('./gameAreaEntity.js?ver='+window.srcVersion);
 const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.js?ver='+window.srcVersion);
@@ -20,7 +21,9 @@ const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.
  * (`$0116`); the game starts on it. ★ There is no demo.
  *
  * ? Any key, click, touch or gamepad button starts the game; Escape and
- * GamepadExit go back to the remake's menu.
+ * GamepadExit (and the X in the border's corner) open the remake's panel
+ * OPTIONS — RESUME, the sound, EXIT to the remake's menu — as manicminer's
+ * MainModel; the title goes on under it.
  *
  * **CPC-M6: the tune** (the bus `sounds`, audioManager.js, titleTune.js).
  * ★ The original's player `$01BC` / `$01F4` plays three voices on the chip,
@@ -51,9 +54,9 @@ export class MainModel extends AbstractModel {
   } // constructor
 
   newBorderEntity() {
-    // the X in the corner sends keyPress Escape → the menu, for the mouse and
-    // the touchscreen, which have no Escape; a click or a touch anywhere
-    // else starts the game
+    // the X in the corner sends keyPress Escape → the OPTIONS panel, for the
+    // mouse and the touchscreen, which have no Escape; a click or a touch
+    // anywhere else starts the game
     return new BorderEntity(true, false);
   } // newBorderEntity
 
@@ -122,6 +125,10 @@ export class MainModel extends AbstractModel {
     }
 
     var input = this.app.inputEventsManager;
+    // the OPTIONS panel is open: the keys are the panel's
+    if (this.desktopEntity.modalEntity && (event.id == 'keyPress' || event.id == 'keyRelease')) {
+      return false;
+    }
     switch (event.id) {
 
       case 'changeFlashState':
@@ -138,7 +145,14 @@ export class MainModel extends AbstractModel {
         switch (event.key) {
           case 'Escape':
           case 'GamepadExit':
-            this.app.setModel('MenuModel');
+            // the remake's panel, as manicminer's MainModel: RESUME, the
+            // sound and EXIT to the menu. At the end of LOAD TAPE every key
+            // is the menu
+            if (this.tape) {
+              this.app.setModel('MenuModel');
+            } else {
+              this.desktopEntity.addModalEntity(new PauseGameEntity(this.desktopEntity, 80, 64, 160, 72, 'OPTIONS', 'MenuModel'));
+            }
             return true;
           case 'Mouse1':
           case 'Mouse2':

@@ -124,6 +124,9 @@ export class PauseGameEntity extends AbstractEntity {
       case 'changeMusicState':
         this.app.muted.music = !this.app.muted.music;
         this.sendEvent(0, 0, {id: 'muteAudioBus', bus: 'gameMusic', muted: this.app.muted.music});
+        // the intro's tune (the panel OPTIONS of MainModel)
+        this.sendEvent(0, 0, {id: 'muteAudioBus', bus: 'music', muted: this.app.muted.music});
+        this.sendEvent(0, 0, {id: 'muteAudioBus', bus: 'tune128', muted: this.app.muted.music});
         this.sendEvent(1, 0, {id: 'refreshMenu'});
         return true;
 

@@ -20,7 +20,7 @@
  *   `twPlatform` a restart stránky; totéž z druhé strany z menu verze ZX
  * - `START GAME`: bez jména dialog, se jménem titulka originálu
  *   (`MainModel`) – videopaměť proti originálu (`build/cpc/screen/`),
- *   režim 0, pera, obraz 32 × 24; Escape → menu, klávesa → hra
+ *   režim 0, pera, obraz 32 × 24; Escape → panel OPTIONS → menu, klávesa → hra
  * - hra: worker dostane `init` s pěti soubory dat a semínkem, snímky
  *   jdou na obrazovku (R-037) – **snímek 0 a průchod jsou obrazovky
  *   originálu** (`build/cpc/physics/stand.json`), vpravo Wally jde; šest
@@ -341,8 +341,22 @@ check(app.model.borderEntity.bkColor === CPCColor.black, 'the title on black');
 check(app.worker.posted.length == 0, 'the title does not touch the worker');
 for (let i = 0; i < 3; i++) { pump(); }
 check(played.length == 1 && played[0].join() == 'sounds,titleTune,true', 'the title plays its tune round after round: '+JSON.stringify(played));
-app.model.handleEvent({id: 'keyPress', key: 'Escape'});
-check(app.model.id == 'MenuModel' && app.model.menuOptions.selection == 0, 'Escape on the title -> the menu');
+// Escape (and the X of the border) opens the panel OPTIONS, as manicminer; the title goes on under it
+{
+  const title = app.model;
+  check(title.borderEntity.escapeEntity != null, 'the title has the X in its border');
+  title.handleEvent({id: 'keyPress', key: 'Escape'});
+  const panel = title.desktopEntity.modalEntity;
+  check(app.model === title && panel && panel.id == 'PauseGameEntity' && panel.title == 'OPTIONS' && panel.exitModel == 'MenuModel', 'Escape on the title -> the panel OPTIONS');
+  title.handleEvent({id: 'keyPress', key: 'x'});
+  check(app.model === title && title.desktopEntity.modalEntity === panel, 'a key under the panel does not start the game');
+  panel.handleEvent({id: 'closePauseGame'});
+  for (let i = 0; i < 3; i++) { pump(); }
+  check(app.model === title && !title.desktopEntity.modalEntity, 'RESUME closes the panel, the title stays');
+  title.handleEvent({id: 'keyPress', key: 'Escape'});
+  title.desktopEntity.modalEntity.handleEvent({id: 'exitGame'});
+}
+check(app.model.id == 'MenuModel' && app.model.menuOptions.selection == 0, 'EXIT GAME of the panel -> the menu');
 
 // --- the game: the worker's frames on the screen
 app.model.handleEvent({id: 'startGame'});

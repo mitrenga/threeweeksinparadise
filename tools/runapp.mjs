@@ -15,7 +15,7 @@
  * - dialogy SOUNDS / SETTINGS / PLAYER NAME, okno gesta pro zvuk, ABOUT,
  *   HALL OF FAME, GAME OVER
  * - **START GAME**: úvod originálu (`mainModel.js`) – 36 obrazovek v časech
- *   `ScreenLayout` proti skladateli, klávesa → hra; Escape → menu
+ *   `ScreenLayout` proti skladateli, klávesa → hra; Escape → panel OPTIONS → menu
  * - hra: `init` workeru (semínko, `passMs`, `global`), snímek do
  *   `GameAreaEntity`, rámeček, šest ovládání z kláves a gamepadu, R-037,
  *   pauza, EXIT GAME
@@ -303,8 +303,28 @@ check(app.model === main, 'úvod čeká na klávesu');
         'hlasitost: music, tune128 a gameMusic podle MUSIC, ostatní podle SOUNDS');
   [am.volume.sounds, am.volume.music] = kept;
 }
+// Escape (i X v rámečku) otevře panel OPTIONS jako Manic Miner; úvod pod ním běží dál
+const leaveTitle = (model) => {
+  model.handleEvent({id: 'keyPress', key: 'Escape'});
+  model.desktopEntity.modalEntity.handleEvent({id: 'exitGame'});
+};
+check(main.borderEntity.escapeEntity != null, 'úvod: X v rámečku');
 main.handleEvent({id: 'keyPress', key: 'Escape'});
-check(app.model.id == 'MenuModel', 'úvod: Escape zpět do menu');
+{
+  const panel = main.desktopEntity.modalEntity;
+  check(app.model === main && panel && panel.id == 'PauseGameEntity' && panel.title == 'OPTIONS' && panel.exitModel == 'MenuModel', 'úvod: Escape otevře panel OPTIONS');
+  main.handleEvent({id: 'keyPress', key: 'x'});
+  main.handleEvent({id: 'keyPress', key: 'GamepadExit'});
+  check(app.model === main && main.desktopEntity.modalEntity === panel, 'úvod: klávesa pod panelem hru nespustí');
+  panel.handleEvent({id: 'changeMusicState'});
+  check(app.muted.music === true, 'úvod: MUSIC panelu ztlumí hudbu');
+  panel.handleEvent({id: 'changeMusicState'});
+  panel.handleEvent({id: 'closePauseGame'});
+  for (let t = 0; t < 3; t += 1) { app.now += 1; main.loopModel(app.now); }
+  check(app.muted.music === false && app.model === main && !main.desktopEntity.modalEntity, 'úvod: RESUME panel zavře a úvod zůstává');
+  leaveTitle(main);
+}
+check(app.model.id == 'MenuModel', 'úvod: EXIT GAME panelu zpět do menu');
 app.displayOptions.colours = 'no clash';
 {
   // ? COLOURS: NO CLASH: s první fází hudba varianty 128K – AY, bez pomlky, dokola
@@ -331,7 +351,7 @@ app.displayOptions.colours = 'no clash';
   check(options.chip == 'AY' && options.clock == 1773450 && options.rate*options.lines == 3546900, 'sběrnice tune128: AY s hodinami stroje 128K, jednotka T-stav');
   check(am.audioData('tune128', 'cosi', false) === false, 'neznámý zvuk sběrnice tune128 není');
   check(app.model === model, 'úvod s hudbou 128K čeká na klávesu');
-  model.handleEvent({id: 'keyPress', key: 'Escape'});
+  leaveTitle(model);
 }
 {
   // ? COLOURS: NO CLASH bez AudioWorkletu: sběrnice čipu selže a hraje hudba 48K
@@ -355,7 +375,7 @@ app.displayOptions.colours = 'no clash';
   check(am.chipless === true, 'bez AudioWorkletu: správce zvuku ví, že čip nehraje');
   check(!heard.some((item) => item[0] == 'tune128') && heard.some((item) => item[1] == 'titleRest') && heard.some((item) => item[1] == 'titleTune'),
         'bez AudioWorkletu: místo hudby 128K hraje hudba 48K');
-  model.handleEvent({id: 'keyPress', key: 'Escape'});
+  leaveTitle(model);
   // a příště už sběrnici čipu ani neotvírá
   app.model.handleEvent({id: 'startGame'});
   const next = app.model, opened = [];
@@ -363,7 +383,7 @@ app.displayOptions.colours = 'no clash';
   next.sendEvent = (delay, event) => { if (event.id == 'openAudioBus') { opened.push(event.bus); } return send2(delay, event); };
   for (let t = 0; t < 500; t += 1) { app.now += 1; next.loopModel(app.now); }
   check(next.tune128 === false && !opened.includes('tune128'), 'bez AudioWorkletu: další úvod jde rovnou s hudbou 48K');
-  next.handleEvent({id: 'keyPress', key: 'Escape'});
+  leaveTitle(next);
   am.chipless = false;
   am.unsupportedAudioBus = false;
 }
