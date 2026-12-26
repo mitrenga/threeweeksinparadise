@@ -107,7 +107,7 @@ let menu = app.model;
 check(menu.id == 'MenuModel', 'menu: '+menu.id);
 check(same(Object.values(app.globalData), Object.values(GLOBAL)) || JSON.stringify(app.globalData) == JSON.stringify(GLOBAL), 'global z localStorage');
 check(menu.menuItems.length == 8 && !menu.menuItems.some((item) => item.event.id == 'switchPlatform'), 'jedna platforma: osm položek bez PLATFORM');
-check(menu.menuItems.map((item) => item.t1).join() == 'START GAME,PLAYER NAME,HALL OF FAME,SOUNDS,MUSIC,SETTINGS,LOAD TAPE,ABOUT GAME', 'položky menu');
+check(menu.menuItems.map((item) => item.t1).join() == 'START GAME,PLAYER NAME,HALL OF FAME,SOUNDS,MUSIC,SETTINGS,SHOW TAPE LOADING,ABOUT GAME', 'položky menu');
 check(menu.menuEntity && menu.menuEntity.menuEntities.length == 8, 'osm řádků menu');
 const scenery = new ScreenComposer(SCREEN);
 scenery.sceneryBBA5();

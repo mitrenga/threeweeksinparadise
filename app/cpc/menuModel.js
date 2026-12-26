@@ -49,7 +49,7 @@ export class MenuModel extends SceneryModel {
       {t1: 'HALL OF FAME', event: {id: 'showHallOfFame'}, penColor: game},
       {t1: 'SOUNDS', event: {id: 'setSounds'}, penColor: choice, t2: 'sounds'},
       {t1: 'SETTINGS', event: {id: 'setSettings'}, penColor: choice},
-      {t1: 'LOAD TAPE', event: {id: 'startTapeLoading'}, penColor: about},
+      {t1: 'SHOW TAPE LOADING', event: {id: 'startTapeLoading'}, penColor: about},
       {t1: 'ABOUT GAME', event: {id: 'showAbout'}, penColor: about}
     ];
     // the versions of the game the server offers (R-065); the item is there
