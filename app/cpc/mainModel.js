@@ -51,8 +51,10 @@ export class MainModel extends AbstractModel {
   } // constructor
 
   newBorderEntity() {
-    // no X in the border: a click or a touch anywhere starts the game
-    return new BorderEntity(false, false);
+    // the X in the corner sends keyPress Escape → the menu, for the mouse and
+    // the touchscreen, which have no Escape; a click or a touch anywhere
+    // else starts the game
+    return new BorderEntity(true, false);
   } // newBorderEntity
 
   init() {

@@ -438,16 +438,35 @@ export class AudioManager extends AbstractAudioManager {
     var sampleRate = this.getSampleRate();
     var level = this.volumeLevel(this.volume.sounds);
     var tape = /^tape(Block|Pilot|Noise)(\d+)$/.exec(sound);
+    // every sound is made once and kept in the bus's cache (the tape's
+    // blocks, the key's click and the SOUNDS sample too — the operator,
+    // 2026-12-26); they carry the slider's level, a slider moved empties
+    // the caches (refreshVolume)
     if (tape) {
-      return this['tape'+tape[1]+'Sound'](sampleRate, level, Number(tape[2]));
+      return this.keep(bus, sound, this['tape'+tape[1]+'Sound'](sampleRate, level, Number(tape[2])));
     }
     switch (sound) {
-      case 'keyboardSound': return ZXMachineSounds.keyClick(sampleRate, level);
+      case 'keyboardSound': return this.keep(bus, sound, ZXMachineSounds.keyClick(sampleRate, level));
       // ★ the five rising tones of a puzzle solved (`$A91E`), 297 ms
-      case 'volumeSample': return TitleSound.pulses(TitleSound.solved(), sampleRate, level);
+      case 'volumeSample': return this.keep(bus, sound, TitleSound.pulses(TitleSound.solved(), sampleRate, level));
     }
     return false;
   } // audioData
+
+  /**
+   * Keeps a prepared sound in the bus's cache — the cache is the bus's: a
+   * bus opened again has the slider's level anew.
+   * @param {string} bus - The bus.
+   * @param {string} sound - The name.
+   * @param {Object|boolean} data - The prepared sound, or false.
+   * @returns {Object|boolean} `data`.
+   */
+  keep(bus, sound, data) {
+    if (data && this.audioDataCache[bus]) {
+      this.audioDataCache[bus][sound] = data;
+    }
+    return data;
+  } // keep
 
   /**
    * A slider moved while its bus is open (the volume dialog): the buses
@@ -462,6 +481,11 @@ export class AudioManager extends AbstractAudioManager {
       if (handler && typeof handler.setBusVolume === 'function') {
         handler.setBusVolume(this.busVolume(name));
       }
+    });
+    // what the buses have prepared as pulses carries the level it was made
+    // at: it is made anew
+    Object.keys(this.audioDataCache).forEach((name) => {
+      this.audioDataCache[name] = {};
     });
   } // refreshVolume
 
