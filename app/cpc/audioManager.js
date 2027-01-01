@@ -221,15 +221,19 @@ export class AudioManager extends AbstractAudioManager {
     }
 
     if (this.unsupportedAudioBus == false) {
-      this.unsupportedAudioBus = Tool.readCookie('unsupportedAudioBus', false);
+      this.unsupportedAudioBus = Tool.readCookie('unsupportedAudioHandler', false);
     }
 
     // the chip in a worklet: no fallback, a browser without AudioWorklet
     // stays silent
-    if (this.unsupportedAudioBus !== false) {
-      if (this.unsupportedAudioBus == 'AudioChipHandler') {
-        this.unsupportedAudioBus = 'AudioWorkletHandler';
-      }
+    // ★ the chip that did not come up (its files, its worklet) is silent
+    // for this session only: it says nothing about AudioWorklet, so it is
+    // not what the other buses go by, and no cookie remembers it
+    if (this.unsupportedAudioBus == 'AudioChipHandler') {
+      this.chipFailed = true;
+      this.unsupportedAudioBus = Tool.readCookie('unsupportedAudioHandler', false);
+    }
+    if (this.chipFailed || this.unsupportedAudioBus !== false) {
       return new AudioSilentHandler(this.app);
     }
     Object.assign(options, bus == 'game' ? AudioManager.GAME_OPTIONS : AudioManager.CHIP_OPTIONS);

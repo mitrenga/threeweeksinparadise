@@ -150,6 +150,12 @@ export class MainModel extends AbstractModel {
     this.tune128 = this.app.displayOptions.colours != 'original' && !this.app.audioManager.chipless && this.app.audioManager.tune128Ms() > 0;
     if (this.tune128) {
       this.sendEvent(0, {id: 'openAudioBus', bus: 'tune128', options: {muted: this.app.muted.music}});
+      // ★ the manager may know only now that there is no chip (the cookie
+      // `unsupportedAudioBus` is read when the first bus is made): the bus
+      // is a silent one then and reports nothing — the 48K tune
+      if (this.app.audioManager.chipless) {
+        this.tune128 = false;
+      }
     }
 
     // ★ `$F7AF`: the first phase comes after the heading is printed

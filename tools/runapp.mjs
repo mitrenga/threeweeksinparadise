@@ -384,7 +384,9 @@ app.displayOptions.colours = 'no clash';
   for (let t = 0; t < 500; t += 1) { app.now += 1; next.loopModel(app.now); }
   check(next.tune128 === false && !opened.includes('tune128'), 'bez AudioWorkletu: další úvod jde rovnou s hudbou 48K');
   leaveTitle(next);
+  check(am.chipFailed === true && am.unsupportedAudioBus === false, 'selhání čipu neříká nic o AudioWorkletu: ostatní sběrnice jím neřídí a cookie ho nenese');
   am.chipless = false;
+  am.chipFailed = false;
   am.unsupportedAudioBus = false;
 }
 check(app.model.menuOptions.selection === 0, 'z úvodu zpět na START GAME');

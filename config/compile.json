@@ -9,6 +9,9 @@
         "cpc/roomRenderer.js",
         "cpc/gameLogic.js",
         "cpc/gameRules.js",
-        "svision/js/audio/worker/audioProcessor.js"
+        "svision/js/audio/worker/audioProcessor.js",
+        "svision/js/audio/worker/chipProcessor.js",
+        "svision/js/audio/chip/chipStream.js",
+        "svision/js/audio/chip/ay.js"
     ]
 }
