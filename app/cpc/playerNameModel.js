@@ -35,7 +35,7 @@ export class PlayerNameModel extends SceneryModel {
     // CANCEL and OK 2 px over the panel's bottom edge, as the other panels'
     // buttons are; the line over the input, which svision's CPC look leaves
     // out, as the ZX version has it (operator 2026-12-22)
-    var properties = DialogTheme.mergeDeep(this.app.dialogProperties, {theme: {buttonsBottomMargin: 2, inputPrompt: 'Enter your player name:'}});
+    var properties = DialogTheme.mergeDeep(this.app.dialogProperties, {fonts: SceneryModel.FONT, theme: {labelFont: SceneryModel.FONT, buttonFont: SceneryModel.FONT, inputFont: SceneryModel.FONT, buttonsBottomMargin: 2, inputPrompt: 'Enter your player name:'}});
     // the heading as ABOUT GAME has it; the panel under it
     this.addTitle(['PLAYER NAME'], false, {penColor: SceneryModel.GAME_COLOR});
     var top = PlayerNameModel.TOP;

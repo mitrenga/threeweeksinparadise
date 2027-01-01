@@ -5,6 +5,7 @@ const { ButtonEntity } = await import('../svision/js/platform/canvas2D/buttonEnt
 const { CPCColor } = await import('../svision/js/platform/canvas2D/cpc/cpcColor.js?ver='+window.srcVersion);
 const { GameAreaEntity } = await import('./gameAreaEntity.js?ver='+window.srcVersion);
 const { ScreenComposer } = await import('./screenComposer.js?ver='+window.srcVersion);
+const { MenuFont } = await import('../menuFont.js?ver='+window.srcVersion);
 // begin code
 
 /**
@@ -40,6 +41,10 @@ export class SceneryModel extends AbstractModel {
     super(app);
     this.id = 'SceneryModel';
 
+    // the menu's font is made with the first screen: the dialog
+    // properties name it by its key (SceneryModel.FONT)
+    MenuFont.of(this.app);
+
     this.sceneryEntity = null;
     this.panelEntity = null;
     this.panelX = 4*8;
@@ -66,7 +71,7 @@ export class SceneryModel extends AbstractModel {
    * @returns {Object} The font.
    */
   panelFonts() {
-    return this.app.fonts.cpcFonts8x8Proportional;
+    return MenuFont.of(this.app);
   } // panelFonts
 
   init() {
@@ -257,5 +262,7 @@ SceneryModel.HEADING_Y = 2*8;
 
 /** where a screen's contents begin under the heading: the panel's row 4 */
 SceneryModel.TOP = 4*8;
+/** the key of the menu's font in `app.fonts` (MenuFont.of), as the dialog properties name it */
+SceneryModel.FONT = 'menuFont';
 
 export default SceneryModel;

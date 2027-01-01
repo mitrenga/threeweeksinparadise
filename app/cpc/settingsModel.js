@@ -24,13 +24,18 @@ export class SettingsModel extends SceneryModel {
   } // constructor
 
   initPanel(panel, w, h) {
+    var font = SceneryModel.FONT;
     // the look of the menu's dialogs; the nested window over all of the panel
     var properties = DialogTheme.mergeDeep(this.app.dialogProperties, {
       // the nested window covers the heading too
       clipsChildren: false,
       // no margins: the panel is the screen, not a window
-      theme: {settingsMargin: 0},
-      remapKeys: {x: 0, y: -SettingsModel.TOP, width: w, height: h-SceneryModel.FOOT}
+      theme: {labelFont: font, buttonFont: font, settingsMargin: 0},
+      // the menu's font, as ABOUT GAME has it, in the panel and in its
+      // nested windows
+      fonts: font,
+      remapKeys: {x: 0, y: -SettingsModel.TOP, width: w, height: h-SceneryModel.FOOT, fonts: font, theme: {labelFont: font, buttonFont: font}},
+      selectingGamepad: {fonts: font, theme: {labelFont: font}}
     });
     // the heading as ABOUT GAME has it; the panel under it
     this.addTitle(['SETTINGS'], false, {penColor: SceneryModel.CHOICE_COLOR});

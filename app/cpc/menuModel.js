@@ -8,6 +8,7 @@ const { CPCDialogProperties } = await import('../svision/js/platform/canvas2D/cp
 const { DialogEntity } = await import('../svision/js/platform/canvas2D/dialogs/dialogEntity.js?ver='+window.srcVersion);
 const { WaitForAudioEventEntity } = await import('../svision/js/platform/canvas2D/dialogs/waitForAudioEventEntity.js?ver='+window.srcVersion);
 const { VolumeControl } = await import('../svision/js/platform/canvas2D/dialogs/volumeControl.js?ver='+window.srcVersion);
+const { MenuFont } = await import('../menuFont.js?ver='+window.srcVersion);
 // begin code
 
 /**
@@ -65,7 +66,8 @@ export class MenuModel extends SceneryModel {
     var pitch = this.menuItems.length > 8 ? 13 : 15;
     this.menuOptions = {
       // the firmware's set (lower case for the player's name), proportional
-      fonts: this.app.fonts.cpcFonts8x8Proportional,
+      // the font of the menu of every version: bold, proportional (menuFont.js)
+      fonts: MenuFont.of(this.app),
       leftMargin: 0,
       // the bar ends 1 px short of the palm tree's leaves
       rightMargin: 1,
@@ -125,7 +127,7 @@ export class MenuModel extends SceneryModel {
     // the version in the menu's font, at the left where the items' text
     // begins, half way between the items and the green plant; still a
     // button, because a newer version on the server turns it into UPGRADE !
-    this.versionEntity = new ButtonEntity(this.desktopEntity, this.app.fonts.cpcFonts8x8Proportional, MenuModel.VERSION_X, MenuModel.VERSION_Y, MenuModel.VERSION_WIDTH, 8, 'v'+this.app.version, {id: 'upgradeApp'}, [], CPCColor.white, CPCColor.black, {align: 'left'});
+    this.versionEntity = new ButtonEntity(this.desktopEntity, MenuFont.of(this.app), MenuModel.VERSION_X, MenuModel.VERSION_Y, MenuModel.VERSION_WIDTH, 8, 'v'+this.app.version, {id: 'upgradeApp'}, [], CPCColor.white, CPCColor.black, {align: 'left'});
     this.desktopEntity.addEntity(this.versionEntity);
     // suppress the hover/click colors resolved in init(), so the button always
     // looks like plain text

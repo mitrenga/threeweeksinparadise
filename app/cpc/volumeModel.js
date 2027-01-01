@@ -31,10 +31,14 @@ export class VolumeModel extends SceneryModel {
   } // constructor
 
   initPanel(panel, w, h) {
-    // the look of the menu's dialogs
+    var font = SceneryModel.FONT;
+    // the look of the menu's dialogs, in the menu's font
     var properties = DialogTheme.mergeDeep(this.app.dialogProperties, {
       // the window of the gesture for audio may reach over the heading
-      clipsChildren: false
+      clipsChildren: false,
+      fonts: font,
+      theme: {labelFont: font, buttonFont: font},
+      waitForAudioEvent: {fonts: font, theme: {labelFont: font, buttonFont: font}}
     });
     // the heading as ABOUT GAME has it; the panel under it
     this.addTitle([this.kind.title], false, {penColor: SceneryModel.CHOICE_COLOR});
