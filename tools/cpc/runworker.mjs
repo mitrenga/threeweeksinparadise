@@ -69,7 +69,7 @@ const SCREEN = json('data/cpc/screen.json');
 const DATA = {'cpc/screen': SCREEN, 'cpc/rooms': json('data/cpc/rooms.json'),
               'cpc/sprites': json('data/cpc/sprites.json'), 'cpc/panel': json('data/cpc/panel.json'),
               'cpc/game': json('data/cpc/game.json'), 'cpc/sound': json('data/cpc/sound.json')};
-const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
+const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2', 'stow'];
 const PASS_MS = ScreenLayout.PASS_MS, BLOCKING_MS = ScreenLayout.BLOCKING_MS;
 // místnost = slovo tabulky seznamů místností
 const ROOMS = bytes(DATA['cpc/rooms'].segments.find((segment) => segment.key === 'roomListTable').bytes).length/2, NOTHING = 0xFF;

@@ -60,7 +60,7 @@ const PASS_MS = ScreenLayout.PASS_MS;
 const BLOCKING_MS = ScreenLayout.BLOCKING_MS;
 const END_MS = ScreenLayout.END_MS;
 const GLOBAL = json('data/global.json');
-const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
+const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2', 'stow'];
 const DATA = Object.fromEntries(DATA_FILES.concat(['data/zx/game.json', 'data/zx/sound.json', 'data/zx/colours.json']).map((file) => [file.replace(/^data\/|\.json$/g, ''), json(file)]));
 const FONT = Array.from(romFont());
 // místnost = bajt tabulky barev, předmět = tři bajty tabulky bod, řádek, místnost
@@ -196,7 +196,7 @@ check(first.x === GLOBAL.x && first.y === GLOBAL.y, 'poloha jako data/global.jso
 check(JSON.stringify(first.pockets) === JSON.stringify(GLOBAL.pockets), 'kapsy jako data/global.json');
 check(first.colourOff === false && first.blocking === true, 'barva Wallyho zapnutá, snímek 0 je začátek stírání');
 check(first.seed === 1234, 'semínko ve snímku');
-check(JSON.stringify(Object.keys(first.controls)) === JSON.stringify(CONTROLS), 'šest ovládání ve snímku');
+check(JSON.stringify(Object.keys(first.controls)) === JSON.stringify(CONTROLS), 'šest ovládání originálu a stow remaku ve snímku');
 
 // ------------------------------------------------------------ headless: tick = snímek
 let previous = first;

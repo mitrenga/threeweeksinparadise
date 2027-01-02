@@ -78,6 +78,7 @@ check(app.model && app.model.id == 'ZXResetModel', 'první model je reset stroje
 check(posted.length == 0, 'na startu workeru nic nejde');
 check(app.worker.url.indexOf('app/zx/gameWorker.js') == 0, 'adresa workeru '+app.worker.url);
 check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: 'Enter', pick2: 'Shift', music: 'M', sounds: 'S'}), 'výchozí klávesy');
+check(app.controlsOptions.touchscreen.halves.stick.zones[0].actions.down === 'stow' && app.controlsOptions.touchscreen.halves.buttons.zones.map((zone) => zone.action+':'+zone.rect.join()).join() == 'jump:0,0,1,1' && !app.controlsOptions.keyboard.keys.some((k) => k.action == 'stow'), 'páčka dotykového displeje dolů = obě kapsy jedním tahem (stow), klávesnice ho nemá');
 check(app.controlsOptions.keyboard.keys.map((k) => k.action+'='+k.label).slice(6).join() == 'music=MUTE MUSIC,sounds=MUTE SOUNDS', 'SETTINGS → KEYBOARD: navíc MUTE MUSIC a MUTE SOUNDS');
 
 // --- bez dat: chyba, žádné menu
@@ -453,8 +454,8 @@ check(init && init.initData.music === true, 'zpráva init: hudba zapnutá (vých
   const composer = new ScreenComposer(SCREEN);
   check(init && init.initData.font.length == 768 && init.initData.font.every((value, index) => value === composer.memory[0x3D00+index]), 'zpráva init nese font ROM (768 B)');
 }
-const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
-check(posted.some((m) => m.id == 'controls' && CONTROLS.every((key) => m[key] === false)), 'po init jde stav šesti ovládání');
+const CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2', 'stow'];
+check(posted.some((m) => m.id == 'controls' && CONTROLS.every((key) => m[key] === false)), 'po init jde stav šesti ovládání a stow');
 const screen = new Uint8Array(6912);
 screen[0] = 0xAA; screen[0x1800] = 0x46;
 let drawn = 0; game.drawModel = () => { drawn++; };

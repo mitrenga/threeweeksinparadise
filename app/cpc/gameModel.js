@@ -49,7 +49,7 @@ export class GameModel extends AbstractModel {
 
     this.gameOver = false;
     // ★ the six inputs of the original
-    this.controlsState = {left: false, right: false, jump: false, action: false, pick1: false, pick2: false};
+    this.controlsState = {left: false, right: false, jump: false, action: false, pick1: false, pick2: false, stow: false};
     this.worker = null;
     this.gameAreaEntity = null;
     // ? the running text of the panel as an entity of its own (runText)

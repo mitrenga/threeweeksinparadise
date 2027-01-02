@@ -64,7 +64,8 @@
  *
  */
 
-var CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
+// `stow` is the remake's own (GameLogic.stowPockets): the touch screen's stick down
+var CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2', 'stow'];
 /** the data files the memory is filled with (db/appData.php) */
 var DATA_FILES = ['cpc/rooms', 'cpc/sprites', 'cpc/panel', 'cpc/game', 'cpc/sound'];
 // ★ 31 rooms (the tables `$47F1`, `$5AB6`, `$5AF4`)

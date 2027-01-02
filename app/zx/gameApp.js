@@ -153,10 +153,10 @@ export class GameApp extends AbstractApp {
         ]
       },
       // Touch controls are part of M1 (MILNIKY.md): one half of the screen
-      // is a **stick** — left, right and up for the action — the other the
-      // buttons: the two pockets side by side along its top and JUMP on the
-      // rest. Which half is which is the left-handed / right-handed choice
-      // in SETTINGS.
+      // is a **stick** — left, right, up for the action and down for the
+      // pockets (both in one move, GameLogic.stowPockets) — the other the
+      // button JUMP. Which half is which is the left-handed / right-handed
+      // choice in SETTINGS.
       touchscreen: {
         device: 'touchscreen',
         types: {
@@ -183,9 +183,9 @@ export class GameApp extends AbstractApp {
           stick: {
             icon: 'stick',
             zones: [
-              // down does nothing in the game
+              // ? down is the remake's own move of both pockets (GameLogic.stowPockets)
               {rect: [0, 0, 1, 1], type: 'joystick', control: 'both',
-               actions: {left: 'left', right: 'right', up: 'action', down: false}}
+               actions: {left: 'left', right: 'right', up: 'action', down: 'stow'}}
             ]
           },
           buttons: {
@@ -193,9 +193,9 @@ export class GameApp extends AbstractApp {
             zones: [
               // held for as long as the finger is down; a short tap is held
               // long enough for the worker to see it
-              {rect: [0, 0, 0.5, 0.3], type: 'button', action: 'pick1', tap: true},
-              {rect: [0.5, 0, 0.5, 0.3], type: 'button', action: 'pick2', tap: true},
-              {rect: [0, 0.3, 1, 0.7], type: 'button', action: 'jump', tap: true}
+              // the whole half is JUMP: the pockets are the stick's down
+              // (the operator, 2027-01-02; two buttons along the top before)
+              {rect: [0, 0, 1, 1], type: 'button', action: 'jump', tap: true}
             ]
           }
         },

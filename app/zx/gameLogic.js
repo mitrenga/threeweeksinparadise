@@ -116,7 +116,7 @@ class GameLogic extends RoomRenderer {
   } // constructor
 
   static newControls() {
-    return {left: false, right: false, up: false, jump: false, pick1: false, pick2: false,
+    return {left: false, right: false, up: false, jump: false, pick1: false, pick2: false, stow: false,
             colour: false, music: false, quit: false, cheat: false};
   } // newControls
 
@@ -2080,7 +2080,41 @@ class GameLogic extends RoomRenderer {
     if (this.pocketKey(this.controls.pick2, 0xF6BD) !== 0) {
       this.pocketC140(0xB935);
     }
+    this.stowPockets();
   } // pocketsC116
+
+  /**
+   * ? The remake's own control, not the original's (the operator,
+   * 2027-01-02; the stick of the touch screen pulled down): one move for
+   * both pockets. What the second pocket holds goes out — into the place
+   * of the object Wally stands at, or down at his feet —, what the first
+   * holds moves into the second and the object Wally stood at comes into
+   * the first. It is the original's key of the second pocket (`$C140`)
+   * and the two pockets changed over: the object put down is not looked
+   * at again, so it cannot be taken in the same move. ★ Nothing moves when
+   * the second pocket could not be emptied (four objects lie in the room).
+   * A new press only, as the original's keys; the flag is the remake's.
+   */
+  stowPockets() {
+    var memory = this.memory;
+    if (!this.controls.stow) {
+      this.stowHeld = false;
+      return;
+    }
+    if (this.stowHeld) {
+      return;
+    }
+    this.stowHeld = true;
+    var second = memory[0xB935];
+    this.pocketC140(0xB935);
+    if (second !== 0xFF && memory[0xB935] === second) {
+      return;
+    }
+    var taken = memory[0xB935];
+    memory[0xB935] = memory[0xB934];
+    memory[0xB934] = taken;
+    this.pocketsD436();
+  } // stowPockets
 
   /**
    * ★ `$C140`: a pocket's key. The first object of the room Wally stands

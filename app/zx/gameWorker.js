@@ -113,7 +113,8 @@ var TEXT_BLANKS = 15;         // the blanks that roll a text out are in its leng
 // ★ the 48K's Z80: 3.5 MHz
 var T_PER_MS = 3500;
 
-var CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2'];
+// `stow` is the remake's own (GameLogic.stowPockets): the touch screen's stick down
+var CONTROLS = ['left', 'right', 'jump', 'action', 'pick1', 'pick2', 'stow'];
 // the data files the memory is filled with; the sound's are the table of
 // the effects and ★ the 256 bytes of the ROM the noise `$A8FF` reads
 var DATA_FILES = ['zx/sound', 'zx/rooms', 'zx/sprites', 'zx/panel', 'zx/game'];
@@ -524,6 +525,7 @@ function pass() {
   keys.up = controls.action;
   keys.pick1 = controls.pick1;
   keys.pick2 = controls.pick2;
+  keys.stow = controls.stow;
   // ? the original's key 5, pressed for the player when the tune is not as
   // it is wanted (★ `$B97C` takes a new press: the next pass lets it go)
   keys.music = ((state.memory[MUSIC] & 0x80) === 0) !== state.music;

@@ -214,6 +214,7 @@ app.setModel('MenuModel');
 menu = app.model;
 // the controls SETTINGS offers are the six of the game
 const keys = app.controlsOptions.keyboard.keys.map((k) => k.action);
+check(app.controlsOptions.touchscreen.halves.stick.zones[0].actions.down === 'stow' && app.controlsOptions.touchscreen.halves.buttons.zones.map((zone) => zone.action+':'+zone.rect.join()).join() == 'jump:0,0,1,1' && keys.indexOf('stow') < 0, 'the touch screen\'s stick down = both pockets in one move (stow), not on the keyboard');
 check(keys.join() == 'left,right,jump,action,pick1,pick2,sounds' && app.controlsOptions.keyboard.keys[6].label == 'MUTE SOUNDS', 'six controls and MUTE SOUNDS: '+keys.join());
 check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: 'Enter', pick2: 'Shift', sounds: 'S'}), 'default keys as the ZX version (no music, no MUTE MUSIC)');
 
