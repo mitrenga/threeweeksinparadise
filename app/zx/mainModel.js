@@ -315,7 +315,7 @@ export class MainModel extends AbstractModel {
             if (this.tape) {
               this.app.setModel('MenuModel');
             } else {
-              this.desktopEntity.addModalEntity(new PauseGameEntity(this.desktopEntity, 48, 57, 160, 86, 'OPTIONS', 'MenuModel'));
+              this.desktopEntity.addModalEntity(new PauseGameEntity(this.desktopEntity, 48, 57, 160, 86, 'OPTIONS', 'MenuModel', {bkColor: ZXColor.magenta, titleColor: ZXColor.blue, titleTextColor: ZXColor.brightWhite}));
             }
             return true;
           case 'Mouse1':
