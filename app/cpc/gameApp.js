@@ -258,10 +258,10 @@ export class GameApp extends AbstractApp {
           stick: {
             compressedSpriteData: 'lP101300N0E2P0111030Z051012320B0P020N0601234561718191AB9BCDB1BDCB9BA19181716543210'
           },
-          // the fire button of the sibling remakes: a ring with a ring
-          // inside, 39x23
+          // manicminer's icon of the jump (the operator, 2027-01-02; the
+          // fire button of the sibling remakes before)
           buttons: {
-            compressedSpriteData: 'lP101300N0G2M070U0B0R04050P03090N0M020L0K01012345657898A838BC686CD88188EC5F6F5CEC8C6C8CEC8C6C8CEC8C6C8CEC5F6F5CE88188DC686CB838A898756543210'
+            compressedSpriteData: 'lP101300N0A970111030Z0510122382012345617171859'
           }
         }
       }
