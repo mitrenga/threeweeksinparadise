@@ -177,7 +177,8 @@ export class GameApp extends AbstractApp {
           {action: 'jump', label: 'JUMP'},
           {action: 'action', label: 'ENTER/USE'},
           {action: 'pick1', label: 'POCKET 1'},
-          {action: 'pick2', label: 'POCKET 2'}
+          {action: 'pick2', label: 'POCKET 2'},
+          {action: 'sounds', label: 'MUTE SOUNDS'}
         ]
       },
       gamepads: {
@@ -286,6 +287,31 @@ export class GameApp extends AbstractApp {
     this.setModel('BootModel');
   } // constructor
 
+  /**
+   * The keys MUTE MUSIC and MUTE SOUNDS of SETTINGS → KEYBOARD (the
+   * operator, 2027-01-02, as manicminer): which of the two the key is.
+   * @param {string} key - The event key.
+   * @returns {string|false} 'music', 'sounds' or false.
+   */
+  muteAction(key) {
+    var kb = this.controls.keyboard;
+    var is = (configured) => typeof configured === 'string' && (configured === key
+      || (configured.length == 1 && key.length == 1 && configured.toUpperCase() === key.toUpperCase()));
+    return GameApp.MUTE_BUSES.kinds.find((kind) => is(kb[kind])) || false;
+  } // muteAction
+
+  /**
+   * Mutes the music or the sounds, or brings them back: the pause panel's
+   * rows and the keys of SETTINGS → KEYBOARD.
+   * @param {string} kind - 'music' or 'sounds'.
+   */
+  toggleMuted(kind) {
+    this.muted[kind] = !this.muted[kind];
+    GameApp.MUTE_BUSES[kind].forEach((bus) => {
+      this.model.sendEvent(0, {id: 'muteAudioBus', bus: bus, muted: this.muted[kind]});
+    });
+  } // toggleMuted
+
   getControls(device) {
     var result = {};
 
@@ -294,7 +320,7 @@ export class GameApp extends AbstractApp {
         // the defaults of the remake, the same as the ZX version's (and in
         // the same cookie): the arrows (up is the action), SPACE to jump
         // and the keys 1 and 2 for the pockets
-        result = {left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2'};
+        result = {left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2', sounds: 'S'};
         break;
       case 'touchscreen':
         result = {supported: false, type: 'leftJump'};
@@ -551,3 +577,10 @@ export class GameApp extends AbstractApp {
   } // showErrorMessage
 
 } // GameApp
+
+/** the audio buses MUTE MUSIC and MUTE SOUNDS mute */
+// ★ the CPC version has no music of its own: the title's tune is a sound
+GameApp.MUTE_BUSES = {
+  kinds: ['sounds'],
+  sounds: ['game', 'sounds']
+};

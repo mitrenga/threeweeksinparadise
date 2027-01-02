@@ -214,8 +214,8 @@ app.setModel('MenuModel');
 menu = app.model;
 // the controls SETTINGS offers are the six of the game
 const keys = app.controlsOptions.keyboard.keys.map((k) => k.action);
-check(keys.join() == 'left,right,jump,action,pick1,pick2', 'six controls: '+keys.join());
-check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2'}), 'default keys as the ZX version');
+check(keys.join() == 'left,right,jump,action,pick1,pick2,sounds' && app.controlsOptions.keyboard.keys[6].label == 'MUTE SOUNDS', 'six controls and MUTE SOUNDS: '+keys.join());
+check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2', sounds: 'S'}), 'default keys as the ZX version (no music, no MUTE MUSIC)');
 
 // --- PLATFORM: the next one in the server's order. svision's own
 // switchPlatform runs: the cookie is written and the page restarts without
@@ -345,6 +345,12 @@ check(played.length == 1 && played[0].join() == 'sounds,titleTune,true', 'the ti
 {
   const title = app.model;
   check(title.borderEntity.escapeEntity != null, 'the title has the X in its border');
+  // the key MUTE SOUNDS of the settings: mutes and does not start the game
+  title.handleEvent({id: 'keyPress', key: 's'});
+  const muted = app.muted.sounds;
+  title.handleEvent({id: 'keyPress', key: 'S'});
+  check(app.model === title && muted === true && app.muted.sounds === false && app.muteAction('m') === false
+        && JSON.stringify(app.constructor.MUTE_BUSES) == JSON.stringify({kinds: ['sounds'], sounds: ['game', 'sounds']}), 'S on the title mutes the sounds and brings them back, no game');
   title.handleEvent({id: 'keyPress', key: 'Escape'});
   const panel = title.desktopEntity.modalEntity;
   check(app.model === title && panel && panel.id == 'PauseGameEntity' && panel.title == 'OPTIONS' && panel.exitModel == 'MenuModel', 'Escape on the title -> the panel OPTIONS');
@@ -483,6 +489,14 @@ check(game.handleEvent({id: 'keyPress', key: 'q'}) === false && controlsSent().l
 // a frame of another session does not reach the model
 app.worker.onmessage({data: {id: 'frame', session: app.workerSession-1, pass: 999, video: new Uint8Array(0x4000)}});
 check(game.fps.lastPass < 999, 'a frame of another session is dropped');
+// the key MUTE SOUNDS in the game: no control goes to the worker
+{
+  const before = app.worker.posted.length;
+  game.handleEvent({id: 'keyPress', key: 's'});
+  const muted = app.muted.sounds;
+  game.handleEvent({id: 'keyPress', key: 's'});
+  check(muted === true && app.muted.sounds === false && app.worker.posted.length == before, 'S in the game mutes the sounds and brings them back');
+}
 // the pause
 game.handleEvent({id: 'keyPress', key: 'Escape'});
 check(game.desktopEntity.modalEntity && game.desktopEntity.modalEntity.id == 'PauseGameEntity' && app.worker.posted.some((message) => message.id == 'pause'), 'Escape pauses');

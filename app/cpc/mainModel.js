@@ -167,6 +167,13 @@ export class MainModel extends AbstractModel {
             input.touchesMap[event.identifier] = this.borderEntity;
             return true;
         }
+        // MUTE MUSIC and MUTE SOUNDS of SETTINGS → KEYBOARD: not a key
+        // that starts the game
+        var mute = this.app.muteAction(event.key);
+        if (mute !== false) {
+          this.app.toggleMuted(mute);
+          return true;
+        }
         // ★ any key (`$0116`)
         this.go();
         return true;

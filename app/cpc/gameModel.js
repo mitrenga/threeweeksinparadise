@@ -271,6 +271,12 @@ export class GameModel extends AbstractModel {
             this.setControl(event.action, true);
             return true;
         }
+        // MUTE MUSIC and MUTE SOUNDS of SETTINGS → KEYBOARD
+        var mute = this.app.muteAction(key);
+        if (mute !== false) {
+          this.app.toggleMuted(mute);
+          return true;
+        }
         var action = this.controlAction(key);
         if (action !== false) {
           this.setControl(action, true);

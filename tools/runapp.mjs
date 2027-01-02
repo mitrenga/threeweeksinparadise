@@ -77,7 +77,8 @@ app.resizeApp = () => {};
 check(app.model && app.model.id == 'ZXResetModel', 'první model je reset stroje: '+(app.model && app.model.id));
 check(posted.length == 0, 'na startu workeru nic nejde');
 check(app.worker.url.indexOf('app/zx/gameWorker.js') == 0, 'adresa workeru '+app.worker.url);
-check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2'}), 'výchozí klávesy');
+check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2', music: 'M', sounds: 'S'}), 'výchozí klávesy');
+check(app.controlsOptions.keyboard.keys.map((k) => k.action+'='+k.label).slice(6).join() == 'music=MUTE MUSIC,sounds=MUTE SOUNDS', 'SETTINGS → KEYBOARD: navíc MUTE MUSIC a MUTE SOUNDS');
 
 // --- bez dat: chyba, žádné menu
 const errors = console.error; let logged = [];
@@ -260,11 +261,25 @@ check(okScreens, 'úvod: každá fáze je skladatelova obrazovka bez SPECIAL KEY
   const texts = main.desktopEntity.entities.filter((entity) => entity.id == 'TextEntity' || entity.constructor.name == 'TextEntity');
   const at = (entity) => [entity.x/8, entity.y/8, entity.width/8, entity.text, entity.options.align].join('|');
   check(texts.length == 8 && texts.every((entity) => entity.fonts === app.fonts.zxFonts8x8Bold && entity.height == 8)
-        && texts.map(at).join(' ') == '0|19|7|SPECIAL|left 1|20|5|KEYS:|left 2|21|4|ESC:|right 6.5|21|25.5|PAUSE THE GAME.|left 2|22|4|S:|right 6.5|22|25.5|TURN SOUND IN GAME ON/OFF.|left 2|23|4|M:|right 6.5|23|25.5|TURN MUSIC IN GAME ON/OFF.|left',
+        && texts.map(at).join(' ') == '0|19|7|SPECIAL|left 1|20|5|KEYS:|left 0|21|6|ESC:|right 6.5|21|25.5|PAUSE THE GAME.|left 0|22|6|S:|right 6.5|22|25.5|TURN SOUND IN GAME ON/OFF.|left 0|23|6|M:|right 6.5|23|25.5|TURN MUSIC IN GAME ON/OFF.|left',
         'SPECIAL KEYS remaku: '+texts.map(at).join(' '));
   check(texts[0].penColor === ZXColor.color(15) && texts[1].penColor === texts[0].penColor && texts.slice(2).every((entity) => entity.penColor === ZXColor.color(13)) && main.keyEntities.length == 3
         && main.keyEntities.every((entity, i) => entity === texts[2+2*i]),
         'SPECIAL KEYS remaku: nadpis jasně bílý, řádky jasně azurové jako originál; klávesy mají své entity: '+texts.map((entity) => entity.penColor).join(' '));
+  {
+    // klávesy jsou z nastavení: přemapované se vypíšou, jak je ukazuje SETTINGS
+    const kept = Object.assign({}, app.controls.keyboard);
+    app.controls.keyboard.sounds = ' ';
+    app.controls.keyboard.music = 'ArrowLeft';
+    const again = new main.constructor(app);
+    again.composer = main.composer; again.screenEntity = main.screenEntity; again.desktopEntity = main.desktopEntity; again.round = 1;
+    const count = main.desktopEntity.entities.length;
+    again.show();
+    const added = main.desktopEntity.entities.slice(count).map((entity) => entity.text);
+    check(added[4] == 'SPACE:' && added[6] == '←:' && again.keyEntities[1].width == 48, 'SPECIAL KEYS remaku: klávesy z nastavení: '+added.join(' | '));
+    main.desktopEntity.entities.length = count;
+    app.controls.keyboard = kept;
+  }
 }
 check(Math.abs(times[0]-ScreenLayout.TITLE_FIRST_MS) <= 2, 'úvod: první fáze po '+ScreenLayout.TITLE_FIRST_MS+' ms, je '+times[0]);
 let cadence = true;
@@ -309,6 +324,18 @@ const leaveTitle = (model) => {
   model.desktopEntity.modalEntity.handleEvent({id: 'exitGame'});
 };
 check(main.borderEntity.escapeEntity != null, 'úvod: X v rámečku');
+{
+  // klávesy MUTE MUSIC a MUTE SOUNDS z nastavení: tlumí a hru nespustí
+  main.handleEvent({id: 'keyPress', key: 'm'});
+  const music = app.muted.music;
+  main.handleEvent({id: 'keyPress', key: 'S'});
+  check(app.model === main && music === true && app.muted.sounds === true, 'úvod: M a S tlumí hudbu a zvuky, hra nezačne');
+  main.handleEvent({id: 'keyPress', key: 'M'});
+  main.handleEvent({id: 'keyPress', key: 's'});
+  check(app.model === main && app.muted.music === false && app.muted.sounds === false, 'úvod: M a S podruhé hudbu a zvuky vrátí');
+  check(app.muteAction('M') == 'music' && app.muteAction('s') == 'sounds' && app.muteAction('x') === false && app.muteAction('Escape') === false
+        && JSON.stringify(app.constructor.MUTE_BUSES) == JSON.stringify({kinds: ['music', 'sounds'], music: ['gameMusic', 'music', 'tune128'], sounds: ['sounds']}), 'klávesy ztlumení a jejich sběrnice');
+}
 main.handleEvent({id: 'keyPress', key: 'Escape'});
 {
   const panel = main.desktopEntity.modalEntity;
@@ -623,6 +650,17 @@ game.loopModel(app.now += 20);
 check(drawn == 1, 'smyčka bez snímku kreslí');
 // pauza a konec
 posted.length = 0;
+{
+  // klávesy MUTE MUSIC a MUTE SOUNDS ve hře: ovládání workeru se nemění
+  const before = posted.filter((message) => message.id == 'controls').length;
+  game.handleEvent({id: 'keyPress', key: 'm'});
+  game.handleEvent({id: 'keyPress', key: 's'});
+  const muted = [app.muted.music, app.muted.sounds, game.musicWanted()].join();
+  game.handleEvent({id: 'keyPress', key: 'm'});
+  game.handleEvent({id: 'keyPress', key: 's'});
+  check(muted == 'true,true,false' && app.muted.music === false && app.muted.sounds === false && game.musicWanted()
+        && posted.filter((message) => message.id == 'controls').length == before, 'hra: M a S tlumí a vracejí hudbu a zvuky: '+muted);
+}
 game.handleEvent({id: 'keyPress', key: 'Escape'});
 const pause = game.desktopEntity.modalEntity;
 check(pause && pause.id == 'PauseGameEntity' && posted[0].id == 'pause', 'Escape: panel pauzy a worker stojí');

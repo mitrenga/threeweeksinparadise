@@ -128,7 +128,9 @@ export class GameApp extends AbstractApp {
           {action: 'jump', label: 'JUMP'},
           {action: 'action', label: 'ENTER/USE'},
           {action: 'pick1', label: 'POCKET 1'},
-          {action: 'pick2', label: 'POCKET 2'}
+          {action: 'pick2', label: 'POCKET 2'},
+          {action: 'music', label: 'MUTE MUSIC'},
+          {action: 'sounds', label: 'MUTE SOUNDS'}
         ]
       },
       gamepads: {
@@ -258,6 +260,31 @@ export class GameApp extends AbstractApp {
     this.loadAppData();
   } // constructor
 
+  /**
+   * The keys MUTE MUSIC and MUTE SOUNDS of SETTINGS → KEYBOARD (the
+   * operator, 2027-01-02, as manicminer): which of the two the key is.
+   * @param {string} key - The event key.
+   * @returns {string|false} 'music', 'sounds' or false.
+   */
+  muteAction(key) {
+    var kb = this.controls.keyboard;
+    var is = (configured) => typeof configured === 'string' && (configured === key
+      || (configured.length == 1 && key.length == 1 && configured.toUpperCase() === key.toUpperCase()));
+    return GameApp.MUTE_BUSES.kinds.find((kind) => is(kb[kind])) || false;
+  } // muteAction
+
+  /**
+   * Mutes the music or the sounds, or brings them back: the pause panel's
+   * rows and the keys of SETTINGS → KEYBOARD.
+   * @param {string} kind - 'music' or 'sounds'.
+   */
+  toggleMuted(kind) {
+    this.muted[kind] = !this.muted[kind];
+    GameApp.MUTE_BUSES[kind].forEach((bus) => {
+      this.model.sendEvent(0, {id: 'muteAudioBus', bus: bus, muted: this.muted[kind]});
+    });
+  } // toggleMuted
+
   getControls(device) {
     var result = {};
 
@@ -265,7 +292,7 @@ export class GameApp extends AbstractApp {
       case 'keyboard':
         // ? the defaults of the remake: the arrows (up is the action),
         // SPACE to jump and the keys 1 and 2 for the pockets
-        result = {left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2'};
+        result = {left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2', music: 'M', sounds: 'S'};
         break;
       case 'touchscreen':
         result = {supported: false, type: 'leftJump'};
@@ -547,3 +574,11 @@ GameApp.menuFont = function(fonts, bold) {
 
 /** the characters Labyrinth Games has graphics in */
 GameApp.MENU_FONT_GRAPHICS = '!#$%&\'@\\_';
+
+/** the audio buses MUTE MUSIC and MUTE SOUNDS mute */
+GameApp.MUTE_BUSES = {
+  kinds: ['music', 'sounds'],
+  // the tune of the game, the intro's tune of the 48K and of the 128K
+  music: ['gameMusic', 'music', 'tune128'],
+  sounds: ['sounds']
+};

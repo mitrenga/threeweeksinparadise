@@ -6,6 +6,7 @@ const { ZXVideoRAMEntity } = await import('../svision/js/platform/canvas2D/zx/zx
 const { ZXColor } = await import('../svision/js/platform/canvas2D/zx/zxColor.js?ver='+window.srcVersion);
 const { ScreenLayout } = await import('./screenLayout.js?ver='+window.srcVersion);
 const { TextEntity } = await import('../svision/js/platform/canvas2D/textEntity.js?ver='+window.srcVersion);
+const { Tool } = await import('../svision/js/tool.js?ver='+window.srcVersion);
 // begin code
 
 /**
@@ -216,8 +217,9 @@ export class MainModel extends AbstractModel {
       var keys = MainModel.SPECIAL_KEYS;
       keys.heading.forEach((line, index) => text(index, rows[0]+index, line.length, line, 'left'));
       keys.lines.forEach((line, index) => {
-        // ★ the key ends at the colon in the column 5, the text begins 4 points before the column 7
-        this.keyEntities.push(text(2, rows[0]+keys.heading.length+index, 4, line.key+':', 'right'));
+        // ★ the key ends at the colon in the column 5, the text begins 4 points before the column 7;
+        // the key is the settings' (SETTINGS → KEYBOARD) and has the row from its left edge: SPACE, ENTER
+        this.keyEntities.push(text(0, rows[0]+keys.heading.length+index, 6, (line.action ? Tool.prettyKey(this.app.controls.keyboard[line.action]) : line.key)+':', 'right'));
         text(7, rows[0]+keys.heading.length+index, 25, line.text, 'left', -4);
       });
     }
@@ -327,6 +329,13 @@ export class MainModel extends AbstractModel {
             input.touchesMap[event.identifier] = this.borderEntity;
             return true;
         }
+        // MUTE MUSIC and MUTE SOUNDS of SETTINGS → KEYBOARD: not a key
+        // that starts the game
+        var mute = this.app.muteAction(event.key);
+        if (mute !== false) {
+          this.app.toggleMuted(mute);
+          return true;
+        }
         // ★ any key (`$F7D6`, `$F813`)
         this.go();
         return true;
@@ -381,14 +390,15 @@ MainModel.KEYS_ROWS = [19, 23];
 /**
  * ? The remake's SPECIAL KEYS in place of the original's (`3: TURN WALLY'S
  * COLOUR ON/OFF.`, `4: PAUSE THE GAME.`, `5: TURN TUNE IN GAME ON/OFF.`).
- * The keys are not the settings' yet.
+ * The keys of the sound and of the music are the settings' (SETTINGS →
+ * KEYBOARD, MUTE SOUNDS and MUTE MUSIC).
  */
 MainModel.SPECIAL_KEYS = {
   heading: ['SPECIAL', 'KEYS:'],
   lines: [
     {key: 'ESC', text: 'PAUSE THE GAME.'},
-    {key: 'S', text: 'TURN SOUND IN GAME ON/OFF.'},
-    {key: 'M', text: 'TURN MUSIC IN GAME ON/OFF.'}
+    {action: 'sounds', text: 'TURN SOUND IN GAME ON/OFF.'},
+    {action: 'music', text: 'TURN MUSIC IN GAME ON/OFF.'}
   ]
 };
 
