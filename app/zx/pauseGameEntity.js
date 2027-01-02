@@ -13,8 +13,9 @@ const { ZXColor } = await import('../svision/js/platform/canvas2D/zx/zxColor.js?
  * is the one switch.
  *
  * The look (the operator, 2027-01-02): no frame — a band with the title
- * along the top, grey with black letters, and under it the items in
- * bright white on blue, the chosen one black on a grey bar. All of it in
+ * along the top, grey, and under it the items on bright white, the chosen one on a grey
+ * bar; the letters black everywhere (otherwise the
+ * colours of the CPC version). All of it in
  * the menu's font. Its top left corner is on the cell grid (gameModel.js).
  */
 export class PauseGameEntity extends AbstractEntity {
@@ -22,7 +23,7 @@ export class PauseGameEntity extends AbstractEntity {
   /**
    * @param {Object} [colors] - {bkColor, titleColor, titleTextColor}: the
    *        colour under the items, of the band of the title and of the
-   *        title's letters; blue, grey and black without it.
+   *        title's letters; bright white, grey and black without it.
    */
   constructor(parentEntity, x, y, width, height, title, exitModel, colors = {}) {
     super(parentEntity, x, y, width, height, false, false);
@@ -30,7 +31,7 @@ export class PauseGameEntity extends AbstractEntity {
 
     this.title = title;
     this.exitModel = exitModel;
-    this.bkPanelColor = colors.bkColor || ZXColor.blue;
+    this.bkPanelColor = colors.bkColor || ZXColor.brightWhite;
     this.titleColor = colors.titleColor || ZXColor.white;
     this.titleTextColor = colors.titleTextColor || ZXColor.black;
     this.menuItems = [
@@ -58,13 +59,13 @@ export class PauseGameEntity extends AbstractEntity {
       t2Width: 48,
       t2RightMargin: 3,
       t2TopMargin: 2,
-      textColor: ZXColor.brightWhite,
+      textColor: ZXColor.black,
       selectionTextColor: ZXColor.black,
       selectionBarColor: ZXColor.white,
-      hoverColor: '#ffffff2e',
-      selectionHoverColor: '#ffffffcc',
-      clickColor: '#ffffff4e',
-      selectionClickColor: ZXColor.brightWhite
+      hoverColor: '#0000001e',
+      selectionHoverColor: '#00000018',
+      clickColor: '#0000002e',
+      selectionClickColor: '#00000030'
     };
   } // constructor
 
