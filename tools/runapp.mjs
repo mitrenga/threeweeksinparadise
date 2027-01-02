@@ -77,7 +77,7 @@ app.resizeApp = () => {};
 check(app.model && app.model.id == 'ZXResetModel', 'první model je reset stroje: '+(app.model && app.model.id));
 check(posted.length == 0, 'na startu workeru nic nejde');
 check(app.worker.url.indexOf('app/zx/gameWorker.js') == 0, 'adresa workeru '+app.worker.url);
-check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2', music: 'M', sounds: 'S'}), 'výchozí klávesy');
+check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: 'Enter', pick2: 'Shift', music: 'M', sounds: 'S'}), 'výchozí klávesy');
 check(app.controlsOptions.keyboard.keys.map((k) => k.action+'='+k.label).slice(6).join() == 'music=MUTE MUSIC,sounds=MUTE SOUNDS', 'SETTINGS → KEYBOARD: navíc MUTE MUSIC a MUTE SOUNDS');
 
 // --- bez dat: chyba, žádné menu
@@ -633,7 +633,7 @@ drawn = 0;
 app.worker.onmessage({data: {id: 'frame', session: app.workerSession-1, pass: 9, screen: screen, border: 7}});
 check(drawn == 0, 'snímek starší relace se zahodí');
 // ovládání
-for (const [key, action] of [['ArrowLeft', 'left'], ['ArrowRight', 'right'], [' ', 'jump'], ['ArrowUp', 'action'], ['1', 'pick1'], ['2', 'pick2'],
+for (const [key, action] of [['ArrowLeft', 'left'], ['ArrowRight', 'right'], [' ', 'jump'], ['ArrowUp', 'action'], ['Enter', 'pick1'], ['Shift', 'pick2'],
                              ['GamepadLeft', 'left'], ['GamepadRight', 'right'], ['GamepadJump', 'jump'], ['GamepadAction', 'action'], ['GamepadPick1', 'pick1'], ['GamepadPick2', 'pick2']]) {
   posted.length = 0;
   game.handleEvent({id: 'keyPress', key: key});

@@ -215,7 +215,7 @@ menu = app.model;
 // the controls SETTINGS offers are the six of the game
 const keys = app.controlsOptions.keyboard.keys.map((k) => k.action);
 check(keys.join() == 'left,right,jump,action,pick1,pick2,sounds' && app.controlsOptions.keyboard.keys[6].label == 'MUTE SOUNDS', 'six controls and MUTE SOUNDS: '+keys.join());
-check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2', sounds: 'S'}), 'default keys as the ZX version (no music, no MUTE MUSIC)');
+check(JSON.stringify(app.controls.keyboard) == JSON.stringify({left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: 'Enter', pick2: 'Shift', sounds: 'S'}), 'default keys as the ZX version (no music, no MUTE MUSIC)');
 
 // --- PLATFORM: the next one in the server's order. svision's own
 // switchPlatform runs: the cookie is written and the page restarts without
@@ -478,7 +478,7 @@ game.handleEvent({id: 'keyRelease', key: 'ArrowRight'});
 const standing = area.memory.slice();
 await sleep(ScreenLayout.PASS_MS*2+40);
 check(game.fps.room === startRoom && !same(area.memory, standing), 'right -> Wally walks, the room stays');
-for (const [key, action] of [['ArrowLeft', 'left'], [' ', 'jump'], ['ArrowUp', 'action'], ['1', 'pick1'], ['2', 'pick2'], ['GamepadJump', 'jump'], ['GamepadPick2', 'pick2']]) {
+for (const [key, action] of [['ArrowLeft', 'left'], [' ', 'jump'], ['ArrowUp', 'action'], ['Enter', 'pick1'], ['Shift', 'pick2'], ['GamepadJump', 'jump'], ['GamepadPick2', 'pick2']]) {
   game.handleEvent({id: 'keyPress', key: key});
   check(controlsSent().pop()[action] === true, key+' -> '+action);
   game.handleEvent({id: 'keyRelease', key: key});

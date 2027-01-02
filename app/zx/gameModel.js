@@ -485,7 +485,7 @@ export class GameModel extends AbstractModel {
   /**
    * Maps a key or gamepad event onto a control action. The keyboard keys are
    * **only** the configured ones (`app.controls.keyboard` — the arrows,
-   * SPACE to jump and 1 and 2 for the pockets by default, remapped from
+   * SPACE to jump, ENTER and SHIFT for the pockets by default, remapped from
    * SETTINGS);
    * the gamepad keys are the fixed names the library gives its buttons.
    * @param {string} key - The event key.

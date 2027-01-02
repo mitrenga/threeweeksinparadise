@@ -164,7 +164,7 @@ export class GameApp extends AbstractApp {
     });
 
     // The remake's defaults are the arrow keys, SPACE to jump and the keys
-    // 1 and 2 for the pockets (getControls()), and **every key comes from SETTINGS** — nothing is
+    // ENTER and SHIFT for the pockets (getControls()), and **every key comes from SETTINGS** — nothing is
     // accepted beside the configured keys, so the remap dialog always tells
     // the truth. The mouse is not offered for the game: it serves the
     // buttons and the menu.
@@ -319,8 +319,9 @@ export class GameApp extends AbstractApp {
       case 'keyboard':
         // the defaults of the remake, the same as the ZX version's (and in
         // the same cookie): the arrows (up is the action), SPACE to jump
-        // and the keys 1 and 2 for the pockets
-        result = {left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: '1', pick2: '2', sounds: 'S'};
+        // and ENTER and SHIFT for the pockets (the operator, 2027-01-02;
+        // 1 and 2 before)
+        result = {left: 'ArrowLeft', right: 'ArrowRight', jump: ' ', action: 'ArrowUp', pick1: 'Enter', pick2: 'Shift', sounds: 'S'};
         break;
       case 'touchscreen':
         result = {supported: false, type: 'leftJump'};
