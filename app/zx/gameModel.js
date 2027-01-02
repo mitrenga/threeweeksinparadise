@@ -484,7 +484,7 @@ export class GameModel extends AbstractModel {
     if (is(kb.left) || key == 'GamepadLeft') { return 'left'; }
     if (is(kb.right) || key == 'GamepadRight') { return 'right'; }
     if (is(kb.jump) || key == 'GamepadJump' || key == 'GamepadFire') { return 'jump'; }
-    if (is(kb.action) || key == 'GamepadUp') { return 'action'; }
+    if (is(kb.action) || key == 'GamepadAction') { return 'action'; }
     if (is(kb.pick1) || key == 'GamepadPick1') { return 'pick1'; }
     if (is(kb.pick2) || key == 'GamepadPick2') { return 'pick2'; }
     return false;

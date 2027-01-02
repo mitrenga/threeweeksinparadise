@@ -137,9 +137,13 @@ export class GameApp extends AbstractApp {
           {action: 'left', label: 'LEFT', eventKey: 'GamepadLeft'},
           {action: 'right', label: 'RIGHT', eventKey: 'GamepadRight'},
           {action: 'jump', label: 'JUMP', eventKey: 'GamepadJump'},
-          {action: 'action', label: 'ENTER/USE', eventKey: 'GamepadUp'},
+          {action: 'action', label: 'ENTER/USE', eventKey: 'GamepadAction'},
           {action: 'pick1', label: 'POCKET 1', eventKey: 'GamepadPick1'},
           {action: 'pick2', label: 'POCKET 2', eventKey: 'GamepadPick2'},
+          // the cursor of the menu and of the settings (as manicminer);
+          // they do nothing in the game
+          {action: 'up', label: 'MENU UP', eventKey: 'GamepadUp'},
+          {action: 'down', label: 'MENU DOWN', eventKey: 'GamepadDown'},
           // the buttons of the menu, the dialogs and the tape loading listen
           // to GamepadOK (like manicminer, jetsetwilly)
           {action: 'ok', label: 'OK', eventKey: 'GamepadOK'},

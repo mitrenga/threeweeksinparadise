@@ -607,7 +607,7 @@ app.worker.onmessage({data: {id: 'frame', session: app.workerSession-1, pass: 9,
 check(drawn == 0, 'snímek starší relace se zahodí');
 // ovládání
 for (const [key, action] of [['ArrowLeft', 'left'], ['ArrowRight', 'right'], [' ', 'jump'], ['ArrowUp', 'action'], ['1', 'pick1'], ['2', 'pick2'],
-                             ['GamepadLeft', 'left'], ['GamepadRight', 'right'], ['GamepadJump', 'jump'], ['GamepadUp', 'action'], ['GamepadPick1', 'pick1'], ['GamepadPick2', 'pick2']]) {
+                             ['GamepadLeft', 'left'], ['GamepadRight', 'right'], ['GamepadJump', 'jump'], ['GamepadAction', 'action'], ['GamepadPick1', 'pick1'], ['GamepadPick2', 'pick2']]) {
   posted.length = 0;
   game.handleEvent({id: 'keyPress', key: key});
   check(posted.length == 1 && posted[0].id == 'controls' && CONTROLS.every((name) => posted[0][name] === (name == action)), 'klávesa '+JSON.stringify(key)+' -> '+action);
