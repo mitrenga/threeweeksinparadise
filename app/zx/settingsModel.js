@@ -57,6 +57,18 @@ export class SettingsModel extends SceneryModel {
     return super.handleEvent(event);
   } // handleEvent
 
+  /**
+   * ★ The panel's tick: it finds the gamepad (one just connected, the one a
+   * button is pressed on) and runs the windows it opens over itself — the
+   * press of a button to map among them. A model's loop ticks only its
+   * modal entity, and the panel is not one here.
+   */
+  loopScreen(timestamp) {
+    if (this.settingsEntity) {
+      this.settingsEntity.loopEntity(timestamp);
+    }
+  } // loopScreen
+
 } // SettingsModel
 
 /** the panel begins under the heading and the empty row under it */
