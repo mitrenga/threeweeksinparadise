@@ -236,6 +236,12 @@ export class GameModel extends AbstractModel {
         return true;
 
       case 'keyPress':
+        // ? a screen of the end: it goes on with more than the game's
+        // controls (the operator, 2027-01-02)
+        if (this.endShown && GameModel.END_KEYS.indexOf(event.key) >= 0) {
+          this.sendWorkerMessage({id: 'anyKey'});
+          return true;
+        }
         var key = event.key;
         if (key.length == 1) {
           key = key.toUpperCase();
@@ -317,6 +323,8 @@ export class GameModel extends AbstractModel {
     var data = event.data;
     switch (data.id) {
       case 'frame':
+        // the frame is a screen of the end that waits for a key
+        this.endShown = !!data.ending;
         if (this.fps.lastPass !== false && data.pass > this.fps.lastPass) {
           this.fps.ticks += data.pass-this.fps.lastPass;
         }
@@ -714,6 +722,12 @@ export class GameModel extends AbstractModel {
   } // loopModel
 
 } // GameModel
+
+/**
+ * ? what ends a screen of the end besides the game's controls: Enter, the
+ * space bar, a click of the mouse, a touch, OK and EXIT of the gamepad
+ */
+GameModel.END_KEYS = ['Enter', ' ', 'Mouse1', 'Mouse2', 'Mouse4', 'Touch', 'GamepadOK', 'GamepadExit'];
 
 /** the data files the worker takes (db/appData.php) */
 GameModel.DATA_FILES = ['cpc/screen', 'cpc/rooms', 'cpc/sprites', 'cpc/panel', 'cpc/game', 'cpc/sound'];

@@ -38,6 +38,7 @@ originálu (`test.random`).
 |---|---|---|
 | `init` | `session`, `initData` | nová hra; první snímek (průchod 0) hned |
 | `controls` | `left`, `right`, `jump`, `action`, `pick1`, `pick2` (jen změněné stačí) | stav ovládání; stisk, který začal i skončil mezi dvěma průchody, se počítá jednou |
+| `anyKey` | – | stisk, na který hra ovládání nemá (Enter, mezerník, klik myši, dotyk, OK a EXIT gamepadu): na obrazovce konce platí jako klávesa, jinde se zahodí |
 | `pause` / `continue` | – | zastaví / pustí časovač |
 | `tick` | – | jeden průchod; jen s `headless` (nástroje) |
 | `reset` | – | konec hry, worker mlčí |

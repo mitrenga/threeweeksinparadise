@@ -753,6 +753,15 @@ onmessage = function(event) {
       state.music = message.on !== false;
       break;
 
+    case 'anyKey':
+      // ? a key the game has no control for — Enter, a click, a touch, a
+      // button of the gamepad — on the screen of the end
+      if (state.running && state.ending && state.pending.length === 0 && !state.headless
+          && Date.now()-state.endTime >= END_MIN_MS) {
+        finish();
+      }
+      break;
+
     case 'pause':
       if (state.running && !state.paused) {
         state.paused = true;
